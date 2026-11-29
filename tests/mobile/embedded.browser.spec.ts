@@ -106,7 +106,7 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin !== 'http://localhost') return route.abort();
-    if (url.pathname.startsWith('/api/knowledge-exchange/posts')) return route.fulfill({ json: { posts: [post], pagination: { totalPages: 1 } } });
+    if (url.pathname.startsWith('/api/knowledge-exchange/posts')) return route.fulfill({ json: { posts: [{ ...thread, topAnswer: thread.answers[0] }], pagination: { totalPages: 1 } } });
     if (url.pathname === '/api/knowledge-exchange/vote') return route.fulfill({ json: { voteCount: 0 } });
     if (url.pathname === '/api/github/repos/link') return route.fulfill({ json: [] });
     if (url.pathname === '/api/ohmward/primer/complete') return route.fulfill({ json: { success: true } });
@@ -130,7 +130,18 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
     await page.addScriptTag({ content: script });
     if (mode === 'feed') {
       await expect(page.getByRole('link', { name: post.title })).toBeVisible();
-      if (width < 640) await expect(page.locator('[data-kx-card-layout]')).toHaveCSS('flex-direction', 'column-reverse');
+      if (width < 640) {
+        await expect(page.locator('[data-kx-card-layout]')).toHaveCSS('flex-direction', 'column-reverse');
+        const preview = page.getByRole('link', { name: /Top Answer Accepted Anonymous Instructor/ });
+        const label = preview.getByText('Top Answer', { exact: true });
+        const badge = preview.getByText('Accepted', { exact: true });
+        await expect(badge).toHaveCSS('white-space', 'nowrap');
+        const labelBox = (await label.boundingBox())!;
+        const badgeBox = (await badge.boundingBox())!;
+        const authorBox = (await preview.getByText('Anonymous Instructor', { exact: true }).boundingBox())!;
+        expect(badgeBox.x).toBeGreaterThan(labelBox.x + labelBox.width);
+        expect(authorBox.y).toBeGreaterThanOrEqual(badgeBox.y + badgeBox.height);
+      }
       const links = page.getByRole('navigation', { name: 'Knowledge Exchange sections' }).locator('div').first().locator('a');
       const boxes = await links.evaluateAll(nodes => nodes.map(node => ({ y: node.getBoundingClientRect().y, height: node.getBoundingClientRect().height })));
       expect(new Set(boxes.map(box => box.y)).size).toBe(1);

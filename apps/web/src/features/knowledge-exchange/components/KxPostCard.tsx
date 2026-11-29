@@ -222,26 +222,19 @@ export default function KxPostCard({
                 className="block mt-2"
                 onClick={(e: React.MouseEvent) => e.stopPropagation()}
               >
-                <div className="rounded-xl border border-slate-100 dark:border-white/[0.07] bg-slate-50 dark:bg-white/[0.03] px-3.5 py-2.5 space-y-1 hover:border-orange-300 dark:hover:border-orange-500/30 transition-colors">
-                  <div className="flex items-center gap-1.5">
-                    {isAnswer ? (
-                      <>
-                        <MessageSquare className="h-3 w-3 text-orange-500 shrink-0" />
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-orange-500">Top Answer</span>
-                        {(post.topAnswer?.isAccepted || post.topAnswer?.isVerified) && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 className="h-2.5 w-2.5" />
-                            {post.topAnswer?.isAccepted ? "Accepted" : "Verified"}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <MessageCircle className="h-3 w-3 text-slate-400 shrink-0" />
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Top Comment</span>
-                      </>
+                <div className="rounded-xl border border-slate-100 dark:border-white/[0.07] bg-slate-50 dark:bg-white/[0.03] px-3.5 py-3 space-y-2 hover:border-orange-300 dark:hover:border-orange-500/30 transition-colors">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${isAnswer ? "text-orange-700 dark:text-orange-400" : "text-slate-600 dark:text-slate-300"}`}>
+                      {isAnswer ? <MessageSquare aria-hidden="true" className="size-3.5" /> : <MessageCircle aria-hidden="true" className="size-3.5" />}
+                      {isAnswer ? "Top Answer" : "Top Comment"}
+                    </span>
+                    {(post.topAnswer?.isAccepted || post.topAnswer?.isVerified) && (
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 aria-hidden="true" className="size-3" />
+                        {post.topAnswer?.isAccepted ? "Accepted" : "Verified"}
+                      </span>
                     )}
-                    <span className="ml-auto text-[10px] text-slate-400">{preview.author.name}</span>
+                    <span className="min-w-0 basis-full text-xs text-slate-600 [overflow-wrap:anywhere] sm:ml-auto sm:basis-auto dark:text-slate-400">{preview.author.name}</span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{clipped}</p>
                 </div>
