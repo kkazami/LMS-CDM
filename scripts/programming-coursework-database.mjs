@@ -5,6 +5,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { Prisma } from '@prisma/client';
 import { configuration, databaseIdentity, poolOptions } from './ohmward/check-database.mjs';
+import { inspectSupportTicketAttachment } from './support-ticket-attachment-database.mjs';
 
 export const migrationName = '20261031000100_programming_coursework';
 const migration = fs.readFileSync(new URL(`../prisma/migrations/${migrationName}/migration.sql`, import.meta.url));
@@ -80,9 +81,14 @@ async function main() {
       await client.query('BEGIN READ ONLY');
       const result = await inspectProgrammingCoursework(client);
       const missingPrismaColumns = await inspectPrismaColumns(client);
+      const supportTicketAttachment = await inspectSupportTicketAttachment(client);
       await client.query('ROLLBACK');
-      console.log(JSON.stringify({ ...result, missingPrismaColumns, checkedAt: new Date().toISOString() }));
-      if (!result.ready || !result.runtimeAccess || missingPrismaColumns.length) {
+      console.log(JSON.stringify({ ...result, missingPrismaColumns, supportTicketAttachment, checkedAt: new Date().toISOString() }));
+      if (!supportTicketAttachment.ready || !supportTicketAttachment.runtimeAccess) {
+        console.error('Support ticket attachments need a database upgrade. See docs/deployment/support-ticket-attachments.md.');
+        process.exitCode = 1;
+      }
+      if (!result.ready || !result.runtimeAccess || missingPrismaColumns.some(column => !column.startsWith('SupportTicketAttachment.'))) {
         console.error('Apply the missing reviewed database migrations with the database owner before deploying. See docs/deployment/programming-coursework.md and docs/quality/attendance.md.');
         process.exitCode = 1;
       }

@@ -17,6 +17,47 @@ const require = createRequire(path.resolve('package.json'));
 const webRequire = createRequire(path.resolve('apps/web/package.json'));
 const { build } = require(require.resolve('esbuild', { paths: [path.dirname(require.resolve('tsx'))] }));
 
+test('missing ExpoCrypto does not prevent the login route from loading', async () => {
+  const bundle = await build({
+    entryPoints: ['apps/mobile/src/lib/google-login.ts'],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'cjs',
+    supported: { 'dynamic-import': false },
+    external: ['react-native', '@lms/api-client', './constants', 'expo-crypto', 'expo-linking', 'expo-web-browser'],
+  });
+  const module = { exports: {} as typeof import('../../apps/mobile/src/lib/google-login') };
+  let cryptoLoads = 0;
+  let browserOpens = 0;
+  const load = (name: string) => {
+    switch (name) {
+      case 'react-native':
+        return { Platform: { OS: 'android' } };
+      case './constants':
+        return { API_BASE_URL: 'https://fixture.invalid' };
+      case '@lms/api-client':
+        return { createApiClient: () => ({ auth: { googleAvailable: async () => ({ available: true }) } }) };
+      case 'expo-crypto':
+        cryptoLoads++;
+        throw new Error("Cannot find native module 'ExpoCrypto'");
+      case 'expo-linking':
+        return {};
+      case 'expo-web-browser':
+        return { openAuthSessionAsync: async () => { browserOpens++; } };
+      default:
+        throw new Error(`Unexpected import ${name}`);
+    }
+  };
+  vm.runInNewContext(bundle.outputFiles[0].text, { module, exports: module.exports, require: load });
+  assert.equal(cryptoLoads, 0);
+  await assert.rejects(module.exports.startGoogleLogin('ics', false), /Agree to the Terms/);
+  assert.equal(cryptoLoads, 0);
+  await assert.rejects(module.exports.startGoogleLogin('ics', true), /Use your email or student ID/);
+  assert.equal(cryptoLoads, 1);
+  assert.equal(browserOpens, 0);
+});
+
 test('Google handoff binds browser identity and proof, expires, and redeems only once', async () => {
   const jar = new Map<string, string>();
   const verifier = 'a'.repeat(64), stateValue = 'b'.repeat(64);

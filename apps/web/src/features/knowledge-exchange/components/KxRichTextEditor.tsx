@@ -219,7 +219,7 @@ export default function KxRichTextEditor({
   }, [value]);
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] shadow-xs overflow-hidden focus-within:ring-2 focus-within:ring-orange-500/30 transition-all">
+    <div data-kx-editor className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] shadow-xs overflow-hidden focus-within:ring-2 focus-within:ring-orange-500/30 transition-all">
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}
@@ -267,7 +267,7 @@ export default function KxRichTextEditor({
 
         {/* Formatting Actions */}
         {activeTab === "write" && (
-          <div className="flex items-center flex-wrap gap-0.5 text-slate-600 dark:text-slate-400">
+          <div data-kx-editor-tools className="flex items-center flex-wrap gap-0.5 text-slate-600 dark:text-slate-400">
             <button
               type="button"
               disabled={disabled}

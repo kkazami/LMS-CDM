@@ -1,4 +1,6 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
+import { IcsFeatureScreen } from '../../../../src/screens/IcsFeatureScreen';
+import { isIcsUser } from '../../../../src/lib/ite-eligibility';
 import { Text } from '../../../../src/components/ui/Text';
 import React, { useEffect, useState, useMemo } from 'react';
 import {
@@ -40,6 +42,11 @@ type ActiveTab = 'leaderboard' | 'badges';
 type BadgeCategoryFilter = 'ALL' | 'LEARNING' | 'STREAK' | 'EXCELLENCE' | 'LEVEL' | 'SPECIAL';
 
 export default function StudentLeaderboardScreen() {
+  const user = useAuthStore(s => s.user);
+  return isIcsUser(user) ? <IcsFeatureScreen feature="leaderboards" /> : <HallOfFame />;
+}
+
+function HallOfFame() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
   const router = useRouter();
   const user = useAuthStore((s) => s.user);

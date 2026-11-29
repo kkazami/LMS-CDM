@@ -174,10 +174,38 @@ test('notification routes accept only known student destinations in the current 
   assert.equal(studentNotificationRoute('/ics/courses/course/classwork/forms/form', 'ics'), '/student/assessment?courseId=course&formId=form');
   assert.equal(studentNotificationRoute('/ics/knowledge-exchange/post/question', 'ics'), '/student/knowledge-exchange?postId=question');
   assert.equal(studentNotificationRoute('/ics/courses/course/labs/lab', 'ics'), '/student/practical-labs?courseId=course&assignmentId=lab');
+  assert.equal(studentNotificationRoute('/ics/announcements', 'ics'), '/student/alerts?section=announcements');
+  assert.equal(studentNotificationRoute('/ibe/announcements', 'ibe'), '/student/announcements');
   for (const link of ['https://evil.invalid/ics', '/ibe/courses/course', '/ics/admin', '/ics/courses/../admin', '/ics/courses/%2e%2e/admin', '//evil.invalid']) assert.equal(studentNotificationRoute(link, 'ics'), null);
   assert.equal(restoreStudentReturn('/student/assessment?courseId=course&formId=form'), '/student/assessment?courseId=course&formId=form');
+  assert.equal(restoreStudentReturn('/student/alerts?section=announcements'), '/student/alerts?section=announcements');
+  assert.equal(restoreStudentReturn('/student/courses/course?tab=STREAM&announcementId=older-post'), '/student/courses/course?tab=STREAM&announcementId=older-post');
+  assert.equal(restoreStudentReturn('/student/courses/course?tab=CLASSWORK&announcementId=older-post'), '/student/courses/course?tab=CLASSWORK');
   assert.equal(restoreStudentReturn('https://evil.invalid/student/dashboard'), null);
   assert.equal(restoreStudentReturn('/student/../../teacher/dashboard'), null);
+});
+
+test('class stream looks up an older requested announcement within the authorized class', async () => {
+  const fixture = { lookups: 0 };
+  const route = await load(`export * from './apps/web/src/app/api/courses/[courseId]/stream/route';`, {
+    '@/lib/super-user-v1/legacy-entry-guard': 'export const denyLegacyApi = async () => null;',
+    '@/lib/api-auth': 'export const getSessionFromRequest = async () => ({ user: { id: "student-a" } });',
+    '@/lib/notifications': 'export const createNotificationsForCourseStudents = async () => {};',
+    '@/lib/super-user-v1/actor': 'export class AccessError extends Error { status = 403; }',
+    '@/lib/course-access': `import { AccessError } from '@/lib/super-user-v1/actor';
+      export async function requireCourseAccess(_user, id) { if (id !== 'course-a') throw new AccessError('Forbidden'); }`,
+    '@/lib/db': `const post = (id, courseId) => ({ id, courseId, content: id, createdAt: new Date('2026-01-01'), author: { id: 'instructor', name: 'Instructor' } });
+      export const db = { announcement: {
+        findMany: async ({ where }) => [post('recent', where.courseId)],
+        findFirst: async ({ where }) => { fixture.lookups++; return [post('older', 'course-a'), post('private', 'course-b')].find(row => row.courseId === where.courseId && row.id === where.id); },
+      }, notificationBroadcast: { findMany: async () => [] } };`,
+  }, fixture);
+  const read = (courseId: string, announcementId: string) => route.GET(new Request(`https://fixture.invalid/api/courses/${courseId}/stream?announcementId=${announcementId}`), { params: Promise.resolve({ courseId }) });
+  assert.deepEqual((await (await read('course-a', 'older')).json()).announcements.map((post: { id: string }) => post.id), ['recent', 'older']);
+  assert.deepEqual((await (await read('course-a', 'private')).json()).announcements.map((post: { id: string }) => post.id), ['recent']);
+  assert.equal((await read('course-b', 'private')).status, 403);
+  await read('course-a', 'recent');
+  assert.equal(fixture.lookups, 2);
 });
 
 test('CodeLab buffers restore per student and problem rather than leaking across problems', async () => {

@@ -19,6 +19,7 @@ export interface ScreenProps {
   scroll?: boolean;
   /** Alias for scroll. When true, renders a ScrollView. */
   scrollable?: boolean;
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   /** Optional RefreshControl element passed to the ScrollView. */
   refreshControl?: React.ReactElement<RefreshControlProps>;
   /** Style applied to the outer container. */
@@ -52,6 +53,7 @@ export function Screen({
   children,
   scroll = false,
   scrollable,
+  scrollRef,
   refreshControl,
   style,
   contentContainerStyle,
@@ -96,6 +98,7 @@ export function Screen({
     return (
       <View style={rootStyle}>
         <ScrollView
+          ref={scrollRef}
           style={styles.root}
           contentContainerStyle={scrollInnerStyle}
           refreshControl={refreshControl}

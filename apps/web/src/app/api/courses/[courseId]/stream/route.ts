@@ -28,21 +28,15 @@ export async function GET(request: Request, context: RouteContext) {
 
     const { courseId } = await context.params;
     await requireCourseAccess(session.user, courseId);
+    const announcementId = new URL(request.url).searchParams.get('announcementId');
+    const includeAuthor = {
+      author: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+    } as const;
 
     const [announcements, broadcasts] = await Promise.all([
       db.announcement.findMany({
         where: { courseId },
-        include: {
-          author: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              avatarUrl: true,
-              role: true,
-            },
-          },
-        },
+        include: includeAuthor,
         orderBy: { createdAt: 'desc' },
         take: 30,
       }),
@@ -61,6 +55,12 @@ export async function GET(request: Request, context: RouteContext) {
         take: 5,
       }),
     ]);
+
+    if (announcementId && /^[A-Za-z0-9_-]{1,128}$/.test(announcementId)
+      && !announcements.some(announcement => announcement.id === announcementId)) {
+      const announcement = await db.announcement.findFirst({ where: { id: announcementId, courseId }, include: includeAuthor });
+      if (announcement) announcements.push(announcement);
+    }
 
     const formattedAnnouncements = announcements.map((a) => ({
       id: a.id,

@@ -61,6 +61,7 @@ export default function KxAnswerCard({
   return (
     <div
       id={`answer-${answer.id}`}
+      data-kx-answer
       className={`rounded-2xl border p-5 md:p-6 transition-all ${
         answer.isAccepted
           ? "border-emerald-500/40 bg-emerald-500/[0.02] shadow-sm ring-1 ring-emerald-500/20"
@@ -68,7 +69,7 @@ export default function KxAnswerCard({
       }`}
     >
       {/* Top badges: Accepted & Verified status */}
-      <div className="flex items-center justify-between flex-wrap gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-white/5">
+      <div data-kx-answer-header className="flex items-center justify-between flex-wrap gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-white/5">
         <div className="flex items-center gap-2 flex-wrap">
           <KxAcceptButton
             answerId={answer.id}
@@ -111,7 +112,7 @@ export default function KxAnswerCard({
       </div>
 
       {/* Main body & voting column */}
-      <div className="flex gap-4 items-start">
+      <div data-kx-answer-body className="flex gap-4 items-start">
         {/* Voting */}
         <KxVoteButton
           initialVoteCount={answer.voteCount}
@@ -128,7 +129,7 @@ export default function KxAnswerCard({
           </div>
 
           {/* Author info card */}
-          <div className="flex justify-end pt-2">
+          <div data-kx-answer-author className="flex justify-end pt-2">
             <div className="bg-slate-50 dark:bg-white/[0.02] p-2.5 rounded-xl border border-slate-200/60 dark:border-white/5 min-w-[200px]">
               <KxUserCard
                 author={answer.author}

@@ -63,7 +63,7 @@ export default function KxUserCard({
 
   return (
     <>
-      <div className={`flex items-center gap-2.5 ${className}`}>
+      <div data-kx-user className={`flex items-center gap-2.5 ${className}`}>
         {/* Avatar Container */}
         {canClick ? (
           <button
@@ -123,6 +123,7 @@ export default function KxUserCard({
               <button
                 type="button"
                 onClick={handleOpenMiniCard}
+                data-kx-user-name
                 className={`font-medium truncate text-left text-slate-800 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition-colors cursor-pointer ${
                   size === "sm" ? "text-xs" : "text-sm"
                 }`}
@@ -132,6 +133,7 @@ export default function KxUserCard({
               </button>
             ) : (
               <span
+                data-kx-user-name
                 className={`font-medium truncate text-slate-800 dark:text-slate-200 ${
                   size === "sm" ? "text-xs" : "text-sm"
                 } ${isAnon ? "italic text-slate-500 dark:text-slate-400 select-none" : ""}`}

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Archive, BarChart2, BookOpen, CheckSquare, ChevronRight, Code2, CircuitBoard, FlaskConical, Layers, LogOut, MessageSquare, Moon, Network, Sun, Trophy, UserRound, X } from 'lucide-react-native';
+import { Archive, BarChart2, BookOpen, CalendarDays, CheckSquare, ChevronRight, Code2, CircuitBoard, FlaskConical, Layers, LifeBuoy, LogOut, MessageCircleWarning, MessageSquare, Moon, Network, NotebookPen, Sun, Trophy, UserRound, X } from 'lucide-react-native';
 import type { MoreMenuContextType } from './MoreMenuDrawer';
 import { useAuthStore } from '../../stores/auth-store';
 import { useThemeStore } from '../../stores/theme-store';
@@ -25,6 +25,7 @@ export function IcsMoreMenu({ children, role, context: Context }: { children: Re
   const base = teacher ? '/teacher' : '/student';
   const initials = (user?.name || 'ICS').split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
   const ohmward = { icon: CircuitBoard, title: 'Ohmward', description: 'Circuits, electronics & hands-on learning', route: `${base}/ohmward` };
+  const notes = { icon: NotebookPen, title: 'Notes', description: 'Your saved notes', route: '/student/feature?feature=notes' };
   const items = teacher ? [
     ohmward,
     { icon: Code2, title: 'CodeLab', description: 'Coding practice', route: `${base}/codelab` },
@@ -43,11 +44,41 @@ export function IcsMoreMenu({ children, role, context: Context }: { children: Re
     { icon: FlaskConical, title: 'Practical Labs', description: 'Practice with your courses', route: `${base}/practical-labs` },
     { icon: Layers, title: 'Flashcards', description: 'Study decks', route: `${base}/flashcards` },
     { icon: CheckSquare, title: 'Study tasks', description: 'Your task list', route: `${base}/tasks` },
+    notes,
     { icon: Trophy, title: 'Leaderboards', description: 'Top rankings', route: `${base}/leaderboard` },
     { icon: Trophy, title: 'Achievements', description: 'Your learning milestones', route: `${base}/achievements` },
   ];
   function navigate(route: string) { setOpen(false); router.push(route as never); }
-  if (isIcsV2) return <IcsToolsMenu teacher={teacher} items={items} context={Context}>{children}</IcsToolsMenu>;
+  if (isIcsV2) {
+    const management = ['Archived Classes', 'Organizational Chart', 'Leaderboard Manager'];
+    const groups = teacher ? [
+      { title: 'Teaching tools', items: items.filter(item => !management.includes(item.title)) },
+      { title: 'Class management', items: items.filter(item => management.includes(item.title)) },
+    ] : [
+      { title: 'Classes', items: [
+        { icon: Layers, title: 'Learning Materials', route: '/student/learning-materials' },
+        { icon: CheckSquare, title: 'Study tasks', route: '/student/tasks' },
+        { icon: CalendarDays, title: 'Calendar', route: '/student/calendar' },
+      ] },
+      { title: 'Study tools', items: [
+        notes,
+        { icon: Layers, title: 'Flashcards', route: '/student/flashcards' },
+        ohmward,
+        { icon: Code2, title: 'CodeLab', route: '/student/codelab' },
+        { icon: FlaskConical, title: 'Practical Labs', route: '/student/practical-labs' },
+      ] },
+      { title: 'Community', items: [
+        { icon: Trophy, title: 'Leaderboards', route: '/student/leaderboard' },
+        { icon: MessageSquare, title: 'Knowledge Exchange', route: '/student/knowledge-exchange' },
+        { icon: Trophy, title: 'Achievements', route: '/student/achievements' },
+      ] },
+      { title: 'Help', items: [
+        { icon: MessageCircleWarning, title: 'Report a problem', route: '/student/feature?feature=report-a-problem' },
+        { icon: LifeBuoy, title: 'Help center', route: '/student/feature?feature=help' },
+      ] },
+    ];
+    return <IcsToolsMenu teacher={teacher} groups={groups} context={Context}>{children}</IcsToolsMenu>;
+  }
   return <Context.Provider value={{ isOpen, openMenu: () => setOpen(true), closeMenu: () => setOpen(false), toggleMenu: () => setOpen(value => !value) }}>
     {children}
     <Modal visible={isOpen} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setOpen(false)}>

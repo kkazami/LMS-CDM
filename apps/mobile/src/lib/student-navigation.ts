@@ -6,6 +6,11 @@ export function studentReturnRoute(path: string, params: Record<string, unknown>
     if (typeof params[key] === 'string' && /^[A-Za-z0-9_-]+$/.test(params[key] as string)) query.set(key, params[key] as string);
   }
   if (typeof params.tab === 'string' && ['STREAM', 'CLASSWORK', 'PEOPLE', 'ATTENDANCE', 'GRADES'].includes(params.tab)) query.set('tab', params.tab);
+  if (params.tab === 'STREAM' && new RegExp(`^/student/courses/${id}$`).test(path)
+    && typeof params.announcementId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(params.announcementId)) {
+    query.set('announcementId', params.announcementId);
+  }
+  if (path === '/student/alerts' && params.section === 'announcements') query.set('section', params.section);
   return path + (query.size ? `?${query}` : '');
 }
 export function restoreStudentReturn(value: unknown): string | null {
@@ -37,7 +42,7 @@ export function studentNotificationRoute(link: string | null | undefined, instit
   if (path === `${prefix}/activities/codelab` && institute === 'ics') return '/student/codelab';
   if (path === `${prefix}/knowledge-exchange` && institute === 'ics') return '/student/knowledge-exchange';
   if (path === `${prefix}/grades`) return '/student/grades';
-  if (path === `${prefix}/announcements`) return '/student/announcements';
+  if (path === `${prefix}/announcements`) return institute === 'ics' ? '/student/alerts?section=announcements' : '/student/announcements';
   if (path === `${prefix}/calendar`) return '/student/agenda';
   if (path === `${prefix}/courses`) return '/student/courses';
   if (path === `${prefix}/profile`) return '/student/profile';

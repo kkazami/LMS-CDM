@@ -4,7 +4,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SurfacePressable as Pressable } from '../motion/SurfacePressable';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookOpen, LayoutDashboard, BarChart2, Megaphone, MoreHorizontal, Trophy } from 'lucide-react-native';
+import { Bell, BookOpen, LayoutDashboard, BarChart2, Megaphone, MoreHorizontal, Trophy } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import type { FloatingPillTabBarProps } from './FloatingPillTabBar';
 import { useMoreMenu } from './MoreMenuDrawer';
@@ -37,7 +37,7 @@ export function IcsCourseTabBar({ teacher }: { teacher: boolean }) {
   const role = teacher ? 'teacher' : 'student';
   const destinations = [
     ['dashboard', 'Dashboard'], ['courses', teacher ? 'Classes' : 'Courses'],
-    teacher ? ['analytics', 'Analytics'] : ['grades', 'Grades'], ['alerts', 'Alerts'], ['more', 'More'],
+    teacher ? ['analytics', 'Analytics'] : ['grades', 'Grades'], ['alerts', teacher ? 'Alerts' : 'Notifications'], ['more', 'More'],
   ] as const;
   return <IcsNavigation tabs={destinations.map(([name, label]) => ({
     name, label, selected: name === 'courses',
@@ -61,14 +61,14 @@ function IcsNavigation({ tabs }: { tabs: IcsTab[] }) {
     {tabs.map(({ name, label, selected, press, longPress }) => {
       const active = name === 'more' ? isOpen : !isOpen && selected;
       const color = active ? theme.isDark ? '#FFAE79' : '#B84400' : theme.colors.textSecondary;
-      const Icon = icons[name as keyof typeof icons] || MoreHorizontal;
+      const Icon = label === 'Notifications' ? Bell : icons[name as keyof typeof icons] || MoreHorizontal;
       return <Pressable key={name} ref={node => { tabRefs.current[name] = node; }} accessibilityRole="tab" accessibilityLabel={`${label} tab`} accessibilityHint={name === 'alerts' ? `${unread} unread notifications` : undefined} accessibilityState={{ selected: active }} style={[styles.tab, { minHeight: barHeight }]} onPress={() => {
         if (name === 'more') { if (isIcsV2) toolsReturnFocus.current = tabRefs.current[name]; openMenu(); return; }
         press();
       }} onLongPress={longPress}>
         <View><Icon size={21} color={color} strokeWidth={1.7} />{name === 'alerts' && unread > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{unread > 99 ? '99+' : unread}</Text></View>}</View>
         <Text numberOfLines={isIcsV2 ? 1 : undefined} adjustsFontSizeToFit={isIcsV2 || undefined} minimumFontScale={isIcsV2 ? 0.85 : undefined} maxFontSizeMultiplier={isIcsV2 ? 1.2 : undefined}
-          style={[styles.label, { color }, isIcsV2 && { fontSize: width < 360 ? 11 : 12 }, isIcsV2 && active && { fontWeight: '700' }]}>{label}</Text>
+          style={[styles.label, { color }, isIcsV2 && { fontSize: width < 360 ? 11 : 12 }, label === 'Notifications' && width < 360 && styles.compactLabel, isIcsV2 && active && { fontWeight: '700' }]}>{label}</Text>
       </Pressable>;
     })}
   </View>;
@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
   bar: { flexShrink: 0, borderTopWidth: 1, flexDirection: 'row' },
   tab: { flex: 1, minWidth: 48, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6 },
   label: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
+  compactLabel: { fontSize: 10 },
   badge: { position: 'absolute', top: -6, right: -12, backgroundColor: '#B42318', borderRadius: 8, paddingHorizontal: 3 },
   badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 14 },
 });

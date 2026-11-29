@@ -105,7 +105,8 @@ export default function KxVoteButton({
         disabled={disabled || isSelf || isLoading}
         title={isSelf ? "You cannot vote on your own post" : "Upvote"}
         aria-label="Upvote"
-        className={`${btnClasses} rounded-lg transition-colors ${
+        aria-pressed={userVote === 1}
+        className={`${btnClasses} grid place-items-center rounded-lg transition-colors ${
           userVote === 1
             ? "bg-orange-500 text-white shadow-xs"
             : "text-slate-500 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-slate-200 dark:hover:bg-white/10"
@@ -136,7 +137,8 @@ export default function KxVoteButton({
         disabled={disabled || isSelf || isLoading}
         title={isSelf ? "You cannot vote on your own post" : "Downvote"}
         aria-label="Downvote"
-        className={`${btnClasses} rounded-lg transition-colors ${
+        aria-pressed={userVote === -1}
+        className={`${btnClasses} grid place-items-center rounded-lg transition-colors ${
           userVote === -1
             ? "bg-red-500 text-white shadow-xs"
             : "text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-200 dark:hover:bg-white/10"

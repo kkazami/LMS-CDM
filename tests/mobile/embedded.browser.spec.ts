@@ -16,10 +16,21 @@ test.beforeAll(async () => {
     import React from 'react'; import {createRoot} from 'react-dom/client';
     import Feed from './apps/web/src/features/knowledge-exchange/components/KxFeedPage';
     import Detail from './apps/web/src/features/knowledge-exchange/components/KxPostDetail';
+    import Ask from './apps/web/src/features/knowledge-exchange/components/KxAskForm';
+    import Edit from './apps/web/src/features/knowledge-exchange/components/KxEditForm';
+    import Tags from './apps/web/src/features/knowledge-exchange/components/KxTagBrowser';
     import {Primer} from './apps/web/src/features/interactive-activities/ohmward/components/Primer';
     import {Banner} from './apps/web/src/features/interactive-activities/ohmward/components/Shared';
     const mode = new URL(location.href).searchParams.get('mode');
-    createRoot(document.getElementById('root')).render(mode==='ohmward' ? <div className="ohmward"><Banner/><Primer/></div> : <div data-knowledge-exchange>{mode==='detail' ? <Detail post={window.fixturePost} instituteCode="ics" currentUserId="student" currentUserRole="STUDENT" currentUserName="Jamie Rivera"/> : <Feed instituteCode="ics" currentUserId="student"/>}</div>);
+    const post = window.fixturePost;
+    const views = {
+      feed: <Feed instituteCode="ics" currentUserId="student"/>,
+      detail: <div className="px-4 py-8"><Detail post={post} instituteCode="ics" currentUserId="student" currentUserRole="STUDENT" currentUserName="Jamie Rivera"/></div>,
+      ask: <div className="px-4 py-8"><Ask availableTags={post.tags} instituteCode="ics"/></div>,
+      edit: <div className="px-4 py-8"><Edit post={post} availableTags={post.tags} instituteCode="ics"/></div>,
+      tags: <div className="px-4 py-8"><Tags tags={post.tags} instituteCode="ics" canCreateTag/></div>,
+    };
+    createRoot(document.getElementById('root')).render(mode==='ohmward' ? <div className="ohmward"><Banner/><Primer/></div> : <div data-knowledge-exchange>{views[mode]}</div>);
   `, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, define: { 'process.env': JSON.stringify({ NODE_ENV: 'development' }) }, logLevel: 'silent', loader: { '.woff2': 'dataurl', '.woff': 'dataurl', '.ttf': 'dataurl' }, outdir: 'tmp/embedded-bundle', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json', nodePaths: [path.resolve('apps/web/node_modules')],
     plugins: [{ name: 'next-browser-adapters', setup(b: any) {
       b.onResolve({ filter: /^next\/(link|navigation|dynamic)$|^@\/lib\/theme-context$/ }, ({ path: name }: any) => ({ path: name, namespace: 'fixture' }));
@@ -96,18 +107,30 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
     const url = new URL(route.request().url());
     if (url.origin !== 'http://localhost') return route.abort();
     if (url.pathname.startsWith('/api/knowledge-exchange/posts')) return route.fulfill({ json: { posts: [post], pagination: { totalPages: 1 } } });
+    if (url.pathname === '/api/knowledge-exchange/vote') return route.fulfill({ json: { voteCount: 0 } });
     if (url.pathname === '/api/github/repos/link') return route.fulfill({ json: [] });
     if (url.pathname === '/api/ohmward/primer/complete') return route.fulfill({ json: { success: true } });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
     return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="root" style="padding:16px"></main></body></html>' });
   });
-  for (const mode of ['feed', 'detail', 'ohmward']) {
+  const thread = {
+    ...post,
+    answerCount: 1,
+    answers: [{
+      id: 'answer-1', postId: post.id, authorId: 'peer', body: 'Start with a short list of shared milestones.',
+      author: { ...author, name: 'Anonymous Instructor', role: 'PROFESSOR', isSelf: false },
+      voteCount: 1, userVote: 1, isAccepted: true, isVerified: true, verifierName: 'Professor Morgan Rivera',
+      createdAt: post.createdAt, comments: [{ ...post.comments[0], id: 'answer-comment', body: 'This also works for our group.' }],
+    }],
+  };
+  for (const mode of ['feed', 'detail', 'ask', 'edit', 'tags', 'ohmward']) {
     await page.goto(`http://localhost/ics/workspace?mode=${mode}`);
     await page.addStyleTag({ content: css + 'body{font-family:Arial,sans-serif;--font-cdm-body:Arial}html,body{margin:0}' });
-    await page.evaluate(({ dark, post }) => { document.body.dataset.institute = 'ics'; document.documentElement.dataset.nativeFeature = 'true'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.classList.toggle('dark', dark); (window as any).fixturePost = post; }, { dark, post });
+    await page.evaluate(({ dark, post }) => { document.body.dataset.institute = 'ics'; document.documentElement.dataset.nativeFeature = 'true'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.documentElement.classList.toggle('dark', dark); (window as any).fixturePost = post; }, { dark, post: thread });
     await page.addScriptTag({ content: script });
     if (mode === 'feed') {
       await expect(page.getByRole('link', { name: post.title })).toBeVisible();
+      if (width < 640) await expect(page.locator('[data-kx-card-layout]')).toHaveCSS('flex-direction', 'column-reverse');
       const links = page.getByRole('navigation', { name: 'Knowledge Exchange sections' }).locator('div').first().locator('a');
       const boxes = await links.evaluateAll(nodes => nodes.map(node => ({ y: node.getBoundingClientRect().y, height: node.getBoundingClientRect().height })));
       expect(new Set(boxes.map(box => box.y)).size).toBe(1);
@@ -118,7 +141,35 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
     } else if (mode === 'detail') {
       await expect(page.getByRole('heading', { name: post.title })).toBeVisible();
       await expect(page.getByText(post.comments[0].body, { exact: true })).toBeVisible();
-      if (width < 640) expect(await page.locator('[data-kx-post-body] > [data-kx-vote]').evaluate(node => getComputedStyle(node).flexDirection)).toBe('row');
+      const answer = page.locator('[data-kx-answer]');
+      await expect(answer.getByText('Anonymous Instructor', { exact: true })).toBeVisible();
+      await expect(answer.getByText('Instructor Verified')).toBeVisible();
+      await expect(answer.getByText('This also works for our group.')).toBeVisible();
+      if (width < 640) {
+        await expect(page.locator('[data-kx-post-body] > [data-kx-vote]')).toHaveCSS('flex-direction', 'row');
+        await expect(answer.locator('[data-kx-answer-body]')).toHaveCSS('flex-direction', 'column');
+        await expect(answer.locator('[data-kx-comment-composer]')).toHaveCSS('display', 'block');
+        const answerVote = answer.locator('[data-kx-answer-body] > [data-kx-vote]');
+        await expect(answerVote.getByRole('button', { name: 'Upvote', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        await answerVote.getByRole('button', { name: 'Downvote', exact: true }).click();
+        await expect(answerVote.getByRole('button', { name: 'Downvote', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        const composerControls = await answer.locator('[data-kx-composer-actions] button').evaluateAll(buttons =>
+          buttons.map(button => button.getBoundingClientRect().top));
+        expect(new Set(composerControls).size).toBe(1);
+      }
+    } else if (mode === 'ask' || mode === 'edit') {
+      const editor = page.locator('[data-kx-editor]');
+      await expect(editor.locator('textarea')).toBeVisible();
+      if (width < 640) await expect(editor.locator('[data-kx-editor-tools]')).toHaveCSS('display', 'grid');
+      await editor.locator('textarea').fill('A short draft for the mobile layout test.');
+      await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+      await expect(editor.getByText('A short draft for the mobile layout test.')).toBeVisible();
+    } else if (mode === 'tags') {
+      await expect(page.getByRole('heading', { name: 'Tags Directory' })).toBeVisible();
+      await page.getByRole('button', { name: 'Create Tag', exact: true }).click();
+      const panel = page.locator('[data-kx-dialog-panel]');
+      await expect(panel).toBeVisible();
+      if (width < 640) await expect(panel).toHaveCSS('overflow-y', 'auto');
     } else {
       await page.screenshot({ path: path.join(output, `ohmward-entry-${width}-${dark ? 'dark' : 'light'}.png`) });
       await page.getByLabel('Ambient light', { exact: true }).fill('20');
@@ -128,6 +179,20 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
       for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Next', exact: true }).click();
       await page.getByRole('button', { name: 'Start my journey' }).click();
       await expect.poll(() => page.evaluate(() => (window as any).destination)).toBe('/ics/activities/ohmward/modules/circuitry');
+    }
+    if (width < 640 && (mode === 'feed' || mode === 'detail')) {
+      expect(await page.locator('[data-kx-vote]').evaluateAll(votes => votes.every(vote => {
+        const [up, count, down] = Array.from(vote.children, child => child.getBoundingClientRect());
+        const centerY = (rect: DOMRect) => rect.top + rect.height / 2;
+        const arrowsCentered = Array.from(vote.querySelectorAll('button')).every(button => {
+          const box = button.getBoundingClientRect();
+          const arrow = button.querySelector('svg')!.getBoundingClientRect();
+          return box.width === 44 && box.height === 44
+            && Math.abs(arrow.left + arrow.width / 2 - box.left - box.width / 2) < 1
+            && Math.abs(centerY(arrow) - centerY(box)) < 1;
+        });
+        return arrowsCentered && Math.abs(centerY(up) - centerY(count)) < 1 && Math.abs(centerY(down) - centerY(count)) < 1;
+      }))).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     if (mode === 'ohmward') await page.evaluate(() => window.scrollTo(0, 0));

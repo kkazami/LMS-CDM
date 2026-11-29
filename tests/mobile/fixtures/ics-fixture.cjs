@@ -12,6 +12,12 @@ function createMobileFixture() {
   const calendar = { events: [], schedules: [{ ...course, scheduleDays: [0, 1, 2, 3, 4, 5, 6], scheduleStart: '09:00', scheduleEnd: '10:30', scheduleStartDate: `${today.slice(0, 7)}-01`, scheduleEndDate: `${today.slice(0, 4)}-12-31`, createdAt: '2026-01-01T00:00:00Z' }] };
   const items = Array.from({ length: 45 }, (_, index) => ({ id: `work-${index}`, title: `Practice ${index + 1}`, type: index === 0 ? 'QUIZ' : 'ASSIGNMENT', formId: index === 0 ? 'form-1' : null, description: 'Synthetic instructions for this activity.', orderIndex: index, attachments: [], submission: null }));
   const decks = [];
+  const notes = [];
+  const announcements = [
+    { id: 'fixture-announcement', title: 'Lab schedule update', content: 'The next lab starts at 10 AM.\nBring your laptop.\nMeet here: https://meet.google.com/abc-defg-hij\nThe worksheet will be posted afterward.', authorName: course.instructorName, courseId: course.id, courseName: course.title, courseCode: course.code, createdAt: '2026-11-01T04:00:00Z' },
+    { id: 'fixture-plain-announcement', title: 'Bring your lab notebook', content: 'Your notebook is needed next week. https://meet.google.com.example.invalid/abc-defg-hij', authorName: secondCourse.instructorName, courseId: secondCourse.id, courseName: secondCourse.title, courseCode: secondCourse.code, createdAt: '2026-11-01T03:00:00Z' },
+  ];
+  let notifications = [{ id: 'fixture-notification', userId: user.id, type: 'COURSE', title: 'New class announcement', message: 'Read the latest lab notice.', link: '/ics/announcements', isRead: false, createdAt: '2026-11-01T04:00:00Z' }];
   const tasks = [{ id: 'fixture-task', title: 'Reading practice', description: 'Read chapter one', priority: 'low', dueDate: null, completed: false }];
   const student = { id: 'fixture-student', name: 'Jamie Student', email: 'student@example.invalid', studentNumber: 'SYNTHETIC-001' };
   const enrollments = ['approve', 'reject'].map(id => ({ id: 'enrollment-' + id, status: 'PENDING', student: { ...student, id: 'applicant-' + id, name: 'Applicant ' + id } }));
@@ -33,10 +39,18 @@ function createMobileFixture() {
       }
       if (url.pathname.endsWith('/gradebook')) return response({ course, students: [student], assignments: [{ id: 'work-1', title: 'Practice 2', maxPoints: 100, type: 'ASSIGNMENT' }], grades });
       if (url.pathname.endsWith('/people')) return response({ instructor: { id: 'fixture-teacher', name: 'Jamie Professor', email: 'teacher@example.invalid' }, students: [], totalEnrolled: 0 });
-      if (url.pathname.endsWith('/stream')) return response({ announcements: [
-        { id: 'fixture-meet-post', content: 'Join class\nhttps://meet.google.com/abc-defg-hij', createdAt: '2026-10-19T01:00:00Z', author: { id: 'fixture-teacher', name: 'Sample Instructor', email: 'teacher@example.invalid' } },
-        { id: 'fixture-plain-post', content: 'Bring your notes to class.', createdAt: '2026-10-18T01:00:00Z', author: { id: 'fixture-teacher', name: 'Sample Instructor', email: 'teacher@example.invalid' } },
-      ], broadcasts: [] });
+      if (url.pathname.endsWith('/stream')) {
+        const author = { id: 'fixture-teacher', name: 'Sample Instructor', email: 'teacher@example.invalid' };
+        const courseId = url.pathname.split('/')[3];
+        const recent = courseId === course.id ? [
+          { id: 'fixture-meet-post', content: 'Join class\nhttps://meet.google.com/abc-defg-hij', createdAt: '2026-10-19T01:00:00Z', author },
+          { id: 'fixture-plain-post', content: 'Bring your notes to class.', createdAt: '2026-10-18T01:00:00Z', author },
+          ...Array.from({ length: 28 }, (_, index) => ({ id: `other-post-${index}`, content: `Course update ${index + 1}`, createdAt: '2026-10-17T01:00:00Z', author })),
+        ] : [];
+        const selected = announcements.find(post => post.id === url.searchParams.get('announcementId') && post.courseId === courseId);
+        if (selected) recent.push({ id: selected.id, content: selected.content, createdAt: selected.createdAt, author });
+        return response({ announcements: recent, broadcasts: [] });
+      }
       if (url.pathname.endsWith('/enrollments')) {
         if (method === 'PATCH') { const enrollment = enrollments.find(e => e.id === payload.enrollmentId); if (enrollment) enrollment.status = payload.action === 'APPROVE' ? 'APPROVED' : 'REJECTED'; return response({ success: true, enrollment }); }
         return response({ enrollments: enrollments.filter(e => e.status === 'PENDING'), totalCount: enrollments.filter(e => e.status === 'PENDING').length });
@@ -79,6 +93,14 @@ function createMobileFixture() {
         if (request.method() === 'PATCH') { Object.assign(tasks[0], request.postDataJSON()); body = tasks[0]; }
         else body = tasks;
       }
+      else if (url.pathname === '/api/workspace/notes') {
+        if (method === 'POST') {
+          const note = { id: `fixture-note-${notes.length + 1}`, creatorId: user.id, ...payload };
+          notes.unshift(note);
+          return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(note) });
+        }
+        body = notes.filter(note => note.creatorId === user.id);
+      }
       else if (url.pathname === '/api/courses') body = { courses: [course] };
       else if (url.pathname === '/api/courses/course-1' && method === 'PATCH') {
         const updates = {};
@@ -91,9 +113,21 @@ function createMobileFixture() {
         Object.assign(course, updates); body = { ...payload };
       }
       else if (url.pathname === '/api/courses/course-1') body = { course };
+      else if (url.pathname === '/api/courses/course-2') body = { course: secondCourse };
       else if (url.pathname.endsWith('/classwork')) body = { items, categories: [] };
       else if (url.pathname.includes('/workspace/events')) body = { events: [{ id: 'event-1', title: 'Programming practice due', eventDate: '2026-12-01T08:00:00Z', source: 'classwork', courseId: 'course-1', courseTitle: course.title, deepLink: '/ics/courses/course-1/classwork/work-1' }] };
-      else if (url.pathname === '/api/notifications') body = { notifications: [], unreadCount: 87 };
+      else if (url.pathname === '/api/announcements') body = { announcements };
+      else if (url.pathname === '/api/notifications') {
+        if (method === 'PATCH') {
+          for (const notification of notifications) {
+            if (payload.action === 'markAllRead' || notification.id === payload.id) notification.isRead = true;
+          }
+          body = { success: true };
+        } else if (method === 'DELETE') {
+          notifications = url.searchParams.get('all') === 'true' ? [] : notifications.filter(item => item.id !== url.searchParams.get('id'));
+          body = { success: true };
+        } else body = { notifications, unreadCount: notifications.filter(item => !item.isRead).length };
+      }
       else if (url.pathname.includes('/knowledge-exchange/posts')) body = { posts: [] };
       else if (url.pathname.endsWith('/profile')) body = { user, mobileCapabilities: { studentReceipts: 1, hybridDrafts: 1, agenda: 1 } };
       else return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'No synthetic fixture for this route' }) });

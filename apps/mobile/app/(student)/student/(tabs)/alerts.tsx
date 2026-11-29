@@ -12,23 +12,30 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Bell, CheckCheck, BookOpen, Award, Info, AlertTriangle, Trash2 } from 'lucide-react-native';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { Card } from '../../../../src/components/common/Card';
-import { Badge } from '../../../../src/components/common/Badge';
 import { Screen, ErrorBanner } from '../../../../src/components/ui';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
-import { TOUCH_TARGET } from '../../../../src/lib/typography';
-import { isIteUser } from '../../../../src/lib/ite-eligibility';
+import { isIcsUser, isIteUser } from '../../../../src/lib/ite-eligibility';
 import { getOnPrimaryColor } from '../../../../src/lib/design-system';
+import { StudentAnnouncementsScreen } from '../../../../src/screens/StudentAnnouncementsScreen';
 import type { AppNotification } from '@lms/types';
+
+const sections = [
+  { value: 'inbox', label: 'Inbox' },
+  { value: 'announcements', label: 'Announcements' },
+] as const;
 
 export default function StudentAlertsScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const isIcs = isIcsUser(user);
+  const showAnnouncements = isIcs && section === 'announcements';
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
   const onPrimary = getOnPrimaryColor(theme);
@@ -150,9 +157,9 @@ export default function StudentAlertsScreen() {
     <Screen scrollable={false}>
       {/* Header */}
       <View style={[styles.headerContainer, { backgroundColor: theme.colors.card, borderBottomColor: theme.colors.border, paddingTop: headerPaddingTop }]}>
-        <View style={styles.headerTop}>
-          <Text style={[styles.headerTitle, { color: theme.colors.text }]}>Notifications</Text>
-          <View style={styles.headerRightGroup}>
+        <View style={[styles.headerTop, isIcs && styles.sectionHeader]}>
+          <Text accessibilityRole="header" style={[styles.headerTitle, { color: theme.colors.text }]}>Notifications</Text>
+          {!showAnnouncements && <View style={styles.headerRightGroup}>
             {unreadCount > 0 && (
               <TouchableOpacity
                 accessibilityRole="button"
@@ -182,11 +189,27 @@ export default function StudentAlertsScreen() {
                 </Text>
               </TouchableOpacity>
             )}
-          </View>
+          </View>}
         </View>
 
+        {isIcs && <View accessibilityRole="tablist" style={[styles.sectionBar, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border }]}>
+          {sections.map(({ value, label }) => {
+            const selected = value === (showAnnouncements ? 'announcements' : 'inbox');
+            return <TouchableOpacity
+              key={value}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => { if (!selected) router.setParams({ section: value }); }}
+              style={[styles.sectionTab, selected && { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
+            >
+              <Text style={[styles.sectionLabel, { color: selected ? theme.colors.text : theme.colors.textSecondary }]}>{label}</Text>
+            </TouchableOpacity>;
+          })}
+        </View>}
+
         {/* Filter Pills */}
-        <View style={styles.filterRow}>
+        {!showAnnouncements && <View style={styles.filterRow}>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="All Notifications"
@@ -230,11 +253,11 @@ export default function StudentAlertsScreen() {
               Unread ({unreadCount})
             </Text>
           </TouchableOpacity>
-        </View>
+        </View>}
       </View>
 
       {/* Notifications List */}
-      {loading ? (
+      {showAnnouncements ? <StudentAnnouncementsScreen embedded /> : loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
@@ -359,6 +382,7 @@ const incumbentStyles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
+  sectionHeader: { flexWrap: 'wrap', gap: 8 },
   headerTitle: {
     fontSize: 24,
     fontWeight: '800',
@@ -410,6 +434,9 @@ const incumbentStyles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
+  sectionBar: { flexDirection: 'row', gap: 4, padding: 4, marginBottom: 10, borderWidth: 1, borderRadius: 12 },
+  sectionTab: { flex: 1, minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderColor: 'transparent', borderWidth: 1 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   filterTab: {
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -492,7 +519,6 @@ const incumbentStyles = StyleSheet.create({
   },
 });
 
-const styles = incumbentStyles;
 const icsStyles = StyleSheet.create({
   notificationCard: { borderRadius: 22 },
   filterTab: { minHeight: 48, paddingHorizontal: 16 },

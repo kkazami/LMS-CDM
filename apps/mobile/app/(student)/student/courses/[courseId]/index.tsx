@@ -7,7 +7,7 @@ import { isIcsUser, isIteUser } from '../../../../../src/lib/ite-eligibility';
 import { getOnPrimaryColor } from '../../../../../src/lib/design-system';
 import { markUsefulContent, beginUsefulContent } from '../../../../../src/lib/performance';
 import { PagedContent } from '../../../../../src/components/ui/PagedContent';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -42,6 +42,7 @@ import { Button } from '../../../../../src/components/common/Button';
 import {
   Screen,
   AppHeader,
+  Card as SurfaceCard,
   FormModal,
   ErrorBanner,
   SkeletonBlock,
@@ -71,14 +72,18 @@ const icsTabs: IcsCourseTab<TabType>[] = [
 
 export default function StudentCourseHubScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
-  const { courseId, tab } = useLocalSearchParams<{ courseId: string; tab?: string }>();
+  const { courseId, tab, announcementId } = useLocalSearchParams<{ courseId: string; tab?: string; announcementId?: string }>();
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
   const user = useAuthStore((s) => s.user);
   const isIte = isIteUser(user);
   const isIcs = isIcsUser(user);
+  const requestedAnnouncement = isIcs && typeof announcementId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(announcementId) ? announcementId : undefined;
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const announcementRef = useRef<React.ComponentRef<typeof View>>(null);
+  const revealedAnnouncement = useRef<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<TabType>(() => icsTabs.find(entry => entry.id === tab)?.id ?? (isIcs ? 'STREAM' : 'CLASSWORK'));
   useEffect(() => {
@@ -114,7 +119,7 @@ export default function StudentCourseHubScreen() {
       setErrorMessage(null);
       const [courseRes, streamRes, classworkRes, peopleRes, gradesRes] = await Promise.allSettled([
         api.courses.get(courseId),
-        activeTab === 'STREAM' ? api.courses.getStream(courseId) : Promise.resolve(null),
+        activeTab === 'STREAM' ? api.courses.getStream(courseId, requestedAnnouncement) : Promise.resolve(null),
         activeTab === 'CLASSWORK' ? api.courses.getClasswork(courseId) : Promise.resolve(null),
         activeTab === 'PEOPLE' ? api.courses.getPeople(courseId) : Promise.resolve(null),
         activeTab === 'GRADES' ? api.courses.getGrades(courseId) : Promise.resolve(null),
@@ -163,7 +168,7 @@ export default function StudentCourseHubScreen() {
   useEffect(() => {
     beginUsefulContent('course');
     loadAllCourseData();
-  }, [courseId, activeTab]);
+  }, [courseId, activeTab, requestedAnnouncement]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -186,9 +191,25 @@ export default function StudentCourseHubScreen() {
     return item.type === classworkFilter;
   });
 
+  const announcementIndex = requestedAnnouncement ? (stream?.announcements.findIndex(post => post.id === requestedAnnouncement) ?? -1) : -1;
+
+  function revealAnnouncement() {
+    const key = `${courseId}/${requestedAnnouncement}`;
+    const scroll = scrollRef.current;
+    const card = announcementRef.current;
+    const scrollContent = scroll?.getInnerViewRef();
+    if (!scroll || !card || !scrollContent || revealedAnnouncement.current === key) return;
+    card.measureLayout(scrollContent, (_x, y) => {
+      if (announcementRef.current !== card) return;
+      revealedAnnouncement.current = key;
+      scroll.scrollTo({ y: Math.max(0, y - s(12)), animated: false });
+    });
+  }
+
   const content = (
     <Screen
       scrollable
+      scrollRef={scrollRef}
       withBottomInset={isIcs}
       refreshControl={
         <RefreshControl
@@ -482,6 +503,9 @@ export default function StudentCourseHubScreen() {
                   Course Announcements
                 </Text>}
 
+                {requestedAnnouncement && announcementIndex < 0 && !loading && (
+                  <ErrorBanner message={stream ? 'This announcement is no longer available in the class Stream.' : 'Could not load the announcement.'} onRetry={loadAllCourseData} />
+                )}
                 {(!stream?.announcements || stream.announcements.length === 0) ? (
                   <Card
                     style={[
@@ -514,14 +538,18 @@ export default function StudentCourseHubScreen() {
                     </Text>
                   </Card>
                 ) : (
-                  <PagedContent items={stream.announcements}>{(ann) => (
+                  <PagedContent items={stream.announcements} initialItemIndex={announcementIndex}>{(ann) => (
                     <View
-                      key={ann.id}
+                      key={ann.id === requestedAnnouncement ? `focused-${ann.id}` : ann.id}
+                      testID={`course-announcement-${ann.id}`}
+                      ref={ann.id === requestedAnnouncement ? announcementRef : undefined}
+                      collapsable={ann.id === requestedAnnouncement ? false : undefined}
+                      onLayout={ann.id === requestedAnnouncement ? revealAnnouncement : undefined}
                       style={[
                         styles.streamCard,
                         {
                           backgroundColor: theme.colors.card,
-                          borderColor: theme.colors.border,
+                          borderColor: ann.id === requestedAnnouncement ? theme.colors.primary : theme.colors.border,
                           borderRadius: isIcs ? 16 : radius.lg,
                           padding: s(isIcs ? 16 : spacing.lg),
                           marginBottom: s(spacing.md),
@@ -642,21 +670,15 @@ export default function StudentCourseHubScreen() {
                 </ScrollView>
 
                 {filteredClassworkItems.length === 0 ? (
-                  <Card
-                    style={[
-                      styles.emptyCard,
-                      {
-                        padding: s(spacing.xxxl),
-                        borderRadius: radius.lg,
-                        borderColor: theme.colors.border,
-                      },
-                    ]}
+                  <SurfaceCard
+                    style={{ borderRadius: radius.lg }}
+                    contentStyle={[styles.emptyCard, { paddingVertical: s(spacing.xxxl) }]}
                   >
-                    <FileText size={s(40)} color={theme.colors.textSecondary} />
+                    <FileText size={s(40)} color={theme.colors.textSecondary} aria-hidden />
                     <Text
                       style={[
                         styles.emptyTitle,
-                        { color: theme.colors.text, fontSize: font(16), lineHeight: font(22) },
+                        { color: theme.colors.text, fontSize: font(16), lineHeight: font(22), textAlign: 'center' },
                       ]}
                       maxFontSizeMultiplier={maxFontSizeMultiplier}
                     >
@@ -671,7 +693,7 @@ export default function StudentCourseHubScreen() {
                     >
                       No syllabus items currently match this category filter.
                     </Text>
-                  </Card>
+                  </SurfaceCard>
                 ) : (
                   <PagedContent items={filteredClassworkItems}>{(item) => {
                     const submission = item.submission;
@@ -861,6 +883,14 @@ export default function StudentCourseHubScreen() {
                   </View>
                   <Badge label="FACULTY" variant="primary" size="sm" />
                 </View>
+                {isIcs && course && !course.isArchived && people?.instructor && (
+                  <Button
+                    title="Message instructor"
+                    icon={MessageSquare}
+                    variant="outline"
+                    onPress={() => router.push({ pathname: '/student/feature', params: { feature: 'instructor-message', courseId } })}
+                  />
+                )}
 
                 {/* Classmates Section */}
                 <View style={[styles.classmatesHeader, { marginTop: s(spacing.md), marginBottom: s(spacing.sm) }]}>
@@ -1221,7 +1251,8 @@ export default function StudentCourseHubScreen() {
     </Screen>
   );
   if (!isIcs) return content;
-  return <IcsCourseShell title={icsTabs.find(entry => entry.id === activeTab)?.label || 'Course'} onBack={() => {
+  const headerTitle = activeTab === 'STREAM' && requestedAnnouncement && course ? course.title : icsTabs.find(entry => entry.id === activeTab)?.label;
+  return <IcsCourseShell title={headerTitle || 'Course'} onBack={() => {
     if (router.canGoBack()) router.back();
     else router.replace('/student/(tabs)/courses');
   }}>{content}</IcsCourseShell>;

@@ -176,6 +176,19 @@ export default function CodeLabScene({
   const [savedScore, setSavedScore] = useState<number | null>(null);
   const [mounted, setMounted] = useState<boolean>(false);
   const [mobilePanel, setMobilePanel] = useState<"tutorial" | "editor" | "results">("tutorial");
+  const mobileTabs = useRef<HTMLDivElement>(null);
+  const panels = useRef<HTMLDivElement>(null);
+
+  function selectMobilePanel(panel: typeof mobilePanel) {
+    setMobilePanel(panel);
+    if (document.documentElement.dataset.nativeFeature !== "true") return;
+    requestAnimationFrame(() => {
+      const tabs = mobileTabs.current;
+      const content = panels.current;
+      if (!tabs || !content || !tabs.offsetHeight) return;
+      window.scrollBy({ top: content.getBoundingClientRect().top - tabs.offsetHeight, behavior: "instant" });
+    });
+  }
   const [expandedTests, setExpandedTests] = useState<Set<number>>(new Set());
   const [showHint, setShowHint] = useState<boolean>(false);
   const [completionReward, setCompletionReward] = useState("");
@@ -627,7 +640,7 @@ export default function CodeLabScene({
   const langLabel = LANGUAGE_LABELS[fixedLanguage] || fixedLanguage;
 
   return (
-    <div ref={editor.root} data-editor-fullscreen={editor.fullscreen} data-codelab-motion-surface className="flex h-full min-h-0 w-full bg-slate-50 dark:bg-slate-950 overflow-hidden flex-col select-none relative transition-colors duration-200">
+    <div ref={editor.root} data-editor-fullscreen={editor.fullscreen} data-codelab-active-panel={mobilePanel} data-codelab-motion-surface className="flex h-full min-h-0 w-full bg-slate-50 dark:bg-slate-950 overflow-hidden flex-col select-none relative transition-colors duration-200">
       <div data-editor-fullscreen-toolbar className="flex shrink-0 items-center justify-end border-b border-slate-200 bg-white px-3 dark:border-white/10 dark:bg-[#141721]">
         <button ref={editor.trigger} type="button" aria-pressed={editor.fullscreen} className="min-h-12 rounded-lg px-3 text-sm font-semibold text-slate-700 dark:text-slate-200 focus-visible:outline-2 focus-visible:outline-orange-600" onClick={() => { setMobilePanel('editor'); editor.setFullscreen(value => !value); }}>
           {editor.fullscreen ? 'Exit full screen' : 'Enter full screen'}
@@ -738,7 +751,7 @@ export default function CodeLabScene({
         </div>
       </header>
 
-      <div className={`flex-none border-b px-3 py-2 sm:px-4 ${completed ? "codelab-completion border-emerald-200/70 bg-emerald-50/60 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]" : "border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#141721]"}`}>
+      <div data-codelab-progress className={`flex-none border-b px-3 py-2 sm:px-4 ${completed ? "codelab-completion border-emerald-200/70 bg-emerald-50/60 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]" : "border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#141721]"}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div role="status" aria-live="polite" className="min-w-0 flex-1 text-xs leading-relaxed">
             {completionError ? <span className="text-rose-700 dark:text-rose-300">{completionError}</span> : completed ? (
@@ -761,10 +774,10 @@ export default function CodeLabScene({
       </div>
 
       {/* ──── Mobile Viewport Panel Switcher (< md) ──── */}
-      <div className="flex md:hidden border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#141721] shrink-0 z-20">
+      <div ref={mobileTabs} data-codelab-tabs className="flex md:hidden border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#141721] shrink-0 z-20">
         <button
           type="button"
-          onClick={() => setMobilePanel("tutorial")}
+          onClick={() => selectMobilePanel("tutorial")}
           aria-pressed={mobilePanel === "tutorial"}
           className={`flex-1 py-3 text-xs font-bold text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
             mobilePanel === "tutorial"
@@ -777,7 +790,7 @@ export default function CodeLabScene({
         </button>
         <button
           type="button"
-          onClick={() => setMobilePanel("editor")}
+          onClick={() => selectMobilePanel("editor")}
           aria-pressed={mobilePanel === "editor"}
           className={`flex-1 py-3 text-xs font-bold text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
             mobilePanel === "editor"
@@ -790,7 +803,7 @@ export default function CodeLabScene({
         </button>
         <button
           type="button"
-          onClick={() => setMobilePanel("results")}
+          onClick={() => selectMobilePanel("results")}
           aria-pressed={mobilePanel === "results"}
           className={`flex-1 py-3 text-xs font-bold text-center border-b-2 flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
             mobilePanel === "results"
@@ -804,7 +817,7 @@ export default function CodeLabScene({
       </div>
 
       {/* ──── Main Layout ──── */}
-      <div className="flex min-h-0 flex-1 overflow-hidden flex-col md:grid md:[grid-template-columns:var(--codelab-columns)]"
+      <div ref={panels} className="flex min-h-0 flex-1 overflow-hidden flex-col md:grid md:[grid-template-columns:var(--codelab-columns)]"
         data-codelab-panels
         style={{ '--codelab-columns': tutorialCollapsed
           ? `44px minmax(240px, ${panelSizes[1]}fr) 6px minmax(180px, ${panelSizes[2]}fr)`
@@ -982,7 +995,7 @@ export default function CodeLabScene({
           } min-h-0 flex-col bg-white dark:bg-[#141721] border-l border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-[#F0F2F8]`}
         >
           {/* Tab Navigation */}
-          <div className="flex min-h-11 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-[#181B26] flex-none">
+          <div data-codelab-results-tabs className="flex min-h-11 border-b border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-[#181B26] flex-none">
             <button
               onClick={() => setActiveTab("console")}
               className={`flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${

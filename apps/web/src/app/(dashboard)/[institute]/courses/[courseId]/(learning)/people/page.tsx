@@ -4,12 +4,15 @@ import { getSession } from "@/lib/auth-session";
 import { getInstituteTheme } from "@/lib/get-institute-theme";
 import { redirect } from "next/navigation";
 import PeopleClient from "./client";
+import { getPrivateComments } from "./actions";
+import { canOpenFeedbackDrawer } from "@/lib/ite/people-drawer-rules";
 
 type PageProps = {
   params: Promise<{ institute: string; courseId: string }>;
+  searchParams: Promise<{ mobileAction?: string | string[] }>;
 };
 
-export default async function PeoplePage({ params }: PageProps) {
+export default async function PeoplePage({ params, searchParams }: PageProps) {
   await requireLegacyActor("apps/web/src/app/(dashboard)/[institute]/courses/[courseId]/people/page.tsx", await params);
 
   const { institute, courseId } = await params;
@@ -93,6 +96,14 @@ export default async function PeoplePage({ params }: PageProps) {
     })),
   }));
 
+  const canMessageInstructor = role === "STUDENT" && !course.isArchived
+    && course.instituteId === session.user.instituteId
+    && enrollments.some(({ student }) => student.id === session.user.id)
+    && canOpenFeedbackDrawer({ userRole: role, targetRole: "PROFESSOR", instituteCode: institute, action: "message_button" });
+  const initialThread = (await searchParams).mobileAction === "message-instructor" && canMessageInstructor && course.instructor
+    ? await getPrivateComments(courseId, course.instructor.id, institute)
+    : null;
+
   return (
     <PeopleClient
       courseId={courseId}
@@ -103,6 +114,8 @@ export default async function PeoplePage({ params }: PageProps) {
       pendingRequests={pendingSerialized}
       studentGroups={groupsSerialized}
       canManage={canManage}
+      canMessageInstructor={canMessageInstructor}
+      initialThread={initialThread}
       currentUserId={session.user.id}
     />
   );

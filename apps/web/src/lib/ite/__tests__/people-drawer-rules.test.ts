@@ -104,6 +104,15 @@ describe("People Drawer Rules - canOpenFeedbackDrawer", () => {
   });
 
   describe("Non-ITE (ICS / IBE) Scopes", () => {
+    it("ICS students open the instructor thread through the message button", () => {
+      assert.equal(canOpenFeedbackDrawer({
+        userRole: "STUDENT", targetRole: "PROFESSOR", instituteCode: "ics", action: "message_button",
+      }), true);
+      assert.equal(canOpenFeedbackDrawer({
+        userRole: "STUDENT", targetRole: "PROFESSOR", instituteCode: "ics", action: "row_click",
+      }), false);
+    });
+
     it("ICS student clicking classmate row never opens feedback drawer", () => {
       const allowed = canOpenFeedbackDrawer({
         userRole: "STUDENT",
@@ -205,8 +214,8 @@ describe("Private Comment Server Authorization - evaluatePrivateCommentAccess", 
     assert.match(result.reason || "", /instructor/i);
   });
 
-  it("student in ICS denied", () => {
-    const result = evaluatePrivateCommentAccess({
+  it("ICS students can message only their assigned instructor in active, approved courses", () => {
+    const request = {
       userId: "student-bob",
       userRole: "STUDENT",
       targetUserId: "prof-alice",
@@ -215,9 +224,11 @@ describe("Private Comment Server Authorization - evaluatePrivateCommentAccess", 
         instituteCode: "ics",
       },
       enrollmentStatus: "APPROVED",
-    });
-    assert.equal(result.allowed, false);
-    assert.match(result.reason || "", /ITE institute/i);
+    };
+    assert.equal(evaluatePrivateCommentAccess(request).allowed, true);
+    assert.equal(evaluatePrivateCommentAccess({ ...request, targetUserId: "classmate" }).allowed, false);
+    assert.equal(evaluatePrivateCommentAccess({ ...request, enrollmentStatus: "PENDING" }).allowed, false);
+    assert.equal(evaluatePrivateCommentAccess({ ...request, course: { ...request.course, isArchived: true } }).allowed, false);
   });
 
   it("student in IBE denied", () => {
@@ -232,27 +243,10 @@ describe("Private Comment Server Authorization - evaluatePrivateCommentAccess", 
       enrollmentStatus: "APPROVED",
     });
     assert.equal(result.allowed, false);
-    assert.match(result.reason || "", /ITE institute/i);
+    assert.match(result.reason || "", /supported in ICS and ITE/i);
   });
 
-  it("student in ICS course cannot unlock the student path by any client value", () => {
-    // The evaluator function signature accepts ONLY { userId, userRole, targetUserId, course, enrollmentStatus }.
-    // Spoofing is impossible by construction because client instituteCode is not accepted.
-    const icsCourse = {
-      ...defaultIteCourse,
-      instituteCode: "ics",
-    };
-    const result = evaluatePrivateCommentAccess({
-      userId: "student-bob",
-      userRole: "STUDENT",
-      targetUserId: "prof-alice",
-      course: icsCourse,
-      enrollmentStatus: "APPROVED",
-    });
-    assert.equal(result.allowed, false);
-    assert.match(result.reason || "", /ITE institute/i);
-
-    // Course with no institute is also denied
+  it("student messaging is denied when the course has no institute", () => {
     const noInstituteCourse = {
       ...defaultIteCourse,
       instituteCode: null,
@@ -265,7 +259,7 @@ describe("Private Comment Server Authorization - evaluatePrivateCommentAccess", 
       enrollmentStatus: "APPROVED",
     });
     assert.equal(resultNoInst.allowed, false);
-    assert.match(resultNoInst.reason || "", /ITE institute/i);
+    assert.match(resultNoInst.reason || "", /supported in ICS and ITE/i);
   });
 
   it("pending student denied", () => {

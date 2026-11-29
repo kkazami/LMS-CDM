@@ -12,11 +12,8 @@ export interface DrawerPermissionParams {
  * Pure decision: determines whether the private comment/feedback drawer can be opened.
  *
  * Rules:
- * - In ITE, students cannot open a feedback drawer about classmates (neither row click nor button).
- * - In ITE, students clicking an instructor row does nothing unintentionally;
- *   only an explicit "message_button" action opens the drawer to message their instructor.
- * - In ITE, instructors and admins can open the drawer for students via row click or message button.
- * - Non-ITE (ICS/IBE) preserves standard behavior (instructors/admins can open for students; students cannot open for classmates).
+ * - ICS and ITE students can open the drawer through the explicit instructor message button.
+ * - Instructors and admins can open the drawer for students.
  */
 export function canOpenFeedbackDrawer({
   userRole,
@@ -26,35 +23,15 @@ export function canOpenFeedbackDrawer({
 }: DrawerPermissionParams): boolean {
   const normUserRole = (userRole || "").toUpperCase();
   const normTarget = (targetRole || "").toUpperCase();
-  const isIte = (instituteCode || "").toLowerCase() === "ite";
+  const institute = (instituteCode || "").toLowerCase();
   const isStudent = normUserRole === "STUDENT";
   const isInstructorOrAdmin = normUserRole === "PROFESSOR" || normUserRole === "TEACHER" || normUserRole === "ADMIN";
 
-  if (isIte) {
-    if (isStudent) {
-      const isTargetInstructor = normTarget === "PROFESSOR" || normTarget === "TEACHER" || normTarget === "INSTRUCTOR";
-      // Student messaging instructor is only permitted via explicit message button
-      if (isTargetInstructor && action === "message_button") {
-        return true;
-      }
-      // Classmate clicks, or clicking instructor row directly, never open the drawer
-      return false;
-    }
-
-    if (isInstructorOrAdmin) {
-      // Instructors/admins manage students
-      const isTargetStudent = normTarget === "STUDENT" || normTarget === "CLASSMATE";
-      return isTargetStudent;
-    }
-
-    return false;
+  if (isStudent) {
+    return (institute === "ite" || institute === "ics") && action === "message_button"
+      && ["PROFESSOR", "TEACHER", "INSTRUCTOR"].includes(normTarget);
   }
-
-  // ICS / IBE standard behavior
-  if (isInstructorOrAdmin) {
-    return normTarget === "STUDENT" || normTarget === "CLASSMATE";
-  }
-  return false;
+  return isInstructorOrAdmin && (normTarget === "STUDENT" || normTarget === "CLASSMATE");
 }
 
 export interface FeedbackDrawerCopy {
@@ -136,10 +113,10 @@ export interface CommentAccessResult {
  * - Course must exist.
  * - ADMIN is allowed across courses (including archived).
  * - Instructors (PROFESSOR / TEACHER) are allowed only for courses where course.instructorId === userId (including archived, matching HEAD).
- * - Students are allowed ONLY in the ITE institute (loaded from DB course.instituteCode), ONLY when course is NOT archived,
+ * - Students are allowed in ICS and ITE (loaded from the course in the database), only when the course is active,
  *   ONLY when actively enrolled (status === "APPROVED"), and ONLY when messaging or reading their own thread with the
  *   course instructor (targetUserId === course.instructorId).
- * - Non-ITE students (ICS / IBE) or students messaging classmates or non-instructors are denied.
+ * - Other institutes and student messages to anyone besides the assigned instructor are denied.
  */
 export function evaluatePrivateCommentAccess({
   userId,
@@ -180,9 +157,8 @@ export function evaluatePrivateCommentAccess({
       return { allowed: false, reason: "Course is archived" };
     }
 
-    // Only permitted in ITE on the server (derived strictly from DB course.instituteCode)
-    if (!effectiveInstitute || effectiveInstitute !== "ite") {
-      return { allowed: false, reason: "Student messaging is only supported for ITE institute" };
+    if (effectiveInstitute !== "ite" && effectiveInstitute !== "ics") {
+      return { allowed: false, reason: "Student messaging is only supported in ICS and ITE" };
     }
 
     // Must be actively enrolled (APPROVED status only; pending, dropped, or null are rejected)

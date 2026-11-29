@@ -1,7 +1,11 @@
-export type IcsFeature = 'learning-materials' | 'codelab' | 'ohmward' | 'knowledge-exchange' | 'practical-labs' | 'assessment' | 'classwork' | 'course-tools' | 'create-class' | 'archives' | 'organization' | 'seasons';
+export type IcsFeature = 'learning-materials' | 'codelab' | 'ohmward' | 'knowledge-exchange' | 'practical-labs' | 'assessment' | 'classwork' | 'course-tools' | 'create-class' | 'archives' | 'organization' | 'seasons' | 'instructor-message' | 'help' | 'report-a-problem' | 'leaderboards' | 'notes';
 
 export function icsFeaturePath(feature: IcsFeature, courseId?: string, assignmentId?: string, postId?: string, action?: string): string | null {
   const validId = (value?: string) => typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value);
+  if (feature === 'help' || feature === 'report-a-problem') return `/ics/${feature}`;
+  if (feature === 'leaderboards') return '/ics/leaderboards';
+  if (feature === 'notes') return '/ics/tasks?view=notes';
+  if (feature === 'instructor-message') return validId(courseId) ? `/ics/courses/${courseId}/people?mobileAction=message-instructor` : null;
   if (feature === 'learning-materials') return '/ics/learning-materials';
   if (feature === 'create-class') return '/ics/teachers?mobileAction=add-class';
   if (feature === 'archives') return '/ics/courses/archived';

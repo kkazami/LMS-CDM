@@ -44,6 +44,21 @@ test('workspace navigation never trusts a lookalike host, another port or anothe
 });
 
 test('session bootstrap only redirects into existing ICS feature routes', () => {
+  for (const [feature, expected] of [
+    ['instructor-message', '/ics/courses/course_123/people?mobileAction=message-instructor'],
+    ['help', '/ics/help'],
+    ['report-a-problem', '/ics/report-a-problem'],
+    ['leaderboards', '/ics/leaderboards'],
+    ['notes', '/ics/tasks?view=notes'],
+  ] as const) {
+    const path = icsFeaturePath(feature, 'course_123');
+    assert.equal(path, expected);
+    assert.equal(mobileFeaturePath(path), expected);
+  }
+  assert.equal(icsFeaturePath('instructor-message', '../invalid'), null);
+  assert.equal(mobileFeaturePath('/ics/leaderboards?courseId=course_123'), '/ics/leaderboards?courseId=course_123');
+  assert.equal(mobileFeaturePath('/ics/tasks'), null);
+  assert.equal(mobileFeaturePath('/ics/tasks?view=notes&view=calendar'), null);
   for (const value of ['/ics/activities/ohmward', '/ics/activities/ohmward/primer', '/ics/activities/ohmward/modules/circuitry', '/ics/activities/ohmward/levels/CIR-01', '/ics/activities/ohmward/sandbox', '/ics/activities/ohmward/progress', '/ics/activities/ohmward/instructor/students/student_123', '/ics/activities/codelab', '/ics/activities/codelab/python/1', '/ics/activities/codelab/instructor', '/ics/knowledge-exchange/ask', '/ics/knowledge-exchange/post/post_123', '/ics/courses/course_123/labs/lab_123?attemptId=attempt_123', '/ics/courses/course_123/people', '/ics/courses/course_123/gradebook']) {
     assert.equal(mobileFeaturePath(value), value);
   }
@@ -91,6 +106,11 @@ test('bootstrap validates the explicit bearer, rejects other roles/institutes an
   response = await get(icsFeaturePath('learning-materials')!);
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), 'https://lms.example.invalid/ics/learning-materials');
+  for (const target of ['/ics/leaderboards', '/ics/tasks?view=notes']) {
+    response = await get(target);
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), 'https://lms.example.invalid' + target);
+  }
   for (const bearer of [null, 'invalid_or_expired_token']) {
     response = await get(undefined, bearer);
     assert.equal(response.status, 401); assert.equal(response.headers.get('set-cookie'), null);

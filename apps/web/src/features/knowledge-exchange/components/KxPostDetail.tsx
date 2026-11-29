@@ -324,9 +324,9 @@ export default function KxPostDetail({
       )}
 
       {/* Main Post Container */}
-      <article className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] p-6 shadow-xs space-y-6">
+      <article className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] p-6 shadow-xs space-y-3 sm:space-y-6">
         {/* Header Badges & Context */}
-        <div className="flex items-center justify-between flex-wrap gap-2">
+        <div data-kx-post-header className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2 flex-wrap">
             {/* Post Type Badge */}
             <span
@@ -410,7 +410,7 @@ export default function KxPostDetail({
                 type="button"
                 onClick={() => setIsDeleteModalOpen(true)}
                 title="Delete question"
-                className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                className="hidden sm:grid place-items-center p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -602,7 +602,7 @@ export default function KxPostDetail({
       <section className="space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>{answers.length} Answers</span>
+            <span>{answers.length} {answers.length === 1 ? "Answer" : "Answers"}</span>
           </h2>
 
           {/* AI Thread Summary Button */}
@@ -621,7 +621,7 @@ export default function KxPostDetail({
               ) : (
                 <>
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Summarize Thread with AI</span>
+                  <span>Summarize with AI</span>
                 </>
               )}
             </button>
@@ -692,7 +692,7 @@ export default function KxPostDetail({
           <span>This discussion has been locked. No new replies are accepted.</span>
         </div>
       ) : (
-        <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] p-6 shadow-xs space-y-4">
+        <section data-kx-answer-editor className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Your Answer
@@ -705,7 +705,7 @@ export default function KxPostDetail({
             <KxRichTextEditor
               value={answerBody}
               onChange={setAnswerBody}
-              placeholder="Write your answer. Explain concepts thoroughly with examples and math formulas where applicable..."
+              placeholder="Write your answer…"
             />
 
             <KxAnonymousToggle

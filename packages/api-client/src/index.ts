@@ -214,8 +214,8 @@ export function createApiClient(config: ApiClientConfig) {
       get: (courseId: string) =>
         request<{ course: Course }>(`/api/courses/${encodeURIComponent(courseId)}`),
 
-      getStream: (courseId: string) =>
-        request<CourseStreamResponse>(`/api/courses/${encodeURIComponent(courseId)}/stream`),
+      getStream: (courseId: string, announcementId?: string) =>
+        request<CourseStreamResponse>(`/api/courses/${encodeURIComponent(courseId)}/stream${announcementId ? `?announcementId=${encodeURIComponent(announcementId)}` : ''}`),
 
       postStream: (courseId: string, content: string) =>
         request<{ success: boolean; announcement: CourseAnnouncementItem }>(
@@ -436,14 +436,15 @@ export function createApiClient(config: ApiClientConfig) {
           method: 'DELETE',
         }),
 
-      getNotes: (instituteCode: string) =>
-        request<{ notes: NoteItem[] }>(`/api/workspace/notes?institute=${instituteCode}`),
+      getNotes: async (instituteCode: string) => ({
+        notes: await request<NoteItem[]>(`/api/workspace/notes?institute=${encodeURIComponent(instituteCode)}`),
+      }),
 
       createNote: (data: { title: string; content: string; category?: string; color?: string }) =>
-        request<{ note: NoteItem }>('/api/workspace/notes', {
+        request<NoteItem>('/api/workspace/notes', {
           method: 'POST',
           body: JSON.stringify(data),
-        }),
+        }).then(note => ({ note })),
 
       updateNote: (noteId: string, data: Partial<NoteItem>) =>
         request<{ note: NoteItem }>(`/api/workspace/notes?id=${noteId}`, {

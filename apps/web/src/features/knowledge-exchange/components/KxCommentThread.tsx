@@ -554,13 +554,14 @@ export default function KxCommentThread({
                   {/* Action Row: Up/Down Vote · Reply · Time */}
                   <div data-kx-comment-actions className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 pl-3 pt-1 select-none font-medium">
                     {/* Upvote & Downvote Control */}
-                    <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-white/5 p-0.5 border border-slate-200/60 dark:border-white/5">
+                    <div data-kx-vote="comment" className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 dark:bg-white/5 p-0.5 border border-slate-200/60 dark:border-white/5">
                       <button
                         type="button"
                         onClick={() => handleVoteComment(c.id, 1, isCommentAuthor)}
                         disabled={isCommentAuthor}
                         title={isCommentAuthor ? "You cannot vote on your own comment" : "Upvote"}
                         aria-label="Upvote comment"
+                        aria-pressed={commentVotes[c.id]?.userVote === 1}
                         className={`p-0.5 rounded transition-colors ${
                           (commentVotes[c.id]?.userVote ?? 0) === 1
                             ? "bg-orange-500 text-white shadow-xs"
@@ -588,6 +589,7 @@ export default function KxCommentThread({
                         disabled={isCommentAuthor}
                         title={isCommentAuthor ? "You cannot vote on your own comment" : "Downvote"}
                         aria-label="Downvote comment"
+                        aria-pressed={commentVotes[c.id]?.userVote === -1}
                         className={`p-0.5 rounded transition-colors ${
                           (commentVotes[c.id]?.userVote ?? 0) === -1
                             ? "bg-red-500 text-white shadow-xs"
@@ -598,7 +600,7 @@ export default function KxCommentThread({
                       </button>
                     </div>
 
-                    <span>·</span>
+                    <span aria-hidden="true">·</span>
 
                     {/* Reply Button */}
                     <button
@@ -609,7 +611,7 @@ export default function KxCommentThread({
                       Reply
                     </button>
 
-                    <span>·</span>
+                    <span aria-hidden="true">·</span>
 
                     {/* Relative Time (e.g. 2h, 3h, Just now) */}
                     <span className="text-slate-400 dark:text-slate-500">
@@ -619,7 +621,7 @@ export default function KxCommentThread({
                     {/* Quick Delete */}
                     {canDelete && (
                       <>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <button
                           type="button"
                           onClick={() => setDeletingCommentId(c.id)}
@@ -638,7 +640,7 @@ export default function KxCommentThread({
       )}
 
       {/* Facebook-style Bottom Comment Composer */}
-      <div className="flex min-w-0 items-start gap-2.5 pt-1.5">
+      <div data-kx-comment-composer className="flex min-w-0 items-start gap-2.5 pt-1.5">
         {/* Hidden File Input for Comments */}
         <input
           ref={commentFileInputRef}
@@ -743,7 +745,7 @@ export default function KxCommentThread({
             />
 
             {/* Integrated Toolbar inside input bubble (No harsh divider line) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div data-kx-composer-actions className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               {/* Left tools: Photo Upload & Anonymous Toggle */}
               <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-slate-500 dark:text-slate-400">
                 {/* Photo upload icon */}

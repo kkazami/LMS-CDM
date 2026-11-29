@@ -202,7 +202,7 @@ export default function KxFeedPage({
         <KxSearchBar
           initialValue={searchQuery}
           onSearch={handleSearch}
-          placeholder="Search questions by keyword, algorithm, error message, or concept..."
+          placeholder="Search questions"
         />
       </div>
 

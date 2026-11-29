@@ -4,11 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { MoreMenuDrawer } from '../../../../src/components/navigation/MoreMenuDrawer';
 import { FloatingPillTabBar } from '../../../../src/components/navigation/FloatingPillTabBar';
 import { ChatbotFAB } from '../../../../src/components/chatbot/ChatbotFAB';
-import { useAuthStore } from '../../../../src/stores/auth-store';
+import { QuickNotesDock } from '../../../../src/components/notes/QuickNotesDock';
 import { isIcsUser } from '../../../../src/lib/ite-eligibility';
+import { useAuthStore } from '../../../../src/stores/auth-store';
 
 export default function StudentTabsLayout() {
-  const ics = isIcsUser(useAuthStore(s => s.user));
+  const isIcs = useAuthStore(state => isIcsUser(state.user));
   return (
     <MoreMenuDrawer role="STUDENT">
       <View style={styles.container}>
@@ -39,7 +40,7 @@ export default function StudentTabsLayout() {
           <Tabs.Screen
             name="alerts"
             options={{
-              title: 'Alerts',
+              title: isIcs ? 'Notifications' : 'Alerts',
             }}
           />
           <Tabs.Screen
@@ -52,6 +53,7 @@ export default function StudentTabsLayout() {
           <Tabs.Screen name="community" options={{ title: 'Community', href: null }} />
           <Tabs.Screen name="profile" options={{ title: 'Profile', href: null }} />
         </Tabs>
+        <QuickNotesDock />
         <ChatbotFAB />
       </View>
     </MoreMenuDrawer>

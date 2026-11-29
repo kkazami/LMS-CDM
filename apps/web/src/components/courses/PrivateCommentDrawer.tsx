@@ -24,7 +24,7 @@ interface PrivateCommentDrawerProps {
   studentAvatarUrl?: string | null;
   comments: Comment[];
   currentUserId: string;
-  onSend: (content: string) => void;
+  onSend: (content: string) => Promise<boolean>;
   sending?: boolean;
   subtitle?: string;
   emptyStateSubtitle?: string;
@@ -142,11 +142,11 @@ export default function PrivateCommentDrawer({
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (message.trim()) {
-      onSend(message.trim());
-      setMessage("");
+    const content = message.trim();
+    if (!sending && content && await onSend(content)) {
+      setMessage(current => current === message ? "" : current);
     }
   };
 

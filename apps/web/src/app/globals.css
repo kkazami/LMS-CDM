@@ -863,43 +863,145 @@ button:active:not(:disabled),
   [data-editor-fullscreen="false"] { overflow-y: auto; }
   [data-editor-fullscreen="false"] [data-codelab-panels] { flex-shrink: 0; min-height: 240px; }
 }
-html[data-native-feature="true"] [data-knowledge-exchange] :is(button, select) { min-width: 48px; min-height: 48px; }
+html[data-native-feature="true"] [data-knowledge-exchange] :where(button) { min-height: 44px; }
+html[data-native-feature="true"] [data-knowledge-exchange] select { min-height: 48px; }
 html[data-native-feature="true"] [data-kx-navigation] a { min-height: 48px; display: inline-flex; align-items: center; }
 html[data-native-feature="true"] [data-kx-comment] .group\/bubble > :last-child { opacity: 1; }
 html[data-native-feature="true"] [data-codelab-workspace] :is(button, select, header a) { min-height: 48px; }
 html[data-native-feature="true"] [data-codelab-workspace] button { min-width: 48px; }
 
+@media (width < 48rem) {
+  /* Use WebView document scrolling so swipes can start anywhere in the workspace. */
+  html[data-native-feature="true"] .dashboard-workspace-shell:has([data-editor-fullscreen="false"]),
+  html[data-native-feature="true"] .dashboard-workspace-shell > main:has([data-editor-fullscreen="false"]),
+  html[data-native-feature="true"] [data-codelab-workspace]:has([data-editor-fullscreen="false"]),
+  html[data-native-feature="true"] [data-codelab-workspace] [data-editor-fullscreen="false"] {
+    height: auto;
+    overflow: visible;
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"] {
+    --codelab-tabs-height: 3.25rem;
+    --codelab-panel-height: calc(100dvh - var(--codelab-tabs-height));
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"] [data-codelab-tabs] {
+    position: sticky;
+    top: 0;
+    min-height: var(--codelab-tabs-height);
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"] [data-codelab-tabs] > button {
+    padding-block: 4px;
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"] [data-codelab-panels] {
+    flex: 1 0 auto;
+    min-height: var(--codelab-panel-height);
+    overflow: visible;
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"] :is([data-codelab-tutorial], [data-codelab-results]) {
+    overflow: visible;
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"] :is([data-codelab-tutorial] > .sticky, [data-codelab-results-tabs]) {
+    position: sticky;
+    top: var(--codelab-tabs-height);
+    z-index: 10;
+  }
+  html[data-native-feature="true"] [data-editor-fullscreen="false"][data-codelab-active-panel="editor"] [data-codelab-panels] {
+    height: var(--codelab-panel-height);
+  }
+  html[data-native-feature="true"] [data-codelab-progress] [role="status"] {
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 639px) {
   [data-knowledge-exchange] { min-width: 0; overflow-wrap: anywhere; }
+  html[data-native-feature="true"] [data-knowledge-exchange] > .px-4 { padding-inline: 0; }
+  html[data-native-feature="true"] [data-knowledge-exchange] > .py-8 { padding-block: 0 24px; }
+  [data-knowledge-exchange] :is(.prose, [data-kx-user], [data-kx-answer-status]) { min-width: 0; max-width: 100%; }
+  [data-knowledge-exchange] .prose :is(img, pre) { max-width: 100%; }
+  [data-knowledge-exchange] .prose pre { overflow-x: auto; }
+  [data-kx-dialog-panel] { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
   [data-kx-navigation] { display: block; padding-block: 0; }
   [data-kx-navigation] > div { flex-wrap: nowrap; overflow-x: auto; gap: 16px; align-items: center; scrollbar-width: thin; }
   [data-kx-navigation] a { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 48px; white-space: nowrap; gap: 6px; }
   [data-kx-navigation] > div:empty { display: none; }
   [data-kx-filters] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  [data-kx-filters] > :first-child { min-width: 0; width: 100%; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-  [data-kx-filters] button { min-height: 48px; flex-shrink: 0; }
-  [data-kx-filters] > :last-child { margin-left: 0; justify-self: end; }
-  [data-kx-card-footer] { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  [data-kx-filters] > :first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 0; }
+  [data-kx-filters] button { min-height: 48px; padding-inline: 6px; }
+  [data-kx-filters] > :last-child { margin-left: 0; width: 100%; }
+  [data-kx-filters] > :last-child select { flex: 1; min-width: 0; }
+  :is([data-kx-card], [data-kx-answer], [data-kx-answer-editor]) { padding: 14px; }
+  [data-kx-card-layout] { flex-direction: column-reverse; gap: 10px; }
+  [data-kx-card-layout] > :first-child { width: auto; }
+  [data-kx-card-layout] > :last-child { width: 100%; }
+  [data-kx-card-footer] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
   [data-kx-card-footer] > :first-child { grid-column: 1; grid-row: 2; }
   [data-kx-card-footer] > :last-child { display: contents; }
   [data-kx-card-footer] > :last-child > span { grid-column: 2; grid-row: 2; white-space: nowrap; }
   [data-kx-card-footer] > :last-child > div { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
-  [data-kx-detail] > .rounded-2xl { padding: 16px; }
-  [data-kx-author-actions] { align-items: flex-start; gap: 12px; }
-  [data-kx-author-actions] > :last-child { display: flex; width: 100%; gap: 4px 16px; }
-  [data-kx-author-actions] > :last-child > :is(a, button) { min-height: 48px; display: inline-flex; align-items: center; white-space: nowrap; }
-  [data-kx-post-body] > [data-kx-vote] { flex-direction: row; gap: 8px; align-self: flex-start; }
-  [data-kx-post-body] > [data-kx-vote] > span { padding: 0; min-width: 24px; }
+  [data-kx-detail] > .rounded-2xl { padding: 14px; }
+  [data-kx-detail] > :first-child a { min-height: 44px; }
+  [data-kx-post-header] > :last-child { margin-inline-start: auto; }
+  [data-kx-author-actions] { align-items: flex-start; gap: 4px; padding-top: 10px; }
+  [data-kx-author-actions] > :last-child { display: flex; width: 100%; gap: 0 10px; }
+  [data-kx-author-actions] > :last-child > :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+  [data-kx-answer-header] { gap: 6px; padding-bottom: 8px; margin-bottom: 12px; }
+  [data-kx-answer-header] > :first-child { min-width: 0; flex: 1 1 12rem; }
+  [data-kx-answer-header] > :last-child { margin-inline-start: auto; }
+  [data-kx-answer-status] { flex-wrap: wrap; gap: 4px; border-radius: 10px; padding-inline: 8px; }
+  [data-kx-answer-status] > button { margin: -4px 0; }
+  :is([data-kx-answer-header], [data-kx-post-header]) > :last-child > button[title]:not(.hidden) {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+  }
+  [data-kx-answer-body] { flex-direction: column; align-items: stretch; gap: 8px; }
+  [data-kx-answer-author] { justify-content: flex-start; padding: 0; }
+  [data-kx-answer-author] > div { min-width: 0; max-width: 100%; padding: 0; background: transparent; border: 0; }
+  [data-kx-user-name] { white-space: normal; overflow-wrap: anywhere; }
+  html[data-native-feature="true"] [data-kx-user] button[data-kx-user-name] { min-height: 0; }
+  [data-kx-vote] {
+    flex-direction: row;
+    display: inline-grid;
+    grid-template-columns: 44px minmax(20px, auto) 44px;
+    align-self: flex-start;
+    place-items: center;
+    gap: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  [data-kx-vote] > span { padding: 0 2px; }
+  [data-kx-vote] > button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 7px;
+    border-radius: 14px;
+    background-clip: content-box;
+    box-shadow: none;
+  }
+  [data-kx-vote] > button > svg { width: 16px; height: 16px; }
   [data-kx-comment] { min-width: 0; gap: 8px; }
   [data-kx-comment] > :last-child { min-width: 0; flex: 1; }
   [data-kx-comment] button { flex-shrink: 0; }
   [data-kx-comment-actions] { padding-left: 0; gap: 4px 8px; }
+  [data-kx-comment-actions] > span[aria-hidden] { display: none; }
   [data-kx-comment] .group\/bubble { min-width: 0; max-width: 100%; }
   [data-kx-comment] .group\/bubble { position: relative; display: block; width: 100%; }
   [data-kx-comment] .group\/bubble > :first-child { width: 100%; }
-  [data-kx-comment] .group\/bubble > :first-child > :first-child { padding-right: 36px; }
+  [data-kx-comment] .group\/bubble > :first-child > :first-child { padding-right: 38px; min-height: 24px; }
+  html[data-native-feature="true"] [data-kx-comment] .group\/bubble > :first-child > :first-child > button { min-height: 0; }
   [data-kx-comment] .group\/bubble > :last-child { position: absolute; top: 0; right: 0; padding-top: 0; }
   [data-kx-comment] .group\/bubble > :last-child > div { left: auto; right: 0; }
+  [data-kx-comment-composer] { display: block; }
+  [data-kx-comment-composer] > .shrink-0 { display: none; }
+  [data-kx-composer-actions], [data-kx-composer-actions] > :first-child { flex-wrap: nowrap; gap: 4px; }
+  [data-kx-composer-actions] button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; }
+  [data-kx-editor] textarea { font-family: inherit; resize: none; }
+  [data-kx-editor-tools] { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 0; }
+  [data-kx-editor-tools] > div { display: none; }
+  html[data-native-feature="true"] [data-kx-editor-tools] > button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
   [data-kx-editor-footer] { flex-wrap: wrap; gap: 4px 12px; }
   [data-kx-editor-footer] > :last-child { white-space: nowrap; margin-left: auto; }
   [data-kx-anonymous-toggle] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
@@ -911,4 +1013,8 @@ html[data-native-feature="true"] [data-codelab-workspace] button { min-width: 48
   [data-knowledge-exchange] :is(input, textarea, select) { font-size: 16px; }
   html[data-native-feature="true"] [data-kx-feed] > :first-child h1 { display: none; }
   html[data-native-feature="true"] [data-kx-feed] > :first-child { padding-bottom: 16px; }
+}
+
+@media (width < 24rem) {
+  [data-kx-author-actions] > :last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

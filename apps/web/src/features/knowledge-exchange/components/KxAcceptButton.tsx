@@ -54,7 +54,7 @@ export default function KxAcceptButton({
   // If already accepted, display the badge
   if (accepted) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold">
+      <div data-kx-answer-status className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold">
         <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
         <span>Accepted Answer</span>
         {canAccept && (
@@ -64,7 +64,7 @@ export default function KxAcceptButton({
             disabled={loading}
             className="ml-1 text-[10px] underline text-slate-400 hover:text-red-500 cursor-pointer"
           >
-            (Unaccept)
+            Unaccept
           </button>
         )}
       </div>

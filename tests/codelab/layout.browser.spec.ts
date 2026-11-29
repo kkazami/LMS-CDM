@@ -60,17 +60,17 @@ test.beforeAll(async () => {
   await fs.writeFile(path.join(nativeFixture, 'codelab.css'), css);
 });
 
-async function mount(page: Page, language: 'html'|'css', width: number, height=900, dark=false, mode='workspace') {
+async function mount(page: Page, language: 'html'|'css'|'python', width: number, height=900, dark=false, mode='workspace', completed=false) {
   await page.setViewportSize({width,height});
   await page.route('http://localhost/**', route=> {
-    if (new URL(route.request().url()).pathname==='/api/codelab/progress') return route.fulfill({json:{completed:false}});
+    if (new URL(route.request().url()).pathname==='/api/codelab/progress') return route.fulfill({json:{completed, submission: completed ? {score:100} : null}});
     return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div></body></html>'});
   });
   await page.goto(`http://localhost/level?language=${language}&mode=${mode}`);
   await page.addStyleTag({content:css+`html,body{margin:0;--font-cdm-body:Arial}body{font-family:Arial,sans-serif}`});
   await page.evaluate(dark=>{document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.classList.toggle('dark',dark)},dark);
   await page.addScriptTag({content:script});
-  if(mode==='workspace') await expect(page.getByRole('button',{name:'Run Tests',exact:true})).toBeEnabled();
+  if(mode==='workspace') await expect(page.getByRole('button',{name:language==='python' ? 'Run' : 'Run Tests',exact:true})).toBeEnabled();
   else await expect(page.getByRole('button',{name:'Last page action'})).toBeAttached();
 }
 async function fits(page: Page) {
@@ -120,6 +120,41 @@ for (const width of [320, 390, 768]) test(`fullscreen preserves the live editor,
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Enter full screen', exact: true })).toBeFocused();
   await expect(editor).toHaveValue('<h1>My preserved fullscreen draft</h1>');
+});
+
+test('native CodeLab scrolls the header away and keeps the panel tabs in reach', async ({ page }) => {
+  await mount(page, 'python', 390, 680, false, 'workspace', true);
+  await page.evaluate(() => { document.documentElement.dataset.nativeFeature = 'true'; });
+  const tabs = page.locator('[data-codelab-tabs]');
+  const tutorial = page.locator('[data-codelab-tutorial]');
+  await expect(page.getByText('Level completed', { exact: true })).toBeVisible();
+  expect((await page.locator('[data-codelab-progress]').boundingBox())!.height).toBeLessThan(120);
+  await expect(tutorial).toHaveCSS('overflow-y', 'visible');
+  await page.mouse.move(200, 570);
+  await page.mouse.wheel(0, 700);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  await expect.poll(async () => (await tabs.boundingBox())!.y).toBeCloseTo(0);
+
+  await page.getByRole('button', { name: 'Editor', exact: true }).click();
+  const editor = page.locator('[data-codelab-editor]');
+  expect((await editor.boundingBox())!.height).toBeGreaterThan(600);
+  await expect.poll(async () => (await editor.boundingBox())!.y).toBeLessThan(60);
+  await expect(editor.getByRole('textbox', { name: 'Python code editor' })).toBeInViewport({ ratio: 0.9 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 160, y: 570 }] });
+  for (const y of [520, 460, 400, 340, 280, 220, 160]) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 160, y }] });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(async () => (await tabs.boundingBox())!.y).toBeCloseTo(0);
+  expect((await editor.boundingBox())!.y).toBeCloseTo((await tabs.boundingBox())!.height);
+
+  await page.getByRole('button', { name: 'Results', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Output', exact: true })).toBeInViewport();
+  await expect(page.locator('[data-codelab-results-tabs]')).toHaveCSS('position', 'sticky');
+  await expect.poll(async () => (await tabs.boundingBox())!.y).toBeCloseTo(0);
 });
 
 test('all four desktop columns fit, resize, and preserve width when tutorial is restored',async({page})=>{

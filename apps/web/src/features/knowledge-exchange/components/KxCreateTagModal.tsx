@@ -111,7 +111,7 @@ export default function KxCreateTagModal({
         }}
       />
 
-      <div className="relative w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] shadow-2xl overflow-hidden z-10 animate-in zoom-in-95">
+      <div data-kx-dialog-panel className="relative w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] shadow-2xl overflow-hidden z-10 animate-in zoom-in-95">
         {/* Modal Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-white/5">
           <div className="flex items-center gap-3">

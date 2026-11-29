@@ -135,6 +135,7 @@ async function ensurePrivateCommentAccess(
     where: { id: courseId },
     select: {
       id: true,
+      instituteId: true,
       instructorId: true,
       isArchived: true,
       institute: { select: { code: true } },
@@ -146,6 +147,7 @@ async function ensurePrivateCommentAccess(
   let enrollmentStatus: string | null = null;
   const role = session.user.role.toUpperCase();
   if (role === "STUDENT") {
+    if (course.instituteId !== session.user.instituteId) throw new Error("Course not found");
     const enrollment = await db.enrollment.findFirst({
       where: {
         courseId,

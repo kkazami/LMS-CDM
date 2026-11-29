@@ -30,6 +30,23 @@ async function main() {
   page.on('pageerror', error => errors.push(error.message));
   const fixture = require('./fixtures/ics-fixture.cjs').createMobileFixture();
   const { user, course, secondCourse, deadline, items } = fixture;
+  async function dragNotes(handle, distance) {
+    const bounds = await handle.boundingBox();
+    assert.ok(bounds);
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x + distance, y, { steps: 10 });
+      assert.ok(await handle.evaluate(async (element, start) => {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        return Math.abs(element.getBoundingClientRect().left - start) > 12;
+      }, bounds.x), 'The binding should follow the pointer before release');
+    } finally {
+      await page.mouse.up();
+    }
+  }
   async function checkReferenceCourseCard() {
     const open = page.getByRole('button', { name: `Open course ${course.title}`, exact: true });
     assert.equal(await open.evaluate(element => getComputedStyle(element.parentElement).borderRadius), '22px');
@@ -68,9 +85,187 @@ async function main() {
     await page.getByText(course.title, { exact: true }).first().waitFor();
     await page.getByText('Signed in as Jamie Student', { exact: true }).waitFor({ state: 'hidden' });
     assert.equal(await page.getByRole('tab').count(), 5);
-    for (const label of ['Dashboard', 'Courses', 'Grades', 'Alerts', 'More']) assert.equal(await page.getByRole('tab', { name: `${label} tab`, exact: true }).count(), 1);
+    for (const label of ['Dashboard', 'Courses', 'Grades', 'Notifications', 'More']) assert.equal(await page.getByRole('tab', { name: `${label} tab`, exact: true }).count(), 1);
+    await page.getByRole('tab', { name: 'Notifications tab', exact: true }).click();
+    await page.getByRole('heading', { name: 'Notifications', exact: true }).waitFor();
+    const alert = page.getByText('New class announcement', { exact: true });
+    await alert.waitFor();
+    await page.setViewportSize({ width: 320, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Notifications should fit on a narrow phone');
+    await page.screenshot({ path: path.join(output, 'notifications-inbox-320.png') });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const inboxTab = page.getByRole('tab', { name: 'Inbox', exact: true });
+    const announcementsTab = page.getByRole('tab', { name: 'Announcements', exact: true });
+    const announcement = page.getByText('Lab schedule update', { exact: true });
+    await announcementsTab.click();
+    await announcement.waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Notifications', exact: true }).count(), 1);
+    await page.screenshot({ path: path.join(output, 'notifications-announcements-390.png') });
+    assert.equal(await page.getByRole('button', { name: 'Clear all notifications', exact: true }).count(), 0);
+    const announcementsSearch = page.getByPlaceholder('Search by keyword, instructor, or subject...');
+    await announcementsSearch.fill('unmatched search');
+    await announcement.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+    await announcement.waitFor();
+    const meetOnBoard = page.getByRole('button', { name: 'Join Google Meet', exact: true });
+    assert.equal(await meetOnBoard.count(), 1, 'Only the announcement with a valid Meet URL has a Join button');
+    await page.evaluate(() => {
+      window.fixtureOpenedMeetUrls = [];
+      window.fixtureOriginalOpen = window.open;
+      window.open = url => { window.fixtureOpenedMeetUrls.push(String(url)); return null; };
+    });
+    await meetOnBoard.click();
+    await page.waitForFunction(() => window.fixtureOpenedMeetUrls.length === 1);
+    assert.equal(new URL(page.url()).pathname, '/student/alerts', 'Joining from the list should leave Announcements open');
+
+    await announcementsSearch.fill('Lab schedule');
+    await page.getByRole('button', { name: 'Open Lab schedule update', exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/student/courses/course-1'
+      && url.searchParams.get('tab') === 'STREAM' && url.searchParams.get('announcementId') === 'fixture-announcement');
+    const selectedPost = page.getByTestId('course-announcement-fixture-announcement');
+    await page.getByRole('heading', { name: course.title, exact: true }).first().waitFor();
+    await selectedPost.getByText(/The worksheet will be posted afterward/).waitFor();
+    await page.getByText('Page 2 of 2 · 31 items', { exact: true }).waitFor();
+    await page.waitForFunction(() => {
+      const element = document.querySelector('[data-testid="course-announcement-fixture-announcement"]');
+      if (!element) return false;
+      const rect = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    }, undefined, { timeout: 5000 });
+    await page.screenshot({ path: path.join(output, 'announcement-in-stream-390.png') });
+    await selectedPost.getByRole('button', { name: 'Join Google Meet', exact: true }).click();
+    await page.waitForFunction(() => window.fixtureOpenedMeetUrls.length === 2);
+    assert.deepEqual(await page.evaluate(() => window.fixtureOpenedMeetUrls), [
+      'https://meet.google.com/abc-defg-hij',
+      'https://meet.google.com/abc-defg-hij',
+    ]);
+    await page.evaluate(() => { window.open = window.fixtureOriginalOpen; });
+    await page.goBack();
+    await announcementsSearch.waitFor();
+    assert.equal(await announcementsSearch.inputValue(), 'Lab schedule');
+    await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+    await page.getByRole('button', { name: 'Open Bring your lab notebook', exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/student/courses/course-2' && url.searchParams.get('announcementId') === 'fixture-plain-announcement');
+    const otherPost = page.getByTestId('course-announcement-fixture-plain-announcement');
+    await otherPost.getByText(/Your notebook is needed next week/).waitFor();
+    assert.equal(await otherPost.getByRole('button', { name: 'Join Google Meet', exact: true }).count(), 0);
+    await page.goBack();
+    await inboxTab.click();
+    await page.getByRole('button', { name: 'Unread Notifications', exact: true }).click();
+    const [markRead] = await Promise.all([
+      page.waitForRequest(request => new URL(request.url()).pathname === '/api/notifications' && request.method() === 'PATCH'),
+      alert.click(),
+    ]);
+    assert.deepEqual(markRead.postDataJSON(), { id: 'fixture-notification' });
+    await page.waitForURL(url => url.pathname === '/student/alerts' && url.searchParams.get('section') === 'announcements');
+    await announcement.waitFor();
+    await inboxTab.click();
+    await page.getByText('No Unread Notifications', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'All Notifications', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete notification', exact: true }).click();
+    await page.getByText('No Notifications Yet', { exact: true }).waitFor();
+    await announcementsTab.click();
+    await announcement.waitFor();
+    await page.goto(origin + '/student/announcements');
+    await page.waitForURL(url => url.pathname === '/student/alerts' && url.searchParams.get('section') === 'announcements');
+    await announcement.waitFor();
+    await page.getByRole('tab', { name: 'Dashboard tab', exact: true }).click();
+    await page.getByText(studentGreeting, { exact: true }).waitFor();
+    const openNotes = page.getByRole('button', { name: 'Open quick notes', exact: true });
+    const pushNotes = page.getByRole('button', { name: 'Push quick notes closed', exact: true });
+    const note = page.getByRole('textbox', { name: 'Note body', exact: true });
+    const greeting = page.getByText(studentGreeting, { exact: true });
+    const originalGreeting = await greeting.boundingBox();
+    const closedBinding = await openNotes.boundingBox();
+    assert.ok(closedBinding);
+    const edgeTab = page.getByTestId('quick-notes-binding');
+    const tabBounds = await edgeTab.boundingBox();
+    const taskLabelRight = await page.getByText('Study tasks', { exact: true }).evaluate(element => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getBoundingClientRect().right;
+    });
+    assert.ok(tabBounds);
+    assert.ok(tabBounds.width === 27 && tabBounds.height === 224, 'The closed tab should match the web binding');
+    assert.ok(Math.abs(page.viewportSize().width - tabBounds.x - tabBounds.width - 8) < 1, 'The tab should sit near the right edge');
+    assert.ok(tabBounds.x >= taskLabelRight, 'The closed tab should clear the dashboard labels');
+    assert.equal(await edgeTab.textContent(), 'Notes');
+    await page.screenshot({ path: path.join(output, 'quick-notes-closed-390.png') });
+    await dragNotes(openNotes, -38);
+    await page.waitForFunction(x => {
+      const binding = document.querySelector('[aria-label="Open quick notes"]');
+      return binding && Math.abs(binding.getBoundingClientRect().left - x) < 1;
+    }, closedBinding.x);
+    assert.equal(await note.count(), 0);
+    await dragNotes(openNotes, -156);
+    await note.waitFor();
+    assert.ok((await edgeTab.boundingBox()).x < tabBounds.x - 100, 'The binding should move with the open panel');
+    assert.deepEqual(await greeting.boundingBox(), originalGreeting);
+    await note.fill('Review A & B\nCheck x < y');
+    await dragNotes(pushNotes, 156);
+    await note.waitFor({ state: 'hidden' });
+    await openNotes.click();
+    assert.equal(await note.inputValue(), 'Review A & B\nCheck x < y');
+    const saveNote = page.getByRole('button', { name: 'Save note', exact: true });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const control of [note, saveNote]) {
+        assert.ok(await control.evaluate(element => {
+          const rect = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 4));
+        }), `Quick note control is clipped at ${width}px`);
+      }
+    }
+    await page.screenshot({ path: path.join(output, 'quick-notes-390.png') });
+    const [noteRequest] = await Promise.all([
+      page.waitForRequest(req => req.url().endsWith('/api/workspace/notes') && req.method() === 'POST'),
+      saveNote.click(),
+    ]);
+    assert.deepEqual(noteRequest.postDataJSON(), { title: '', content: '<p>Review A &amp; B<br>Check x &lt; y</p>' });
+    await page.getByText('Saved to Notes.', { exact: true }).waitFor();
+    assert.equal(await note.inputValue(), '');
+    await page.getByRole('button', { name: 'Open Notes board', exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/student/feature' && url.searchParams.get('feature') === 'notes');
+    const savedQuickNote = page.getByRole('button', { name: 'Untitled note', exact: true });
+    await savedQuickNote.click();
+    assert.equal(await savedQuickNote.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.getByText('Review A & B Check x < y', { exact: true }).textContent(), 'Review A & B\nCheck x < y');
+    const showQuickNotes = page.getByRole('button', { name: 'Show Quick Notes', exact: true });
+    assert.equal(await showQuickNotes.count(), 0);
+    await page.goBack();
+    await page.getByRole('button', { name: 'Leaderboards', exact: true }).click();
+    await page.waitForURL('**/student/leaderboard');
+    await page.getByRole('button', { name: 'Open Leaderboards', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Open Achievements', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Open quick notes', exact: true }).click();
+    const hideNotes = page.getByRole('button', { name: 'Hide quick notes', exact: true });
+    await hideNotes.click();
+    await note.waitFor({ state: 'hidden' });
+    await edgeTab.waitFor({ state: 'detached' });
+    await page.goBack();
+    await greeting.waitFor();
+    assert.equal(await edgeTab.count(), 0);
+    await page.reload();
+    await greeting.waitFor();
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Learning Materials', exact: true }).click();
+    const more = page.getByRole('dialog');
+    if (v2) {
+      assert.deepEqual(await more.getByRole('heading').allTextContents(), ['Your learning space', 'Classes', 'Study tools', 'Community', 'Help']);
+      assert.equal(await more.getByRole('switch').count(), 0);
+      for (const label of ['Calendar', 'Notes', 'Report a problem', 'Help center']) {
+        await more.getByRole('button', { name: label, exact: true }).waitFor({ state: 'attached' });
+      }
+    }
+    for (const label of ['Dashboard', 'My Courses', 'Grades', 'Announcements']) assert.equal(await more.getByRole('button', { name: label, exact: true }).count(), 0);
+    await more.getByRole('button', { name: 'Notes', exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/student/feature' && url.searchParams.get('feature') === 'notes');
+    await savedQuickNote.waitFor();
+    await showQuickNotes.click();
+    await showQuickNotes.waitFor({ state: 'hidden' });
+    await page.goBack();
+    await openNotes.waitFor();
+    await page.getByRole('tab', { name: 'More tab', exact: true }).click();
+    await more.getByRole('button', { name: 'Learning Materials', exact: true }).click();
     await page.waitForURL('**/student/learning-materials');
     await page.getByRole('button', { name: 'Open Learning Materials', exact: true }).waitFor();
     await page.goBack();
@@ -177,6 +372,13 @@ async function main() {
     await page.screenshot({ path: path.join(output, 'student-courses-390.png') });
     await page.getByRole('button', { name: `Open course ${course.title}`, exact: true }).click();
     await page.getByRole('button', { name: 'Join Google Meet', exact: true }).waitFor();
+    await page.goto(origin + '/student/courses/course-1?tab=PEOPLE');
+    await page.getByRole('button', { name: 'Message instructor', exact: true }).click();
+    await page.waitForURL(url => url.pathname === '/student/feature'
+      && url.searchParams.get('feature') === 'instructor-message'
+      && url.searchParams.get('courseId') === course.id);
+    await page.getByRole('button', { name: 'Open Message instructor', exact: true }).waitFor();
+    await page.goBack();
     await page.getByRole('tab', { name: 'Classwork tab', exact: true }).click();
     await page.getByRole('button', { name: 'Classwork item Practice 1, QUIZ', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: /^Classwork item / }).count(), 20);
@@ -191,6 +393,22 @@ async function main() {
     const firstClasswork = await page.getByRole('button', { name: 'Classwork item Practice 1, QUIZ', exact: true }).boundingBox();
     assert.ok(firstClasswork && firstClasswork.y >= 0 && firstClasswork.y < 800, 'Original course navigation must leave classwork visible in the initial viewport');
     await page.screenshot({ path: path.join(output, 'course-390.png') });
+    await page.getByRole('button', { name: 'Filter Materials', exact: true }).click();
+    const classworkEmptyTitle = page.getByText('No Classwork Found', { exact: true });
+    await classworkEmptyTitle.waitFor();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(await classworkEmptyTitle.evaluate(title => {
+        const content = title.parentElement;
+        const card = content.parentElement.getBoundingClientRect();
+        const centerX = (card.left + card.right) / 2;
+        return Array.from(content.children).every(child => {
+          const rect = child.getBoundingClientRect();
+          return Math.abs((rect.left + rect.right) / 2 - centerX) < 1;
+        });
+      }), `Classwork empty state is not centered at ${width}px`);
+    }
+    await page.screenshot({ path: path.join(output, 'classwork-empty-390.png') });
     await page.goto(origin + '/student/courses/course-1?tab=STREAM');
     const meet = page.getByRole('button', { name: 'Join Google Meet', exact: true });
     await meet.waitFor();

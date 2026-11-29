@@ -55,7 +55,7 @@ export default function KxVerifyBadge({
 
   if (verified) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 text-xs font-semibold">
+      <div data-kx-answer-status className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30 text-xs font-semibold">
         <ShieldCheck className="h-4 w-4 text-blue-500 shrink-0" />
         <span>Instructor Verified</span>
         {verifierName && (

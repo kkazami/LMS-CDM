@@ -77,6 +77,8 @@ export default function PeopleClient({
   pendingRequests,
   studentGroups,
   canManage,
+  canMessageInstructor,
+  initialThread,
   currentUserId,
 }: {
   courseId: string;
@@ -87,6 +89,8 @@ export default function PeopleClient({
   pendingRequests: PendingRequest[];
   studentGroups: StudentGroupData[];
   canManage: boolean;
+  canMessageInstructor: boolean;
+  initialThread: Comment[] | null;
   currentUserId: string;
 }) {
   const isIte = instituteCode?.toLowerCase() === "ite";
@@ -105,15 +109,15 @@ export default function PeopleClient({
   const [removalError, setRemovalError] = useState("");
   const [removing, startRemoval] = useTransition();
   // Private comment drawer state
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(initialThread !== null);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [drawerTarget, setDrawerTarget] = useState<{
     id: string;
     name: string;
     avatarUrl: string | null;
     role: "STUDENT" | "PROFESSOR";
-  } | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
+  } | null>(initialThread && instructor ? { ...instructor, role: "PROFESSOR" } : null);
+  const [comments, setComments] = useState<Comment[]>(initialThread ?? []);
   const [sendingComment, setSendingComment] = useState(false);
 
   // Group creation modal state
@@ -167,16 +171,7 @@ export default function PeopleClient({
     name: string;
     avatarUrl: string | null;
   }) => {
-    if (
-      !canOpenFeedbackDrawer({
-        userRole: "STUDENT",
-        targetRole: "PROFESSOR",
-        instituteCode,
-        action: "message_button",
-      })
-    ) {
-      return;
-    }
+    if (!canMessageInstructor) return;
     setSelectedStudent(null);
     setDrawerTarget({
       id: inst.id,
@@ -206,7 +201,7 @@ export default function PeopleClient({
 
   const handleSendComment = async (content: string) => {
     const recipientId = drawerTarget?.id || selectedStudent?.id;
-    if (!recipientId) return;
+    if (!recipientId) return false;
     setSendingComment(true);
     try {
       await sendPrivateComment(
@@ -215,7 +210,12 @@ export default function PeopleClient({
         content,
         instituteCode
       );
-      // Refresh comments
+    } catch {
+      toast.error("Message could not send", "Try again in a moment.");
+      setSendingComment(false);
+      return false;
+    }
+    try {
       const updated = await getPrivateComments(courseId, recipientId, instituteCode);
       setComments(
         updated.map((c) => ({
@@ -226,11 +226,12 @@ export default function PeopleClient({
               : c.createdAt,
         }))
       );
-    } catch (err) {
-      console.error("Failed to send private comment:", err);
+    } catch {
+      toast.error("Message sent", "Reopen the conversation to refresh your messages.");
     } finally {
       setSendingComment(false);
     }
+    return true;
   };
 
   const handleApprove = async (enrollmentId: string) => {
@@ -355,7 +356,7 @@ export default function PeopleClient({
               </div>
             </div>
 
-            {!canManage && (
+            {canMessageInstructor && (
               <button
                 type="button"
                 onClick={() => openInstructorDrawer(instructor)}

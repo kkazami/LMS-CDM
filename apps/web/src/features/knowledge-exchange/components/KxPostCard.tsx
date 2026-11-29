@@ -64,13 +64,14 @@ export default function KxPostCard({
 
   return (
     <div
+      data-kx-card
       className={`group relative rounded-2xl border p-5 transition-all duration-200 hover:shadow-md ${
         post.isPinned
           ? "border-purple-500/30 bg-purple-500/[0.02]"
           : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#151924] hover:border-slate-300 dark:hover:border-white/20"
       }`}
     >
-      <div className="flex items-start gap-3 sm:gap-4">
+      <div data-kx-card-layout className="flex items-start gap-3 sm:gap-4">
         {/* Left Column: Vote Up/Down & Answers Badge */}
         <div className="flex flex-col items-center shrink-0 w-12 sm:w-14 text-center space-y-2 select-none">
           <KxVoteButton

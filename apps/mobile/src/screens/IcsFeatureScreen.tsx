@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, BackHandler, Platform, StyleSheet, View } fro
 import { WebView } from 'react-native-webview';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RefreshCw } from 'lucide-react-native';
+import { Award, RefreshCw } from 'lucide-react-native';
 import { Screen, AppHeader } from '../components/ui';
 import { HeaderIconButton } from '../components/ui/AppHeader';
 import { Button } from '../components/common/Button';
@@ -17,8 +17,11 @@ import { openSafeUrl } from '../lib/open-link';
 import { featureUrlIsTrusted, icsFeaturePath, type IcsFeature } from '../lib/ics-features';
 import { PracticalLabsScreen } from './PracticalLabsScreen';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { QuickNotesDock } from '../components/notes/QuickNotesDock';
+import { RestoreQuickNotes } from '../components/notes/RestoreQuickNotes';
+import { MobileNotesBoard } from './MobileNotesBoard';
 
-const TITLES: Record<IcsFeature, string> = { 'learning-materials': 'Learning Materials', codelab: 'CodeLab', ohmward: 'Ohmward', 'knowledge-exchange': 'Knowledge Exchange', 'practical-labs': 'Practical Labs', assessment: 'Assessment', classwork: 'Classwork', 'course-tools': 'Class Tools', 'create-class': 'Add Class', archives: 'Archived Classes', organization: 'Organizational Chart', seasons: 'Leaderboard Manager' };
+const TITLES: Record<IcsFeature, string> = { 'learning-materials': 'Learning Materials', codelab: 'CodeLab', ohmward: 'Ohmward', 'knowledge-exchange': 'Knowledge Exchange', 'practical-labs': 'Practical Labs', assessment: 'Assessment', classwork: 'Classwork', 'course-tools': 'Class Tools', 'create-class': 'Add Class', archives: 'Archived Classes', organization: 'Organizational Chart', seasons: 'Leaderboard Manager', 'instructor-message': 'Message instructor', help: 'Help center', 'report-a-problem': 'Report a problem', leaderboards: 'Leaderboards', notes: 'Notes' };
 
 export function IcsFeatureScreen({ feature }: { feature: IcsFeature }) {
   const { courseId, assignmentId, formId, postId, view, itemId, action } = useLocalSearchParams<{ courseId?: string; assignmentId?: string; formId?: string; postId?: string; view?: string; itemId?: string; action?: string }>();
@@ -46,12 +49,14 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
   const [error, setError] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [notesWebUnavailable, setNotesWebUnavailable] = useState(false);
   const failed = useRef(false);
   const ready = useRef(false);
   const instructorTools = feature === 'classwork' || feature === 'course-tools';
   const isInstructor = ['PROFESSOR', 'TEACHER'].includes(user?.role.toUpperCase() || '');
   const allowed = isIcsUser(user) && !!token && !!path && (verified || ready.current)
     && (!instructorTools || isInstructor);
+  const useMobileNotes = feature === 'notes' && (Platform.OS === 'web' || !hybridReady || notesWebUnavailable);
   const source = React.useMemo(() => ({
     uri: `${API_BASE_URL}/api/auth/mobile-session?returnTo=${encodeURIComponent(path || '')}`,
     headers: { Authorization: `Bearer ${token}` },
@@ -69,7 +74,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
       setEditorFullscreen(false);
       return;
     }
-    if (Platform.OS === 'web' || error || !allowed) { router.back(); return; }
+    if (Platform.OS === 'web' || error || !allowed || useMobileNotes) { router.back(); return; }
     if (loading) {
       if (!ready.current) { router.back(); return; }
       Alert.alert('Leave this workspace?', 'The page is reloading, so the app cannot confirm whether the latest changes saved.', [{ text: 'Stay here', style: 'cancel' }, { text: 'Leave workspace', style: 'destructive', onPress: () => router.back() }]);
@@ -90,12 +95,12 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
       requestExit(canGoBack ? 'back' : 'close'); return true;
     });
     return () => listener.remove();
-  }, [canGoBack, error, loading, allowed, editorFullscreen]);
+  }, [canGoBack, error, loading, allowed, editorFullscreen, useMobileNotes]);
   useEffect(() => {
-    if (Platform.OS === 'web' || !loading || !allowed) return;
+    if (Platform.OS === 'web' || !loading || !allowed || useMobileNotes) return;
     const timeout = setTimeout(() => { failed.current = true; setLoading(false); setError('This workspace is taking too long to load. Check your connection and try again.'); }, 30000);
     return () => clearTimeout(timeout);
-  }, [loading, allowed, attempt]);
+  }, [loading, allowed, attempt, useMobileNotes]);
 
   const setup = `
     (function() {
@@ -121,10 +126,17 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
     })(); true;`;
   useEffect(() => { web.current?.injectJavaScript(setup); }, [setup]);
 
+  if (useMobileNotes && allowed && user) {
+    return <MobileNotesBoard key={`${user.institute.code}:${user.id}`} instituteCode={user.institute.code} webUrl={`${API_BASE_URL}${path}`} />;
+  }
+
   return <Screen maxWidth={0}>
     <View style={editorFullscreen && !error ? { display: 'none' } : undefined}><AppHeader title={title} titleNumberOfLines={2} showBack onBack={back} rightAction={
-      <HeaderIconButton accessibilityLabel="Close workspace" onPress={() => requestExit('close')}><Text style={{ color: theme.colors.text, fontWeight: '600' }}>Done</Text></HeaderIconButton>
+      feature === 'leaderboards'
+        ? <HeaderIconButton accessibilityLabel="Open Achievements" onPress={() => router.push('/student/achievements')}><Award size={20} color={theme.colors.text} /></HeaderIconButton>
+        : <HeaderIconButton accessibilityLabel="Close workspace" onPress={() => requestExit('close')}><Text style={{ color: theme.colors.text, fontWeight: '600' }}>Done</Text></HeaderIconButton>
     } /></View>
+    {feature === 'notes' && allowed && <RestoreQuickNotes />}
     {!allowed || !hybridReady || error || feature === 'assessment' && (process.env.EXPO_PUBLIC_ICS_ASSESSMENTS_ENABLED === 'false' || isOffline && !ready.current) ? <View style={styles.state}>
       <Text accessibilityRole="header" style={[styles.stateTitle, { color: theme.colors.text }]}>{!allowed ? 'ICS workspace unavailable' : 'Unable to load workspace'}</Text>
       <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.textSecondary }]}>{!allowed ? 'Reconnect to verify your ICS sign-in and unlock this workspace. Saved drafts stay on this device.' : !hybridReady ? 'This workspace needs the updated web portal. Continue in your browser until the update is available.' : feature === 'assessment' && process.env.EXPO_PUBLIC_ICS_ASSESSMENTS_ENABLED === 'false' ? 'In-app assessments are temporarily unavailable. Continue in the web portal with your LMS sign-in.' : isOffline ? 'Assessments require a connection. Reconnect to resume the existing attempt; the server timer continues during interruptions.' : error}</Text>
@@ -179,6 +191,10 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
           if (event.nativeEvent.url !== currentPage.current && event.nativeEvent.url !== source.uri) return;
           if (event.nativeEvent.statusCode >= 400) {
             failed.current = true; setLoading(false);
+            if (feature === 'notes' && event.nativeEvent.statusCode !== 401) {
+              setNotesWebUnavailable(true);
+              return;
+            }
             setSessionExpired(event.nativeEvent.statusCode === 401);
             setError(event.nativeEvent.statusCode === 401 ? 'Your session has expired. Sign in again to continue.' : 'The workspace is unavailable or you do not have access. Try again or return to your courses.');
           }
@@ -201,6 +217,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
         <Text accessibilityRole="alert" style={[styles.message, { color: theme.colors.text }]}>Connection lost. Reconnect to continue. Keep this screen open while your answers recover; the assessment deadline still applies.</Text>
       </View>}
     </View>}
+    {feature === 'leaderboards' && <QuickNotesDock />}
   </Screen>;
 }
 
