@@ -58,6 +58,10 @@ async function main() {
   }
   await page.route('**/*', route => {
     const request = route.request(), url = new URL(request.url());
+    if (url.pathname === '/api/assets/fixture-reference') {
+      assert.match(request.headers().authorization || '', /^Bearer /);
+      return route.fulfill({ contentType: 'application/pdf', headers: { 'Access-Control-Allow-Origin': '*' }, body: '%PDF-1.7\n%%EOF\n' });
+    }
     if (/^\/course-banners\/[a-z]+\.svg$/.test(url.pathname)) return route.fulfill({ contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.resolve('apps/web/public', '.' + url.pathname)) });
     if (/^\/api\/assets\/fixture-cover-/.test(url.pathname)) return route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(path.resolve('apps/mobile/assets/cdm-logo.png')) });
     if (!url.pathname.startsWith('/api/')) return url.origin === origin ? route.continue() : route.abort();
@@ -308,7 +312,24 @@ async function main() {
     await page.getByRole('button', { name: 'Join Class', exact: true }).last().click();
     await page.getByLabel('Class code', { exact: true }).waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Assignments', exact: true }).click();
-    await page.getByRole('button', { name: `Open assignment ${deadline.title}`, exact: true }).waitFor();
+    items[1].attachments = [{ id: 'reference', type: 'FILE', url: '/api/assets/fixture-reference', fileName: 'Reference.pdf' }];
+    await page.getByRole('button', { name: `Open assignment ${deadline.title}`, exact: true }).click();
+    await page.evaluate(() => {
+      const originalOpen = window.open;
+      window.open = url => {
+        window.open = originalOpen;
+        window.lastOpenedAttachment = url;
+        return null;
+      };
+    });
+    await page.getByRole('link', { name: 'Open Reference.pdf in browser', exact: true }).click();
+    await page.waitForFunction(() => window.lastOpenedAttachment);
+    const browserUrl = new URL(await page.evaluate(() => window.lastOpenedAttachment));
+    assert.equal(browserUrl.pathname + browserUrl.search, '/attachment-preview/fixture-reference?institute=ics');
+    const pdf = page.getByRole('button', { name: 'Reference.pdf, PDF file', exact: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), pdf.click()]);
+    assert.equal(download.suggestedFilename(), 'Reference.pdf');
+    await page.goBack();
     await page.goBack();
     await page.getByText(studentGreeting, { exact: true }).waitFor();
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();

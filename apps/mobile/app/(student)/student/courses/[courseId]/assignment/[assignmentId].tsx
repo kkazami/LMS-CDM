@@ -46,6 +46,7 @@ export default function StudentAssignmentDetailScreen() {
   const { courseId, assignmentId } = useLocalSearchParams<{ courseId: string; assignmentId: string }>();
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
+  const instituteCode = useAuthStore((s) => s.user?.institute.code ?? 'ics');
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
@@ -424,6 +425,7 @@ export default function StudentAssignmentDetailScreen() {
                 <ClassworkAttachments
                   attachments={assignment.attachments}
                   title="REFERENCE MATERIALS"
+                  browserAssignment={{ instituteCode, courseId, assignmentId }}
                 />
               </View>
             )}

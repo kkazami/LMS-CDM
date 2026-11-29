@@ -30,6 +30,75 @@ const fileMock = `export const documentDirectory = 'device/'; export async funct
 const userA = { id: 'student-a', name: 'Synthetic A', instituteId: 'institute-ics', role: 'STUDENT', institute: { code: 'ics', name: 'ICS' } };
 const userB = { ...userA, id: 'student-b', name: 'Synthetic B' };
 
+test('course PDFs download with the LMS session and open in the Android viewer', async () => {
+  const fixture = {
+    requests: [] as Array<{ url: string; options: RequestInit }>,
+    viewed: [] as unknown[],
+    writes: [] as string[],
+    shared: [] as unknown[],
+    viewerUnavailable: false,
+    status: 200,
+  };
+  const app = await load(`export * from './apps/mobile/src/lib/open-classwork-file'; export * from './apps/mobile/src/lib/student-scope';`, {
+    'react-native': `export const Platform = { OS: 'android' };`,
+    './constants': `export const API_BASE_URL = 'https://fixture.invalid';`,
+    'expo/fetch': `export async function fetch(url, options) { fixture.requests.push({ url, options }); return new Response('%PDF-1.7', { status: fixture.status, headers: { 'content-type': 'application/pdf' } }); }`,
+    'expo-crypto': `export const randomUUID = () => 'download-1';`,
+    'expo-file-system': `export const Paths = { cache: 'file:///cache' }; export class Directory { constructor(...parts) { this.uri = parts.join('/'); } create() {} delete() {} } export class File {
+      constructor(directory, name) { this.uri = directory.uri + '/' + name; }
+      async write() { await Promise.resolve(); fixture.writes.push(this.uri); }
+      async preview(options) { if (!fixture.writes.includes(this.uri) || fixture.viewerUnavailable) throw Error('Cannot preview'); fixture.viewed.push({ uri: this.uri, ...options }); }
+    }`,
+    'expo-sharing': `export const isAvailableAsync = async () => true; export async function shareAsync(uri) { fixture.shared.push(uri); }`,
+  }, fixture);
+  app.setStudentScope('ics:student-a');
+  assert.equal(app.classworkFileSource('https://other.invalid/api/assets/assignment-pdf'), null);
+  assert.equal(app.classworkFileSource('//other.invalid/api/assets/assignment-pdf'), null);
+  const source = app.classworkFileSource('/api/assets/assignment-pdf');
+  const assignment = { instituteCode: 'ics', courseId: 'course-1', assignmentId: 'assignment-1' };
+  assert.equal(app.classworkBrowserUrl(source, assignment), 'https://fixture.invalid/attachment-preview/assignment-pdf?institute=ics');
+  assert.equal(app.classworkBrowserUrl(app.classworkFileSource('/uploads/old.pdf'), assignment), 'https://fixture.invalid/uploads/old.pdf');
+  assert.equal(app.classworkBrowserUrl(app.classworkFileSource('data:application/pdf;base64,JVBERi0='), assignment), 'https://fixture.invalid/ics/courses/course-1/classwork/assignment-1');
+  await app.openClassworkFile(source, 'Reference.pdf', 'fixture-token');
+  assert.equal(fixture.requests[0].url, 'https://fixture.invalid/api/assets/assignment-pdf');
+  assert.equal((fixture.requests[0].options.headers as Record<string, string>).Authorization, 'Bearer fixture-token');
+  assert.equal(fixture.requests[0].options.redirect, 'error');
+  assert.equal(JSON.stringify(fixture.viewed[0]), JSON.stringify({
+    uri: 'file:///cache/classwork/download-1/Reference.pdf', mimeType: 'application/pdf', title: 'Reference.pdf',
+  }));
+
+  fixture.viewerUnavailable = true;
+  await app.openClassworkFile(app.classworkFileSource('/uploads/old.pdf'), 'old.pdf', 'fixture-token');
+  assert.equal(Object.keys(fixture.requests[1].options.headers!).length, 0);
+  assert.deepEqual(fixture.shared, ['file:///cache/classwork/download-1/old.pdf']);
+
+  fixture.status = 403;
+  await assert.rejects(app.openClassworkFile(source, 'Reference.pdf', 'fixture-token'), /do not have access/);
+  assert.equal(fixture.writes.length, 2);
+});
+
+test('the browser attachment page requests a browser sign-in or redirects to the protected inline asset', async () => {
+  const fixture = { session: null as null | { user: typeof userA } };
+  const { default: AttachmentPreviewPage } = await load(
+    `export { default } from './apps/web/src/app/(public)/attachment-preview/[assetId]/page';`,
+    {
+      '@/lib/auth-session': `export const getSession = async () => fixture.session;`,
+      'next/navigation': `export function redirect(url) { throw new Error('redirect: ' + url); } export function notFound() { throw new Error('Not found'); }`,
+    }, fixture, { React: webRequire('react') },
+  );
+  const { renderToStaticMarkup } = webRequire('react-dom/server');
+  const params = Promise.resolve({ assetId: 'assignment-pdf' });
+  const searchParams = Promise.resolve({ institute: 'ite' });
+  const html = renderToStaticMarkup(await AttachmentPreviewPage({ params, searchParams }));
+  assert.match(html, /href="\/login\?institute=ite"/);
+  assert.match(html, /href="\/attachment-preview\/assignment-pdf\?institute=ite"/);
+  assert.doesNotMatch(html, /\/api\/assets\//);
+
+  fixture.session = { user: userA };
+  await assert.rejects(AttachmentPreviewPage({ params, searchParams }), /redirect: \/api\/assets\/assignment-pdf\?inline=1/);
+  await assert.rejects(AttachmentPreviewPage({ params: Promise.resolve({ assetId: '../login' }), searchParams }), /Not found/);
+});
+
 test('account switching partitions disk data, clears memory and locks rather than erases drafts', async () => {
   const fixture = { files: new Map(), storage: new Map(), nextUser: userA, unauthorized: false, clears: 0, unread: 4 };
   const app = await load(`export * from './apps/mobile/src/stores/auth-store'; export * from './apps/mobile/src/lib/offline-storage'; export * from './apps/mobile/src/lib/student-drafts';`, {

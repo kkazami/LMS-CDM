@@ -1,6 +1,7 @@
 import { Text } from '../ui/Text';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   View,
   StyleSheet,
   TouchableOpacity,
@@ -29,10 +30,13 @@ import {
   parseLinksFromText,
 } from '../../lib/links';
 import { openSafeUrl } from '../../lib/open-link';
+import { classworkBrowserUrl, classworkFileSource, openClassworkFile } from '../../lib/open-classwork-file';
+import { useAuthStore } from '../../stores/auth-store';
 
 export interface ClassworkAttachmentsProps {
   attachments?: ClassworkAttachment[] | null;
   onOpenFile?: (attachment: ClassworkAttachment) => void;
+  browserAssignment?: Parameters<typeof classworkBrowserUrl>[1];
   title?: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -40,12 +44,15 @@ export interface ClassworkAttachmentsProps {
 export function ClassworkAttachments({
   attachments,
   onOpenFile,
+  browserAssignment,
   title = 'ATTACHMENTS & RESOURCES',
   style,
 }: ClassworkAttachmentsProps) {
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [openingFile, setOpeningFile] = useState<string | null>(null);
+  const opening = useRef(false);
 
   if (!attachments || attachments.length === 0) {
     return null;
@@ -56,6 +63,22 @@ export function ClassworkAttachments({
     await openSafeUrl(url, (msg) => {
       setErrorMessage(msg);
     });
+  };
+
+  const handleFilePress = async (attachment: ClassworkAttachment, source: ReturnType<typeof classworkFileSource>, key: string) => {
+    setErrorMessage(null);
+    if (onOpenFile) { onOpenFile(attachment); return; }
+    if (!source || opening.current) return;
+    opening.current = true;
+    setOpeningFile(key);
+    try {
+      await openClassworkFile(source, attachment.fileName || 'Course Document', useAuthStore.getState().token);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not open this attachment.');
+    } finally {
+      opening.current = false;
+      setOpeningFile(null);
+    }
   };
 
   const renderIcon = (kind: LinkKind | 'file_supported' | 'file_web' | 'invalid') => {
@@ -110,7 +133,7 @@ export function ClassworkAttachments({
         >
           <View style={styles.errorContent}>
             <AlertCircle size={s(15)} color={theme.colors.danger} />
-            <Text
+            <Text accessibilityRole="alert"
               style={[
                 styles.errorText,
                 { color: theme.colors.danger, fontSize: font(12) },
@@ -134,22 +157,26 @@ export function ClassworkAttachments({
       <View style={styles.list}>
         {attachments.map((att, idx) => {
           const rawUrl = att.url || '';
-          const isExplicitFile = att.type === 'FILE' && !rawUrl.startsWith('http://') && !rawUrl.startsWith('https://');
+          const source = att.type === 'FILE' ? classworkFileSource(rawUrl) : null;
+          const isExplicitFile = att.type === 'FILE' && (source || !/^https?:\/\//i.test(rawUrl));
 
           if (isExplicitFile) {
             // Uploaded File
-            const canOpen = typeof onOpenFile === 'function';
+            const canOpen = Boolean(onOpenFile || source);
+            const key = att.id || `att-file-${idx}`;
+            const busy = openingFile === key;
             const fileName = att.fileName || 'Course Document';
             const ext = fileName.includes('.') ? fileName.split('.').pop()?.toUpperCase() : 'FILE';
+            const browserUrl = source && browserAssignment ? classworkBrowserUrl(source, browserAssignment) : null;
 
-            return (
+            const fileRow = (
               <TouchableOpacity
-                key={att.id || `att-file-${idx}`}
-                disabled={!canOpen}
-                onPress={() => canOpen && onOpenFile?.(att)}
+                disabled={!canOpen || openingFile !== null}
+                onPress={() => { void handleFilePress(att, source, key); }}
                 activeOpacity={canOpen ? 0.75 : 1}
                 accessibilityRole={canOpen ? 'button' : 'none'}
-                accessibilityLabel={`${fileName}, ${ext} file${canOpen ? '' : ', open on web'}`}
+                accessibilityLabel={`${fileName}, ${ext} file${canOpen ? '' : ', unavailable'}`}
+                accessibilityState={{ busy, disabled: !canOpen || openingFile !== null }}
                 style={[
                   styles.itemRow,
                   {
@@ -204,7 +231,7 @@ export function ClassworkAttachments({
 
                 {canOpen ? (
                   <View style={styles.actionWrap}>
-                    <Download size={s(16)} color={theme.colors.primary} />
+                    {busy ? <ActivityIndicator size="small" color={theme.colors.primary} /> : <Download size={s(16)} color={theme.colors.primary} />}
                   </View>
                 ) : (
                   <View
@@ -224,11 +251,30 @@ export function ClassworkAttachments({
                       ]}
                       maxFontSizeMultiplier={maxFontSizeMultiplier}
                     >
-                      Open on web
+                      Unavailable
                     </Text>
                   </View>
                 )}
               </TouchableOpacity>
+            );
+
+            return (
+              <View key={key}>
+                {fileRow}
+                {browserUrl && (
+                  <TouchableOpacity
+                    accessibilityRole="link"
+                    accessibilityLabel={`Open ${fileName} in browser`}
+                    onPress={() => { void handleLinkPress(browserUrl); }}
+                    style={[styles.browserAction, { paddingHorizontal: s(spacing.sm) }]}
+                  >
+                    <ExternalLink size={s(15)} color={theme.colors.primary} />
+                    <Text style={{ color: theme.colors.text, fontSize: font(13), flexShrink: 1 }} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+                      Open in browser
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             );
           }
 
@@ -501,6 +547,14 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  browserAction: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: Math.max(TOUCH_TARGET, 44),
+    maxWidth: '100%',
   },
   badgePill: {
     paddingHorizontal: 8,
