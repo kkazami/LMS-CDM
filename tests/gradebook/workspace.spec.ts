@@ -24,6 +24,23 @@ test('instructors organize periods, edit scores, customize 40/60, export and swi
   await expect(page.getByText(/7 classwork items need/)).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Final database exam', exact: false })).toHaveCount(0);
   const scroll = page.getByLabel('Gradebook table scroll area');
+  const desktopViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 780 });
+  const activityNav = page.getByRole('navigation', { name: 'Gradebook activities' });
+  await expect(activityNav.getByRole('button', { name: 'Previous activity' })).toBeDisabled();
+  await expect(page.getByRole('columnheader', { name: /Midterm database exam/ })).toBeVisible();
+  await expect(page.getByRole('columnheader')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Expand gradebook' })).toBeHidden();
+  await activityNav.getByRole('button', { name: 'Next activity' }).click();
+  await expect(page.getByRole('columnheader', { name: /Database quiz 1/ })).toBeVisible();
+  await expect(page).toHaveURL(/activity=grade-q1/);
+  expect(await scroll.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  await page.reload();
+  await expect(page.getByRole('columnheader', { name: /Database quiz 1/ })).toBeVisible();
+  await activityNav.getByRole('button', { name: 'Previous activity' }).click();
+  await expect(page.getByRole('columnheader', { name: /Midterm database exam/ })).toBeVisible();
+  await page.setViewportSize(desktopViewport);
+  await expect(activityNav).toBeHidden();
   const assertNoOverlap = async () => {
     const bounds = await page.locator('thead tr').evaluate(row => { const cells = [...row.children]; const result = cells.at(-1)!.getBoundingClientRect(); const previous = cells.at(-2)!.getBoundingClientRect(); return { resultLeft: result.left, activityRight: previous.right }; });
     expect(bounds.resultLeft).toBeGreaterThanOrEqual(bounds.activityRight - 1);

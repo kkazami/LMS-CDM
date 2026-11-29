@@ -5,6 +5,7 @@
 
 export interface ExportStudentItem {
   id?: string;
+  studentId?: string;
   studentName: string;
   email: string;
   courseCode: string;

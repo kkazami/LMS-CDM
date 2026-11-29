@@ -43,7 +43,8 @@ export async function GET(request: Request) {
 
     const page = Number(searchParams.get('page') || 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw new AccessError(400, 'Invalid page.');
-    const pageSize = 50;
+    const pageSize = Number(searchParams.get('pageSize') || 50);
+    if (pageSize !== 20 && pageSize !== 50) throw new AccessError(400, 'Invalid page size.');
     const enrollmentScope = { status: 'APPROVED', course: courseScope } as const;
     const where = { enrollments: { some: enrollmentScope } };
     const [students, total] = await Promise.all([

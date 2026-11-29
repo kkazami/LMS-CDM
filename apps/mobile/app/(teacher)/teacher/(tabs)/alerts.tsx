@@ -527,19 +527,21 @@ export default function TeacherAlertsScreen() {
           <ActivityIndicator size="small" color={theme.colors.primary} style={{ marginVertical: s(24) }} />
         ) : broadcasts.length === 0 ? (
           <Card style={[styles.emptyCard, { paddingVertical: s(32) }]}>
-            <Megaphone size={s(36)} color={theme.colors.textSecondary} />
-            <Text
-              style={[styles.emptyTitle, { color: theme.colors.text, fontSize: font(15) }]}
-              maxFontSizeMultiplier={maxFontSizeMultiplier}
-            >
-              No Broadcasts Sent Yet
-            </Text>
-            <Text
-              style={[styles.emptySubtitle, { color: theme.colors.textSecondary, fontSize: font(11.5) }]}
-              maxFontSizeMultiplier={maxFontSizeMultiplier}
-            >
-              Send a push broadcast above to notify enrolled students in {selectedCourse?.code || 'this course'}.
-            </Text>
+            <View style={styles.emptyContent}>
+              <Megaphone size={s(36)} color={theme.colors.textSecondary} />
+              <Text
+                style={[styles.emptyTitle, { color: theme.colors.text, fontSize: font(15) }]}
+                maxFontSizeMultiplier={maxFontSizeMultiplier}
+              >
+                No Broadcasts Sent Yet
+              </Text>
+              <Text
+                style={[styles.emptySubtitle, { color: theme.colors.textSecondary, fontSize: font(11.5) }]}
+                maxFontSizeMultiplier={maxFontSizeMultiplier}
+              >
+                Send a push broadcast above to notify enrolled students in {selectedCourse?.code || 'this course'}.
+              </Text>
+            </View>
           </Card>
         ) : (
           broadcasts.map((b) => {
@@ -1269,13 +1271,15 @@ const incumbentStyles = StyleSheet.create({
     flex: 1,
   },
   emptyCard: {
-    alignItems: 'center',
-    paddingVertical: 40,
     marginTop: 10,
+  },
+  emptyContent: {
+    alignItems: 'center',
   },
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
+    textAlign: 'center',
     marginTop: 12,
   },
   emptySubtitle: {

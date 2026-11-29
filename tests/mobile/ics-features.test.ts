@@ -26,7 +26,10 @@ test('ICS entry points preserve the course, assignment and discussion being open
   }
   assert.equal(icsFeaturePath('classwork', 'course_123', '../work', undefined, 'edit'), null);
   assert.equal(icsFeaturePath('course-tools', 'course_123', undefined, undefined, 'people'), '/ics/courses/course_123/people');
-  assert.equal(icsFeaturePath('course-tools', 'course_123', undefined, undefined, 'gradebook'), '/ics/courses/course_123/gradebook');
+  assert.equal(icsFeaturePath('course-tools', 'course_123', undefined, undefined, 'gradebook'), null);
+  assert.equal(icsFeaturePath('classwork', 'course_123', 'work_123', undefined, 'submissions'), classworkRoot + '/work_123/submissions');
+  assert.equal(icsFeaturePath('classwork', 'course_123', undefined, undefined, 'submissions'), null);
+  assert.equal(mobileFeaturePath(classworkRoot + '/work_123/submissions'), classworkRoot + '/work_123/submissions');
   assert.equal(icsFeaturePath('course-tools', 'course_123', undefined, undefined, 'stream'), null);
   assert.equal(mobileFeaturePath(classworkRoot + '/work_123/admin'), null);
   assert.equal(icsFeaturePath('practical-labs', 'course_123', 'work_123', undefined, 'link'), '/ics/courses/course_123/labs?itemId=work_123');

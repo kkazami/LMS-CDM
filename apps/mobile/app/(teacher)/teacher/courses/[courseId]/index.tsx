@@ -6,6 +6,7 @@ import { useMobilePresentation } from '../../../../../src/components/presentatio
 import { TextInput } from '../../../../../src/components/ui/TextInput';
 import { Text } from '../../../../../src/components/ui/Text';
 import { AttendancePanel } from '../../../../../src/components/attendance/AttendancePanel';
+import { GradebookWebNotice } from '../../../../../src/components/teacher/GradebookWebNotice';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -31,7 +32,6 @@ import {
   PlusCircle,
   Send,
   Paperclip,
-  CheckCircle2,
   XCircle,
   FileUp,
   UserCheck,
@@ -64,6 +64,8 @@ import { Input } from '../../../../../src/components/common/Input';
 import { TOUCH_TARGET } from '../../../../../src/lib/typography';
 import { isIcsUser, isIteUser } from '../../../../../src/lib/ite-eligibility';
 import { ClassworkAttachments, ClassworkDescription } from '../../../../../src/components/classwork/ClassworkAttachments';
+import { API_BASE_URL } from '../../../../../src/lib/constants';
+import { openSafeUrl } from '../../../../../src/lib/open-link';
 import type {
   CourseDetail,
   CourseStreamResponse,
@@ -71,7 +73,6 @@ import type {
   ClassworkItem,
   CoursePeopleResponse,
   CreateClassworkInput,
-  GradeSubmissionInput,
 } from '@lms/types';
 import type {
   CourseBroadcastItem,
@@ -91,13 +92,6 @@ const icsTabs: IcsCourseTab<TeacherTab>[] = [
   { id: 'GRADEBOOK', label: 'Gradebook', Icon: BarChart2 },
   { id: 'FORMS', label: 'Forms & Quizzes', Icon: ClipboardList },
 ];
-
-interface GradebookData {
-  course: { id: string; title: string; code: string };
-  students: Array<{ id: string; name: string; email: string; studentNumber?: string | null }>;
-  assignments: Array<{ id: string; title: string; maxPoints: number | null; type: string; dueDate?: string | null }>;
-  grades: Record<string, Record<string, { submissionId: string | null; grade: number | null; status: string | null; isReturned: boolean; submittedAt: string | null; attachments: any[] }>>;
-}
 
 export default function TeacherCourseDetailScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
@@ -124,7 +118,6 @@ export default function TeacherCourseDetailScreen() {
   const [stream, setStream] = useState<CourseStreamResponse | null>(null);
   const [classwork, setClasswork] = useState<CourseClassworkResponse | null>(null);
   const [people, setPeople] = useState<CoursePeopleResponse | null>(null);
-  const [gradebook, setGradebook] = useState<GradebookData | null>(null);
   const [pendingEnrollments, setPendingEnrollments] = useState<any[]>([]);
 
   // Announcement Composer state
@@ -146,15 +139,6 @@ export default function TeacherCourseDetailScreen() {
   const [cwDueDate, setCwDueDate] = useState('');
   const [cwAttachments, setCwAttachments] = useState<Array<{ url: string; fileName: string; type: string }>>([]);
   const [savingClasswork, setSavingClasswork] = useState(false);
-
-  // Grading Drawer Modal state
-  const [gradingModalVisible, setGradingModalVisible] = useState(false);
-  const [gradingStudent, setGradingStudent] = useState<{ id: string; name: string; studentNumber?: string | null } | null>(null);
-  const [gradingAssignment, setGradingAssignment] = useState<{ id: string; title: string; maxPoints: number | null } | null>(null);
-  const [activeSubmission, setActiveSubmission] = useState<{ submissionId: string | null; grade: number | null; status: string | null; isReturned: boolean; submittedAt: string | null; attachments: any[] } | null>(null);
-  const [gradeInput, setGradeInput] = useState('');
-  const [feedbackInput, setFeedbackInput] = useState('');
-  const [submittingGrade, setSubmittingGrade] = useState(false);
 
   // Broadcasts state
   const [broadcasts, setBroadcasts] = useState<CourseBroadcastItem[]>([]);
@@ -298,12 +282,11 @@ export default function TeacherCourseDetailScreen() {
     if (!courseId) return;
 
     try {
-      const [courseRes, streamRes, classworkRes, peopleRes, gradebookRes, enrollmentsRes] = await Promise.allSettled([
+      const [courseRes, streamRes, classworkRes, peopleRes, enrollmentsRes] = await Promise.allSettled([
         api.courses.get(courseId),
         api.courses.getStream(courseId),
         api.courses.getClasswork(courseId),
         api.courses.getPeople(courseId),
-        api.courses.getGradebook(courseId),
         api.courses.getEnrollments(courseId, 'PENDING'),
       ]);
 
@@ -318,9 +301,6 @@ export default function TeacherCourseDetailScreen() {
       }
       if (peopleRes.status === 'fulfilled') {
         setPeople(peopleRes.value);
-      }
-      if (gradebookRes.status === 'fulfilled') {
-        setGradebook(gradebookRes.value as GradebookData);
       }
       if (enrollmentsRes.status === 'fulfilled') {
         setPendingEnrollments(enrollmentsRes.value?.enrollments || []);
@@ -525,65 +505,6 @@ export default function TeacherCourseDetailScreen() {
     }
   };
 
-  // Open Grading Drawer
-  const openGradingDrawer = (student: any, assignment: any) => {
-    const studentGrades = gradebook?.grades?.[student.id] || {};
-    const sub = studentGrades[assignment.id] || null;
-
-    setGradingStudent(student);
-    setGradingAssignment(assignment);
-    setActiveSubmission(sub);
-    setGradeInput(sub?.grade !== null && sub?.grade !== undefined ? String(sub.grade) : '');
-    setFeedbackInput('');
-    setGradingModalVisible(true);
-  };
-
-  // Submit Grade
-  const handleSaveGrade = async () => {
-    if (!courseId || !activeSubmission?.submissionId) {
-      Alert.alert('No Submission', 'Student has not submitted work for this item yet.');
-      return;
-    }
-
-    const numericGrade = parseFloat(gradeInput);
-    if (isNaN(numericGrade) || numericGrade < 0) {
-      Alert.alert('Invalid Grade', 'Please enter a valid numeric score.');
-      return;
-    }
-
-    const maxPts = gradingAssignment?.maxPoints ?? 100;
-    if (numericGrade > maxPts) {
-      Alert.alert('Score Exceeds Max', `Score cannot exceed maximum points (${maxPts}).`);
-      return;
-    }
-
-    setSubmittingGrade(true);
-    try {
-      await api.courses.gradeSubmission(courseId, {
-        submissionId: activeSubmission.submissionId,
-        grade: numericGrade,
-        feedback: feedbackInput.trim() || undefined,
-      });
-
-      try {
-        Burnt.toast({
-          title: 'Grade Recorded & Returned',
-          message: `${gradingStudent?.name} has been notified.`,
-          preset: 'done',
-        });
-      } catch {
-        // Fallback
-      }
-
-      setGradingModalVisible(false);
-      loadData();
-    } catch (err: any) {
-      Alert.alert('Grading Error', err?.message || 'Failed to submit grade.');
-    } finally {
-      setSubmittingGrade(false);
-    }
-  };
-
   // Approve / Reject Enrollment
   const handleEnrollmentAction = async (enrollmentId: string, action: 'APPROVE' | 'REJECT') => {
     if (!courseId) return;
@@ -615,9 +536,8 @@ export default function TeacherCourseDetailScreen() {
       .toUpperCase();
   };
 
-  const pendingWork = course?.pendingWorkCount ?? (gradebook ? Object.values(gradebook.grades).reduce(
-    (total, grades) => total + Object.values(grades).filter(grade => grade.status === 'SUBMITTED' && grade.grade === null).length, 0,
-  ) : undefined);
+  const pendingWork = course?.pendingWorkCount ?? 0;
+
   const content = (
     <ScreenWrapper>
       {/* Top Banner & Header Container with Safe Area Inset */}
@@ -927,8 +847,8 @@ export default function TeacherCourseDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {isIcs && <>
-          {course && <IcsCourseBanner course={course} pendingWork={pendingWork} onPendingWork={() => setActiveTab('GRADEBOOK')} />}
-          <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} counts={{ PEOPLE: pendingEnrollments.length, GRADEBOOK: pendingWork }} />
+          {course && <IcsCourseBanner course={course} pendingWork={pendingWork} onPendingWork={() => setActiveTab('CLASSWORK')} />}
+          <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} counts={{ PEOPLE: pendingEnrollments.length, CLASSWORK: pendingWork }} />
         </>}
         <View style={isIcs && { padding: s(13) }}>
         {loading ? (
@@ -1132,7 +1052,7 @@ export default function TeacherCourseDetailScreen() {
                           <TouchableOpacity
                             onPress={() => item.labAssignmentId
                               ? router.push({ pathname: '/teacher/practical-labs', params: { courseId, assignmentId: item.labAssignmentId } })
-                              : setActiveTab('GRADEBOOK')}
+                              : void openSafeUrl(`${API_BASE_URL}/${encodeURIComponent(user?.institute.code ?? 'ics')}/courses/${encodeURIComponent(courseId)}/classwork/${encodeURIComponent(item.id)}/submissions`, message => Alert.alert('Unable to open submissions', message))}
                             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                           >
                             <Text style={[styles.gradeActionLink, { color: theme.colors.primary }]}>
@@ -1147,92 +1067,7 @@ export default function TeacherCourseDetailScreen() {
               </View>
             )}
 
-            {/* ==================== TAB 3: GRADEBOOK ==================== */}
-            {activeTab === 'GRADEBOOK' && (
-              <View>
-                {isIcs && <Button title="Grading Policy and Export" variant="outline" style={{ alignSelf: 'flex-start', borderRadius: 12, marginBottom: 14 }}
-                  onPress={() => router.push({ pathname: '/teacher/tools', params: { tool: 'course-tools', action: 'gradebook', courseId } })} />}
-                <Text style={[styles.sectionHeading, { color: theme.colors.text }]}>
-                  Class Evaluation Matrix
-                </Text>
-
-                {(!gradebook?.assignments || gradebook.assignments.length === 0) ? (
-                  <Card style={styles.emptyCard}>
-                    <Award size={40} color={theme.colors.textSecondary} />
-                    <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
-                      No Graded Assignments
-                    </Text>
-                    <Text style={[styles.emptySubtitle, { color: theme.colors.textSecondary }]}>
-                      Add assignments in the Classwork tab to open the grading queue.
-                    </Text>
-                  </Card>
-                ) : (
-                  gradebook.assignments.map((assignment) => (
-                    <View
-                      key={assignment.id}
-                      style={[styles.gradebookSection, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
-                    >
-                      <View style={styles.gbHeader}>
-                        <View style={{ flex: 1, marginRight: 8 }}>
-                          <Text style={[styles.gbAssignmentTitle, { color: theme.colors.text }]}>
-                            {assignment.title}
-                          </Text>
-                          <Text style={[styles.gbMaxPoints, { color: theme.colors.textSecondary }]}>
-                            Max Points: {assignment.maxPoints ?? 100} &bull; {assignment.type}
-                          </Text>
-                        </View>
-                        <Badge label="GRADABLE" variant="primary" size="sm" />
-                      </View>
-
-                      {/* Students List for this assignment */}
-                      {(!gradebook.students || gradebook.students.length === 0) ? (
-                        <Text style={[styles.noStudentsText, { color: theme.colors.textSecondary }]}>
-                          No enrolled students in this course roster.
-                        </Text>
-                      ) : (
-                        gradebook.students.map((student) => {
-                          const sub = gradebook.grades?.[student.id]?.[assignment.id];
-                          const hasSub = !!sub?.submissionId;
-                          const isGraded = sub?.grade !== null && sub?.grade !== undefined;
-
-                          return (
-                            <TouchableOpacity
-                              key={student.id}
-                              style={[styles.studentGradeRow, { borderTopColor: theme.colors.border }]}
-                              onPress={() => openGradingDrawer(student, assignment)}
-                              activeOpacity={0.7}
-                            >
-                              <View style={styles.studentInfoCol}>
-                                <Text style={[styles.studentRowName, { color: theme.colors.text }]}>
-                                  {student.name}
-                                </Text>
-                                <Text style={[styles.studentRowId, { color: theme.colors.textSecondary }]}>
-                                  {student.studentNumber || student.email}
-                                </Text>
-                              </View>
-
-                              <View style={styles.gradeStatusCol}>
-                                {isGraded ? (
-                                  <Badge
-                                    label={`Score: ${sub.grade}/${assignment.maxPoints ?? 100}`}
-                                    variant="success"
-                                    size="sm"
-                                  />
-                                ) : hasSub ? (
-                                  <Badge label="Needs Grading" variant="warning" size="sm" />
-                                ) : (
-                                  <Badge label="Missing" variant="danger" size="sm" />
-                                )}
-                              </View>
-                            </TouchableOpacity>
-                          );
-                        })
-                      )}
-                    </View>
-                  ))
-                )}
-              </View>
-            )}
+            {activeTab === 'GRADEBOOK' && <GradebookWebNotice courseId={courseId} />}
 
             {/* ==================== TAB 4: PEOPLE & ENROLLMENTS ==================== */}
             {activeTab === 'PEOPLE' && (
@@ -1849,104 +1684,6 @@ export default function TeacherCourseDetailScreen() {
         </View>
       </Modal>
 
-      {/* ==================== GRADING DRAWER MODAL ==================== */}
-      <Modal
-        visible={gradingModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setGradingModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.colors.card }]}>
-            <View style={styles.modalHeader}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
-                  Grade Submission
-                </Text>
-                <Text style={[styles.modalSubtitle, { color: theme.colors.textSecondary }]}>
-                  {gradingStudent?.name} &bull; {gradingAssignment?.title}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setGradingModalVisible(false)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <X size={22} color={theme.colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false} style={styles.modalScroll}>
-              {/* Submission Status & Attachments */}
-              <View style={styles.modalSection}>
-                <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>
-                  STUDENT SUBMISSION DETAILS
-                </Text>
-                {activeSubmission?.submittedAt ? (
-                  <Text style={[styles.subDateText, { color: theme.colors.textSecondary }]}>
-                    Submitted on {new Date(activeSubmission.submittedAt).toLocaleString()}
-                  </Text>
-                ) : (
-                  <Text style={[styles.subDateText, { color: theme.colors.danger }]}>
-                    Status: {activeSubmission?.status || 'No submission record'}
-                  </Text>
-                )}
-
-                {activeSubmission?.attachments && activeSubmission.attachments.length > 0 ? (
-                  activeSubmission.attachments.map((file, i) => (
-                    <View
-                      key={i}
-                      style={[styles.attRow, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border }]}
-                    >
-                      <Paperclip size={16} color={theme.colors.primary} />
-                      <Text style={[styles.attName, { color: theme.colors.text }]} numberOfLines={1}>
-                        {file.fileName || 'Attached Solution'}
-                      </Text>
-                    </View>
-                  ))
-                ) : (
-                  <View style={[styles.noFileCard, { backgroundColor: theme.colors.cardSecondary }]}>
-                    <Text style={[styles.noFileText, { color: theme.colors.textSecondary }]}>
-                      No file attachments submitted
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Score Input */}
-              <Input
-                label={`Score (Max ${gradingAssignment?.maxPoints ?? 100})`}
-                placeholder="e.g. 95"
-                value={gradeInput}
-                onChangeText={setGradeInput}
-                keyboardType="numeric"
-                ringColor={theme.colors.primary}
-              />
-
-              {/* Feedback Input */}
-              <Input
-                label="Private Feedback (Optional)"
-                placeholder="Add comments on student solution..."
-                value={feedbackInput}
-                onChangeText={setFeedbackInput}
-                multiline
-                numberOfLines={3}
-                ringColor={theme.colors.primary}
-              />
-            </ScrollView>
-
-            <View style={styles.modalBottomActions}>
-              <Button
-                title="Return Grade & Notify Student"
-                onPress={handleSaveGrade}
-                loading={submittingGrade}
-                icon={CheckCircle2}
-                style={{ borderRadius: 12, backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
-
       {/* ==================== EDIT ANNOUNCEMENT MODAL ==================== */}
       <Modal
         visible={editModalVisible}
@@ -2410,41 +2147,6 @@ const incumbentStyles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  gradebookSection: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 14,
-  },
-  gbHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 10,
-  },
-  gbAssignmentTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  gbMaxPoints: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  noStudentsText: {
-    fontSize: 13,
-    paddingVertical: 10,
-  },
-  studentGradeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-  },
-  studentInfoCol: {
-    flex: 1,
-    marginRight: 10,
-  },
   studentRowName: {
     fontSize: 14,
     fontWeight: '600',
@@ -2452,9 +2154,6 @@ const incumbentStyles = StyleSheet.create({
   studentRowId: {
     fontSize: 12,
     marginTop: 2,
-  },
-  gradeStatusCol: {
-    alignItems: 'flex-end',
   },
   pendingSection: {
     marginBottom: 20,
@@ -2611,18 +2310,6 @@ const incumbentStyles = StyleSheet.create({
     paddingTop: 14,
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB20',
-  },
-  subDateText: {
-    fontSize: 13,
-    marginBottom: 10,
-  },
-  noFileCard: {
-    padding: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  noFileText: {
-    fontSize: 12,
   },
   tabBarScroll: {
     flexDirection: 'row',

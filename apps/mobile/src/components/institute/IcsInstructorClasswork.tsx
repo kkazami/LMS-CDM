@@ -102,6 +102,7 @@ export function IcsInstructorClasswork({ courseId, items }: { courseId: string; 
     })}
     <FormModal visible={selected !== null} title={selected?.title || 'Classwork options'} onClose={() => setSelected(null)}>
       {selected && <View style={{ gap: 8 }}>
+        {!selected.labAssignmentId && !selected.formId && selected.type !== 'MATERIAL' && <Button title="View Submissions" variant="outline" onPress={() => workspace('submissions', selected.id)} />}
         <Button title="Edit Classwork Item" variant="outline" onPress={() => workspace('edit', selected.id)} />
         {!selected.labAssignmentId && !selected.formId && selected.type !== 'MATERIAL' && <Button title="Link Practical Lab" variant="outline" onPress={() => labs(undefined, selected.id)} />}
         <Button title="Delete Classwork Item" variant="outline" textColor={theme.colors.danger} onPress={() => workspace('delete', selected.id)} />

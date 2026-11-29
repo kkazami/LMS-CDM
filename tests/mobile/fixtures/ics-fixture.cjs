@@ -101,6 +101,24 @@ function createMobileFixture() {
         }
         body = notes.filter(note => note.creatorId === user.id);
       }
+      else if (url.pathname === '/api/analytics/at-risk') {
+        const selected = url.searchParams.get('courseId');
+        const page = Number(url.searchParams.get('page') || 1);
+        const pageSize = Number(url.searchParams.get('pageSize') || 50);
+        const total = selected ? 3 : 43;
+        const start = (page - 1) * pageSize;
+        const atRiskStudents = Array.from({ length: Math.min(pageSize, total - start) }, (_, index) => {
+          const number = String(start + index + 1).padStart(2, '0');
+          return {
+            id: `roster-${number}-${course.id}`, studentId: `roster-${number}`,
+            studentName: `${selected ? 'Class' : 'Roster'} Student ${number}`, email: `roster-${number}@example.invalid`,
+            riskLevel: 'LOW', riskScore: 0, reasons: [], courseCode: course.code,
+            details: { gradeAverage: index ? 81 : null, gradedSubmissions: [], missedAssignments: [] },
+          };
+        });
+        if (!selected && atRiskStudents.length) atRiskStudents.push({ ...atRiskStudents[0], id: `roster-duplicate-${page}`, courseCode: secondCourse.code });
+        body = { atRiskStudents, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
+      }
       else if (url.pathname === '/api/courses') body = { courses: [course] };
       else if (url.pathname === '/api/courses/course-1' && method === 'PATCH') {
         const updates = {};

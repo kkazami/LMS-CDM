@@ -7,7 +7,7 @@ import GradebookTable from './GradebookTable';
 import type { GradebookData } from '@/app/(dashboard)/[institute]/courses/[courseId]/(learning)/gradebook/actions';
 
 type Course = { id: string; title: string; code: string; section: string; isArchived: boolean };
-export default function GradebookWorkspace({ courses, courseId, data, instituteCode, initialPeriod, problem }: { courses: Course[]; courseId?: string; data?: GradebookData; instituteCode: string; initialPeriod?: string; problem?: string }) {
+export default function GradebookWorkspace({ courses, courseId, data, instituteCode, initialPeriod, initialActivity, problem }: { courses: Course[]; courseId?: string; data?: GradebookData; instituteCode: string; initialPeriod?: string; initialActivity?: string; problem?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const selected = courses.find(course => course.id === courseId);
@@ -15,6 +15,6 @@ export default function GradebookWorkspace({ courses, courseId, data, instituteC
     {pending && <p role="status" className="text-sm">Loading class gradebook…</p>}
     {!courses.length && <p className="rounded-xl border border-slate-200 p-8 text-sm dark:border-slate-700">Your assigned classes will appear here. <Link className="underline" href={`/${instituteCode}/courses`}>View classes</Link></p>}
     {problem && courseId && <section role="alert" className="space-y-3 rounded-xl bg-amber-50 p-5 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"><p>{problem}</p><Link className="mr-4 underline" href={`/${instituteCode}/gradebooks?course=${encodeURIComponent(courseId)}`}>First page</Link><a className="underline" href={`/api/courses/${courseId}/gradebook/export`}>Export complete CSV</a></section>}
-    {data && selected && <GradebookTable key={`${selected.id}:${data.pagination.page}`} data={data} courseId={selected.id} courseTitle={selected.title} instituteCode={instituteCode} standalone initialPeriod={initialPeriod}/>}
+    {data && selected && <GradebookTable key={`${selected.id}:${data.pagination.page}`} data={data} courseId={selected.id} courseTitle={selected.title} instituteCode={instituteCode} standalone initialPeriod={initialPeriod} initialActivity={initialActivity}/>}
   </section>;
 }

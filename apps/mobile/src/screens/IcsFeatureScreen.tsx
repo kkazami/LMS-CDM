@@ -32,7 +32,8 @@ export function IcsFeatureScreen({ feature }: { feature: IcsFeature }) {
 
 function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string | null }) {
   const theme = useTheme();
-  const title = feature === 'codelab' && path?.endsWith('/instructor') ? 'CodeLab Analytics' : TITLES[feature];
+  const title = feature === 'classwork' && path?.endsWith('/submissions') ? 'Submissions'
+    : feature === 'codelab' && path?.endsWith('/instructor') ? 'CodeLab Analytics' : TITLES[feature];
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();

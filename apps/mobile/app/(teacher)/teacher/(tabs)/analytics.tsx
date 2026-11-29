@@ -1,6 +1,6 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
 import { Text } from '../../../../src/components/ui/Text';
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -35,6 +35,7 @@ import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
 import { ScreenWrapper } from '../../../../src/components/common/ScreenWrapper';
+import { AnalyticsStudentRoster } from '../../../../src/components/teacher/AnalyticsStudentRoster';
 import {
   exportAnalyticsToCsvString,
   parseAnalyticsImportCsv,
@@ -75,10 +76,13 @@ export default function TeacherAnalyticsScreen() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>('all');
   const [students, setStudents] = useState<ExportStudentItem[]>([]);
+  const [studentTotal, setStudentTotal] = useState<number | null>(null);
+  const [rosterRefresh, setRosterRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const analyticsRequest = useRef(0);
 
   // Import Modal & Target Course Selection
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -103,18 +107,20 @@ export default function TeacherAnalyticsScreen() {
 
   // Load student analytics data
   const loadAnalytics = useCallback(async () => {
+    const request = ++analyticsRequest.current;
     try {
       const res = await api.analytics.getAtRisk(selectedCourseId);
-      if (res?.atRiskStudents) {
-        setStudents(res.atRiskStudents as ExportStudentItem[]);
-      } else {
-        setStudents([]);
-      }
+      if (request !== analyticsRequest.current) return;
+      setStudents((res?.atRiskStudents ?? []) as ExportStudentItem[]);
+      setStudentTotal(res?.pagination?.total ?? null);
     } catch (err: any) {
+      if (request !== analyticsRequest.current) return;
       console.warn('Failed to load student analytics:', err?.message);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (request === analyticsRequest.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [api, selectedCourseId]);
 
@@ -124,17 +130,28 @@ export default function TeacherAnalyticsScreen() {
 
   useEffect(() => {
     setLoading(true);
-    loadAnalytics();
+    void loadAnalytics();
+    return () => { analyticsRequest.current++; };
   }, [loadAnalytics]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    loadAnalytics();
+    setRosterRefresh(version => version + 1);
+    void loadAnalytics();
+  };
+
+  const selectCourse = (id: string) => {
+    if (id === selectedCourseId) return;
+    analyticsRequest.current++;
+    setStudents([]);
+    setStudentTotal(null);
+    setLoading(true);
+    setSelectedCourseId(id);
   };
 
   // ── COMPUTED LIVE METRICS ──
   const metrics = useMemo(() => {
-    const totalStudents = students.length;
+    const totalStudents = studentTotal ?? students.length;
     const gradedStudents = students.filter(
       (s) => s.details?.gradeAverage !== null && s.details?.gradeAverage !== undefined
     );
@@ -199,7 +216,7 @@ export default function TeacherAnalyticsScreen() {
         intervention: { count: tierIntervention, pct: pctIntervention },
       },
     };
-  }, [students]);
+  }, [studentTotal, students]);
 
   // Selected course descriptor
   const activeCourse = useMemo(() => {
@@ -348,7 +365,8 @@ export default function TeacherAnalyticsScreen() {
       setImportTargetCourse(null);
 
       // Reload live analytics
-      loadAnalytics();
+      setRosterRefresh(version => version + 1);
+      void loadAnalytics();
     } catch (err: any) {
       Alert.alert('Commit Failed', err?.message || 'Failed to save imported grades.');
     } finally {
@@ -466,6 +484,9 @@ export default function TeacherAnalyticsScreen() {
           >
             {/* "All Courses" Pill */}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Show analytics for all courses"
+              accessibilityState={{ selected: selectedCourseId === 'all' }}
               style={[
                 styles.coursePill,
                 {
@@ -475,7 +496,7 @@ export default function TeacherAnalyticsScreen() {
                     selectedCourseId === 'all' ? theme.colors.primary : theme.colors.border,
                 },
               ]}
-              onPress={() => setSelectedCourseId('all')}
+              onPress={() => selectCourse('all')}
               activeOpacity={0.7}
             >
               <Text
@@ -499,6 +520,9 @@ export default function TeacherAnalyticsScreen() {
               return (
                 <TouchableOpacity
                   key={c.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Show analytics for ${c.code || c.title}`}
+                  accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.coursePill,
                     {
@@ -506,7 +530,7 @@ export default function TeacherAnalyticsScreen() {
                       borderColor: isSelected ? theme.colors.primary : theme.colors.border,
                     },
                   ]}
-                  onPress={() => setSelectedCourseId(c.id)}
+                  onPress={() => selectCourse(c.id)}
                   activeOpacity={0.7}
                 >
                   <Text
@@ -944,6 +968,7 @@ export default function TeacherAnalyticsScreen() {
                 </View>
               </View>
             </View>
+            <AnalyticsStudentRoster key={selectedCourseId} courseId={selectedCourseId} refreshVersion={rosterRefresh} />
           </>
         )}
       </ScrollView>

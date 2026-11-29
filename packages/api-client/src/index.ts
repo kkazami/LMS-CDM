@@ -568,9 +568,15 @@ export function createApiClient(config: ApiClientConfig) {
     },
 
     analytics: {
-      getAtRisk: (courseId?: string) => {
-        const query = courseId && courseId !== 'all' ? `?courseId=${encodeURIComponent(courseId)}` : '';
-        return request<{ atRiskStudents: any[] }>(`/api/analytics/at-risk${query}`);
+      getAtRisk: (courseId?: string, options?: { page: number; pageSize: 20 | 50 }) => {
+        const query = new URLSearchParams();
+        if (courseId && courseId !== 'all') query.set('courseId', courseId);
+        if (options) {
+          query.set('page', String(options.page));
+          query.set('pageSize', String(options.pageSize));
+        }
+        const search = query.toString();
+        return request<{ atRiskStudents: any[]; pagination: { page: number; total: number; totalPages: number; pageSize: number } }>(`/api/analytics/at-risk${search ? `?${search}` : ''}`);
       },
       importSupplementary: (data: {
         courseId: string;

@@ -8,6 +8,7 @@ export function mobileFeaturePath(value: string | null): string | null {
     if (url.pathname === '/ics/help' || url.pathname === '/ics/report-a-problem') return url.pathname;
     if (url.pathname === '/ics/leaderboards') return url.pathname + url.search;
     if (url.pathname === '/ics/tasks' && url.search === '?view=notes') return '/ics/tasks?view=notes';
+    if (new RegExp(`^/ics/courses/${segment}/classwork/${segment}/submissions$`).test(url.pathname)) return url.pathname;
     const allowedIcs = new RegExp(`^/ics/(?:learning-materials|teachers|organization|manage-leaderboard|courses/archived|activities/codelab(?:/${segment}){0,2}|activities/ohmward(?:/(?:primer|sandbox|progress|modules/${segment}|levels/${segment}|instructor(?:/students/${segment})?))?|knowledge-exchange(?:/${segment}){0,3}|courses/${segment}/(?:people|gradebook|labs(?:/${segment})?|classwork(?:/(?:forms/${segment}(?:/respond)?|${segment}))?))$`);
     return allowedIcs.test(url.pathname) ? url.pathname + url.search + url.hash : null;
   }

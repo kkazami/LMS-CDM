@@ -3,6 +3,9 @@ import { requireLegacyActor } from '@/lib/super-user-v1/legacy-entry-guard';
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth-session";
+import { requireCourseAccess } from "@/lib/course-access";
+import { canonicalRole } from "@/lib/super-user-v1/capabilities";
+import { AccessError } from "@/lib/super-user-v1/actor";
 import SubmissionsClient from "./client";
 
 interface Props {
@@ -17,10 +20,15 @@ export default async function SubmissionsPage({ params }: Props) {
   const session = await getSession();
   if (!session) redirect(`/login?institute=${institute}`);
 
-  const role = session.user.role.toUpperCase();
-  if (role !== "PROFESSOR" && role !== "ADMIN") {
+  const role = canonicalRole(session.user.role);
+  if (role !== "INSTRUCTOR" && role !== "ADMIN") {
     redirect(`/${institute}/courses/${courseId}/classwork/${itemId}`);
   }
+  const course = await requireCourseAccess(session.user, courseId, true).catch(error => {
+    if (error instanceof AccessError) notFound();
+    throw error;
+  });
+  if (course.institute.code.toLowerCase() !== institute.toLowerCase()) notFound();
 
   const item = await db.syllabusItem.findUnique({
     where: { id: itemId },

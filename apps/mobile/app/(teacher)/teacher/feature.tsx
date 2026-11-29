@@ -9,10 +9,10 @@ import { useTheme } from '../../../src/hooks/useTheme';
 import { useAuthStore } from '../../../src/stores/auth-store';
 import { isIbeUser } from '../../../src/lib/ite-eligibility';
 import { IbeFeatureScreen, type IbeFeature } from '../../../src/screens/IbeFeatureScreen';
+import { GradebookWebNotice } from '../../../src/components/teacher/GradebookWebNotice';
 
 const INSTRUCTOR_IBE_FEATURES: readonly string[] = [
   'consultation-management',
-  'gradebooks',
   'archives',
   'calendar',
   'manage-leaderboard',
@@ -24,6 +24,10 @@ export default function TeacherFeatureScreen() {
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
   const theme = useTheme();
+
+  if (isIbeUser(user) && feature === 'gradebooks') {
+    return <Screen><AppHeader title="Gradebooks" showBack /><View style={{ padding: 16 }}><GradebookWebNotice /></View></Screen>;
+  }
 
   if (isIbeUser(user) && feature && INSTRUCTOR_IBE_FEATURES.includes(feature)) {
     return <IbeFeatureScreen feature={feature as IbeFeature} />;

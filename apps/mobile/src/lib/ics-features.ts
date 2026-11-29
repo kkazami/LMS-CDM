@@ -15,11 +15,12 @@ export function icsFeaturePath(feature: IcsFeature, courseId?: string, assignmen
   if (feature === 'ohmward') return '/ics/activities/ohmward';
   if (feature === 'knowledge-exchange') return validId(postId) ? `/ics/knowledge-exchange/post/${postId}` : '/ics/knowledge-exchange';
   if (feature === 'course-tools') {
-    return validId(courseId) && (action === 'people' || action === 'gradebook') ? `/ics/courses/${courseId}/${action}` : null;
+    return validId(courseId) && action === 'people' ? `/ics/courses/${courseId}/people` : null;
   }
   if (feature === 'classwork') {
     if (!validId(courseId) || assignmentId !== undefined && !validId(assignmentId)) return null;
     const root = `/ics/courses/${courseId}/classwork`;
+    if (action === 'submissions') return assignmentId ? `${root}/${assignmentId}/submissions` : null;
     if (action === 'form') return `${root}/forms/${assignmentId ?? 'new'}`;
     if (action === 'add') return `${root}?mobileAction=add`;
     if (action === 'edit' || action === 'delete') return assignmentId ? `${root}?mobileAction=${action}&itemId=${assignmentId}` : null;

@@ -30,6 +30,36 @@ const fileMock = `export const documentDirectory = 'device/'; export async funct
 const userA = { id: 'student-a', name: 'Synthetic A', instituteId: 'institute-ics', role: 'STUDENT', institute: { code: 'ics', name: 'ICS' } };
 const userB = { ...userA, id: 'student-b', name: 'Synthetic B' };
 
+test('analytics roster pages are limited to 20 students in the instructor’s selected class', async () => {
+  const fixture = { reads: [] as any[], role: 'PROFESSOR' };
+  const { GET } = await load(`export { GET } from './apps/web/src/app/api/analytics/at-risk/route';`, {
+    '@/lib/super-user-v1/legacy-entry-guard': 'export const denyLegacyApi = async () => null;',
+    '@/lib/api-auth': `export const getSessionFromRequest = async () => ({ user: { role: fixture.role, id: 'instructor', instituteId: 'institute' } });`,
+    '@/lib/super-user-v1/capabilities': `export const canonicalRole = role => role === 'PROFESSOR' ? 'INSTRUCTOR' : role;`,
+    '@/lib/super-user-v1/actor': `export class AccessError extends Error { constructor(status, message) { super(message); this.status = status; } }`,
+    '@/lib/db': `export const db = {
+      user: { findMany: async input => { fixture.reads.push(input); return []; }, count: async () => 43 },
+      syllabusItem: { findMany: async () => [] }, studentSubmission: { findMany: async () => [] },
+    };`,
+  }, fixture, { console: { error() {} } });
+  const url = 'https://fixture.invalid/api/analytics/at-risk?courseId=course-a';
+  const response = await GET(new Request(url + '&page=2&pageSize=20'));
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).pagination, { page: 2, total: 43, totalPages: 3, pageSize: 20 });
+  const [read] = fixture.reads;
+  assert.equal(read.skip, 20);
+  assert.equal(read.take, 20);
+  assert.deepEqual(JSON.parse(JSON.stringify(read.where.enrollments.some.course)), {
+    instituteId: 'institute', isArchived: false, instructorId: 'instructor', id: 'course-a',
+  });
+  assert.equal((await GET(new Request(url))).status, 200);
+  assert.equal(fixture.reads[1].take, 50);
+  assert.equal((await GET(new Request(url + '&pageSize=1000'))).status, 400);
+  fixture.role = 'STUDENT';
+  assert.equal((await GET(new Request(url + '&pageSize=20'))).status, 403);
+  assert.equal(fixture.reads.length, 2);
+});
+
 test('course PDFs download with the LMS session and open in the Android viewer', async () => {
   const fixture = {
     requests: [] as Array<{ url: string; options: RequestInit }>,

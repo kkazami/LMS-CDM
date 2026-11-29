@@ -42,7 +42,7 @@ const STATUS_STYLES: Record<string, { label: string; classes: string; Icon: Luci
   RETURNED: { label: "Returned", classes: "bg-purple-50 text-purple-700", Icon: CheckCircle2 },
   GRADED: { label: "Graded", classes: "bg-blue-50 text-blue-700", Icon: CheckCircle2 },
   DRAFT: { label: "In progress", classes: "bg-gray-100 text-gray-500", Icon: Clock },
-  MISSING: { label: "Missing", classes: "bg-red-50 text-red-500", Icon: FileText },
+  MISSING: { label: "Missing", classes: "bg-red-50 text-red-700", Icon: FileText },
 };
 
 export default function SubmissionsClient({
@@ -93,17 +93,17 @@ export default function SubmissionsClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="rounded-2xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 px-6 py-4 shadow-xs">
+      <div className="rounded-2xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 px-3 py-3 shadow-xs sm:px-6 sm:py-4">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <Link
               href={`/${instituteCode}/courses/${courseId}/classwork/${itemId}`}
-              className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8] transition-colors"
+              className="flex min-w-0 max-w-full items-center gap-1.5 text-sm text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8] transition-colors"
             >
-              <ArrowLeft className="h-4 w-4" />
-              {itemTitle}
+              <ArrowLeft className="size-4 shrink-0" />
+              <span className="wrap-anywhere">{itemTitle}</span>
             </Link>
             <ChevronRight className="h-4 w-4 text-slate-300 dark:text-slate-600" />
             <span className="text-sm font-semibold text-slate-900 dark:text-[#F0F2F8]">
@@ -124,20 +124,21 @@ export default function SubmissionsClient({
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-white/10 pb-3">
+        <div className="grid grid-cols-2 gap-2 border-b border-slate-200/80 pb-3 sm:flex dark:border-white/10">
           <button
             type="button"
+            aria-pressed={activeTab === "SUBMISSIONS"}
             onClick={() => setActiveTab("SUBMISSIONS")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-all sm:gap-2 sm:px-4 ${
               activeTab === "SUBMISSIONS"
-                ? isIte ? "bg-blue-600 text-white shadow-xs" : "bg-orange-500 text-white shadow-xs"
+                ? isIte ? "bg-blue-600 text-white shadow-xs" : "bg-orange-700 text-white shadow-xs"
                 : "text-slate-600 dark:text-[#8B92A5] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
-            <FileText className="w-4 h-4" />
-            <span>Submissions & Grading</span>
+            <FileText className="hidden size-4 shrink-0 sm:block" />
+            <span className="wrap-anywhere">Submissions & Grading</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                 activeTab === "SUBMISSIONS"
@@ -151,16 +152,17 @@ export default function SubmissionsClient({
 
           <button
             type="button"
+            aria-pressed={activeTab === "INTEGRITY"}
             onClick={() => setActiveTab("INTEGRITY")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition-all sm:gap-2 sm:px-4 ${
               activeTab === "INTEGRITY"
-                ? isIte ? "bg-blue-600 text-white shadow-xs" : "bg-orange-500 text-white shadow-xs"
+                ? isIte ? "bg-blue-600 text-white shadow-xs" : "bg-orange-700 text-white shadow-xs"
                 : "text-slate-600 dark:text-[#8B92A5] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
             }`}
           >
 
-            <Shield className="w-4 h-4" />
-            <span>Integrity & Proctoring</span>
+            <Shield className="hidden size-4 shrink-0 sm:block" />
+            <span className="wrap-anywhere">Integrity & Proctoring</span>
             {integrityEvents.length > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -194,21 +196,21 @@ export default function SubmissionsClient({
         ) : (
           <>
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {[
                 { label: "Assigned", value: allStudents.length, color: "text-slate-800 dark:text-[#F0F2F8]", bg: "bg-white dark:bg-[#141721]" },
                 { label: "Submitted", value: submittedCount, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
                 { label: "Graded", value: gradedCount, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-500/10" },
               ].map(({ label, value, color, bg }) => (
-                <div key={label} className={`rounded-2xl ${bg} border border-slate-200/80 dark:border-white/5 p-5 text-center shadow-xs`}>
-                  <p className={`text-3xl font-bold ${color}`}>{value}</p>
-                  <p className="text-xs font-semibold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider mt-1">{label}</p>
+                <div key={label} className={`rounded-2xl ${bg} border border-slate-200/80 p-2.5 text-center shadow-xs sm:p-5 dark:border-white/5`}>
+                  <p className={`text-2xl font-bold sm:text-3xl ${color}`}>{value}</p>
+                  <p className="mt-1 text-xs font-semibold text-slate-500 sm:uppercase sm:tracking-wider dark:text-[#8B92A5]">{label}</p>
                 </div>
               ))}
             </div>
 
         {/* Export button */}
-        <div className="flex justify-end">
+        <div className="flex justify-end [html[data-native-feature=true]_&]:hidden">
           <a
             href={`/api/courses/${courseId}/gradebook/export`}
             className="flex items-center gap-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#141721] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-[#F0F2F8] hover:bg-slate-50 dark:hover:bg-white/5 transition-all shadow-xs"
@@ -219,9 +221,9 @@ export default function SubmissionsClient({
         </div>
 
         {/* Submissions table */}
-        <div className="rounded-2xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 shadow-xs overflow-hidden">
-          <table className="w-full">
-            <thead>
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-white/5 dark:bg-[#141721]">
+          <table role="table" aria-label="Student submissions" className="w-full max-md:block">
+            <thead className="max-md:sr-only">
               <tr className="border-b border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-[#181B26]">
                 <th className="text-left px-5 py-3 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">Student</th>
                 <th className="text-left px-5 py-3 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">Status</th>
@@ -231,22 +233,24 @@ export default function SubmissionsClient({
                 <th className="px-5 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+            <tbody role="rowgroup" className="divide-y divide-slate-100 max-md:block dark:divide-white/5">
               {rows.map((row) => {
                 const statusDef = STATUS_STYLES[row.status] ?? STATUS_STYLES.MISSING;
                 const Icon = statusDef.Icon;
                 const displayGrade = localGrades[row.id] ?? row.grade;
+                const hasSubmission = !row.id.startsWith("missing-");
 
                 return (
                   <tr
                     key={row.student.id}
-                    className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
-                    onClick={() => row.id.startsWith("missing-") ? null : setGradingSubmission(row as SubmissionRow)}
+                    role="row"
+                    className={`transition-colors max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-start max-md:gap-x-3 max-md:gap-y-2 max-md:p-3 ${hasSubmission ? "cursor-pointer hover:bg-slate-50/50 dark:hover:bg-white/[0.02]" : ""}`}
+                    onClick={() => { if (hasSubmission) setGradingSubmission(row as SubmissionRow); }}
                   >
-                    <td className="px-5 py-4">
+                    <td role="cell" className="min-w-0 md:px-5 md:py-4">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-[#F0F2F8]">{row.student.name}</p>
+                          <p className="text-sm font-semibold wrap-anywhere text-slate-900 dark:text-[#F0F2F8]">{row.student.name}</p>
                           {(studentFlagsMap.get(row.student.id) || 0) > 0 && (
                             <button
                               type="button"
@@ -262,45 +266,46 @@ export default function SubmissionsClient({
                             </button>
                           )}
                         </div>
-                        <p className="text-xs text-slate-400 dark:text-[#8B92A5]">{row.student.email}</p>
+                        <p className="text-xs wrap-anywhere text-slate-500 dark:text-[#8B92A5]">{row.student.email}</p>
                       </div>
                     </td>
-                    <td className="px-5 py-4">
+                    <td role="cell" className="justify-self-end md:px-5 md:py-4">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusDef.classes}`}>
-                        <Icon className="h-3.5 w-3.5" />
+                        <Icon className="size-3.5 shrink-0" />
                         {statusDef.label}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-xs text-slate-500 dark:text-[#8B92A5]">
+                    <td role="cell" className={`text-xs text-slate-500 max-md:col-start-1 md:px-5 md:py-4 dark:text-[#8B92A5] ${row.submittedAt ? "" : "max-md:hidden"}`}>
+                      <span className="md:hidden">Submitted </span>
                       {row.submittedAt
                         ? new Date(row.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
                         : "—"}
                     </td>
-                    <td className="px-5 py-4 text-xs text-slate-500 dark:text-[#8B92A5]">
+                    <td role="cell" className={`justify-self-end text-xs text-slate-500 max-md:col-start-2 md:px-5 md:py-4 dark:text-[#8B92A5] ${row.attachments.length ? "" : "max-md:hidden"}`}>
                       {row.attachments.length > 0 ? (
                         <span className={`flex items-center gap-1 ${isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"}`}>
                           <FileText className="h-3.5 w-3.5" />
-                          {row.attachments.length}
+                          {row.attachments.length}<span className="md:hidden">{row.attachments.length === 1 ? "file" : "files"}</span>
                         </span>
                       ) : "—"}
                     </td>
-                    <td className="px-5 py-4">
+                    <td role="cell" className={`max-md:col-start-1 max-md:self-center md:px-5 md:py-4 ${displayGrade === null ? "max-md:hidden" : ""}`}>
                       {displayGrade !== null ? (
                         <span className="flex items-center gap-1 text-xs font-bold text-amber-500 dark:text-amber-400">
                           <Star className="h-3.5 w-3.5" />
-                          {displayGrade}{maxPoints ? `/${maxPoints}` : ""}
+                          <span className="md:hidden">Grade </span>{displayGrade}{maxPoints ? `/${maxPoints}` : ""}
                         </span>
                       ) : (
                         <span className="text-xs text-slate-400 dark:text-slate-600">—</span>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-right">
-                      {!row.id.startsWith("missing-") && (
+                    <td role="cell" className={`text-right max-md:col-start-2 md:px-5 md:py-4 ${hasSubmission ? "" : "max-md:hidden"}`}>
+                      {hasSubmission && (
                         <button
                           type="button"
                           onClick={event => { event.stopPropagation(); setGradingSubmission(row as SubmissionRow); }}
                           className={`min-h-11 px-2 text-xs font-semibold hover:underline ${
-                            isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"
+                            isIte ? "text-blue-700 dark:text-blue-400" : "text-orange-700 dark:text-orange-300"
                           }`}
                         >
                           {row.isReturned ? "Update grade" : "Grade"}

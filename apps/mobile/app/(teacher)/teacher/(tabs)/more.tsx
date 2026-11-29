@@ -506,7 +506,7 @@ export default function TeacherMoreScreen() {
               accessibilityRole="button"
               accessibilityLabel="Open Full Gradebook Matrix on web"
               style={[styles.menuItem, { borderBottomWidth: 1, borderBottomColor: theme.colors.border, paddingVertical: s(10), paddingHorizontal: s(12), minHeight: s(40) }]}
-              onPress={() => handleOpenWeb('/courses')}
+              onPress={() => handleOpenWeb('/gradebooks')}
               activeOpacity={0.7}
             >
               <View
@@ -528,7 +528,7 @@ export default function TeacherMoreScreen() {
                   Full Gradebook & Weighting Matrix
                 </Text>
                 <Text style={[styles.menuItemDesc, { color: theme.colors.textSecondary, fontSize: font(11) }]} numberOfLines={1}>
-                  Spreadsheet grade calculations & item weights
+                  Available in the web app only
                 </Text>
               </View>
               <ExternalLink size={s(15)} color={theme.colors.textSecondary} />
