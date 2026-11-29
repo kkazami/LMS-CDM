@@ -752,6 +752,10 @@ button:active:not(:disabled),
 
 /* ─── Reduced Motion Override (Safe & Accessible) ─── */
 @media (prefers-reduced-motion: reduce) {
+  html:has(#landing-page) {
+    scroll-behavior: auto;
+  }
+
   .animate-blink,
   .animate-ticker,
   .animate-rank-glow,

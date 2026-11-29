@@ -461,6 +461,107 @@ test('reduced motion keeps the last mobile institute portal visible',async({page
   expect(await ibe.evaluate(el=>{let opacity=1;for(let p:Element|null=el;p&&p!==document.body;p=p.parentElement)opacity*=Number(getComputedStyle(p).opacity);return opacity;})).toBe(1);
 });
 
+test('clicking the visible left and right institute cards brings each to the center', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page, '/');
+  const institutes = page.locator('#departments');
+  const card = (code: string) => institutes.getByRole('button', { name: new RegExp(`\\(${code}\\) Portal`) });
+  const activeCard = institutes.getByRole('button', { name: /Portal - Active$/ });
+  await activeCard.scrollIntoViewIfNeeded();
+
+  for (const [code, side] of [['IBE', 'left'], ['ICS', 'right']]) {
+    await expect(activeCard).toHaveCSS('filter', 'blur(0px)');
+    await expect(card(code)).toHaveCSS('filter', 'blur(5px)');
+    const center = (await activeCard.boundingBox())!;
+    const neighbor = (await card(code).boundingBox())!;
+    const exposedEdge = side === 'left' ? Math.max(neighbor.x, 16) : Math.min(neighbor.x + neighbor.width, 1008);
+    const centerEdge = side === 'left' ? center.x : center.x + center.width;
+    await page.mouse.click((exposedEdge + centerEdge) / 2, center.y + center.height / 2);
+    await expect(activeCard).toHaveAccessibleName(new RegExp(`\\(${code}\\) Portal - Active$`));
+    await expect(page).toHaveURL('http://ui-regressions.test/');
+  }
+
+  await card('ITE').focus();
+  await page.keyboard.press('Enter');
+  await expect(activeCard).toHaveAccessibleName(/\(ITE\) Portal - Active$/);
+  await expect(page).toHaveURL('http://ui-regressions.test/');
+});
+
+for (const width of [1440, 390]) {
+  test(`landing access and help work at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const leaderboardRequests: string[] = [];
+    page.on('request', request => {
+      if (new URL(request.url()).pathname === '/api/public/leaderboard') leaderboardRequests.push(request.url());
+    });
+    const errors = await open(page, '/');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Sign In', exact: true })).toHaveAttribute('href', '/login');
+    await page.getByRole('link', { name: 'Scroll to explore' }).click();
+    await expect(page).toHaveURL(/#departments$/);
+    const institutes = page.locator('#departments');
+    const icsCrest = institutes.getByRole('img', { name: /ICS.*emblem/ });
+    await expect(icsCrest).toHaveAttribute('src', '/images/ics-crest.png');
+    await expect.poll(() => icsCrest.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+
+    if (width < 1024) await page.getByRole('button', { name: 'Open menu' }).click();
+    const header = page.getByRole('banner');
+    for (const [name, target] of [['Institutes', 'departments'], ['About', 'about'], ['FAQs', 'faq'], ['Mission & Vision', 'mission-vision']]) {
+      await expect(header.getByRole('link', { name, exact: true })).toHaveAttribute('href', `#${target}`);
+    }
+    await header.getByRole('link', { name: 'FAQs', exact: true }).click();
+
+    const faq = page.getByRole('region', { name: 'Frequently asked questions' });
+    const reset = faq.locator('summary').filter({ hasText: 'How do I reset my password?' });
+    const resetLink = faq.getByRole('link', { name: 'Forgot Password' });
+    await expect(resetLink).toBeHidden();
+    await reset.focus();
+    await reset.press('Enter');
+    await expect(resetLink).toHaveAttribute('href', '/forgot-password');
+    await expect(resetLink).toBeVisible();
+    await reset.press('Space');
+    await expect(resetLink).toBeHidden();
+    await expect(faq.getByRole('link', { name: 'Contact & Support' })).toHaveAttribute('href', '/support?returnTo=%2F%23faq');
+    await expect(page.getByText('Android APK release pending', { exact: true })).toBeVisible();
+    await expect(page.getByText('Desktop Console', { exact: true })).toHaveCount(0);
+    await expect(page.locator('#dashboard-preview')).toHaveCount(0);
+    await expect(page.getByText('Ready to access your courses?', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Interactive Kinetic Matrix', { exact: true })).toHaveCount(0);
+    expect(leaderboardRequests).toEqual([]);
+    expect(errors).toEqual([]);
+    expect(await page.getByRole('main').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `${output}/landing-${width}.png`, fullPage: true, animations: 'disabled' });
+
+    const footer = page.getByRole('contentinfo');
+    for (const [name, url] of [
+      ['Computing Studies (ICS)', '/login?institute=ics'], ['Teacher Education (ITE)', '/login?institute=ite'],
+      ['Business & Entrepreneurship (IBE)', '/login?institute=ibe'], ['Student & faculty sign in', '/login'],
+      ['Create student account', '/register'], ['Reset your password', '/forgot-password'], ['Account activation', '/activate'],
+    ]) {
+      await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', url);
+    }
+    for (const [name, url] of [
+      ['Contact & support', '/support'], ['Terms and Conditions', '/terms'], ['Privacy Policy', '/privacy'],
+      ['Cookies & device storage', '/privacy#cookies-and-device-storage'], ['Privacy requests', '/support#privacy'],
+    ]) {
+      const expected = new URL(url, 'http://ui-regressions.test');
+      expected.searchParams.set('returnTo', '/#site-footer');
+      await expect(footer.getByRole('link', { name, exact: true })).toHaveAttribute('href', expected.pathname + expected.search + expected.hash);
+    }
+    for (const code of ['ICS', 'ITE', 'IBE']) {
+      const target = `/login?institute=${code.toLowerCase()}`;
+      if (width < 1024) {
+        await institutes.getByRole('link', { name: new RegExp(`Tap To Enter ${code} Portal`) }).click();
+      } else {
+        await institutes.getByRole('button', { name: `Select ${code} Department` }).click();
+        await institutes.getByRole('button', { name: new RegExp(`\\(${code}\\) Portal - Active$`) }).click();
+      }
+      await expect(page).toHaveURL(`http://ui-regressions.test${target}`);
+      await page.goto('http://ui-regressions.test/#departments');
+    }
+  });
+}
+
 test('admin tools show their own titles and the sidebar only links to admin navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors = await open(page, '/ics/admin?role=ADMIN&shell');
