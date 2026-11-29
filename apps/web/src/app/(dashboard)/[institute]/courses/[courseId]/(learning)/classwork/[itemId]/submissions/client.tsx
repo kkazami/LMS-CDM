@@ -138,7 +138,7 @@ export default function SubmissionsClient({
             }`}
           >
             <FileText className="hidden size-4 shrink-0 sm:block" />
-            <span className="wrap-anywhere">Submissions & Grading</span>
+            <span>Submissions<span className="max-sm:sr-only"> &amp; Grading</span></span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                 activeTab === "SUBMISSIONS"
@@ -162,7 +162,7 @@ export default function SubmissionsClient({
           >
 
             <Shield className="hidden size-4 shrink-0 sm:block" />
-            <span className="wrap-anywhere">Integrity & Proctoring</span>
+            <span>Integrity<span className="max-sm:sr-only"> &amp; Proctoring</span></span>
             {integrityEvents.length > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -196,15 +196,15 @@ export default function SubmissionsClient({
         ) : (
           <>
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <div className="grid grid-cols-3 max-sm:divide-x max-sm:divide-slate-200 max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:bg-white sm:gap-4 dark:max-sm:divide-white/10 dark:max-sm:border-white/10 dark:max-sm:bg-[#141721]">
               {[
                 { label: "Assigned", value: allStudents.length, color: "text-slate-800 dark:text-[#F0F2F8]", bg: "bg-white dark:bg-[#141721]" },
                 { label: "Submitted", value: submittedCount, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
                 { label: "Graded", value: gradedCount, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-500/10" },
               ].map(({ label, value, color, bg }) => (
-                <div key={label} className={`rounded-2xl ${bg} border border-slate-200/80 p-2.5 text-center shadow-xs sm:p-5 dark:border-white/5`}>
-                  <p className={`text-2xl font-bold sm:text-3xl ${color}`}>{value}</p>
-                  <p className="mt-1 text-xs font-semibold text-slate-500 sm:uppercase sm:tracking-wider dark:text-[#8B92A5]">{label}</p>
+                <div key={label} className={`px-1 py-2 text-center max-sm:bg-transparent sm:rounded-2xl sm:border sm:border-slate-200/80 sm:p-5 sm:shadow-xs dark:sm:border-white/5 ${bg}`}>
+                  <p className={`text-lg font-bold tabular-nums sm:text-3xl ${color}`}>{value}</p>
+                  <p className="text-xs font-semibold text-slate-500 sm:mt-1 sm:uppercase sm:tracking-wider dark:text-[#8B92A5]">{label}</p>
                 </div>
               ))}
             </div>
@@ -239,78 +239,89 @@ export default function SubmissionsClient({
                 const Icon = statusDef.Icon;
                 const displayGrade = localGrades[row.id] ?? row.grade;
                 const hasSubmission = !row.id.startsWith("missing-");
+                const flagCount = studentFlagsMap.get(row.student.id) ?? 0;
+                const fileCount = row.attachments.length;
+                const submittedDate = row.submittedAt
+                  ? new Date(row.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                  : null;
+                const score = displayGrade === null ? null : `${displayGrade}${maxPoints ? `/${maxPoints}` : ""}`;
+                const flagsButton = flagCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={event => { event.stopPropagation(); setActiveTab("INTEGRITY"); }}
+                    className="inline-flex cursor-pointer items-center rounded-md focus-visible:outline-2 focus-visible:outline-amber-600 max-md:-my-2.5 max-md:min-h-11"
+                    title="View integrity flags for this student"
+                  >
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-1 text-[11px] leading-none font-semibold text-amber-800 dark:text-amber-300">
+                      <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
+                      {flagCount} {flagCount === 1 ? "flag" : "flags"}
+                    </span>
+                  </button>
+                );
+                const gradeButton = hasSubmission && (
+                  <button
+                    type="button"
+                    onClick={event => { event.stopPropagation(); setGradingSubmission(row); }}
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-md px-2 text-xs font-semibold hover:underline focus-visible:outline-2 ${
+                      isIte ? "text-blue-700 dark:text-blue-400" : "text-orange-700 dark:text-orange-300"
+                    }`}
+                  >
+                    {row.isReturned ? "Update grade" : "Grade"}
+                  </button>
+                );
 
                 return (
                   <tr
                     key={row.student.id}
                     role="row"
-                    className={`transition-colors max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-start max-md:gap-x-3 max-md:gap-y-2 max-md:p-3 ${hasSubmission ? "cursor-pointer hover:bg-slate-50/50 dark:hover:bg-white/[0.02]" : ""}`}
-                    onClick={() => { if (hasSubmission) setGradingSubmission(row as SubmissionRow); }}
+                    className={`transition-colors max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-start max-md:gap-x-2 max-md:px-3 max-md:py-2.5 ${hasSubmission ? "cursor-pointer hover:bg-slate-50/50 dark:hover:bg-white/[0.02]" : ""}`}
+                    onClick={() => { if (hasSubmission) setGradingSubmission(row); }}
                   >
                     <td role="cell" className="min-w-0 md:px-5 md:py-4">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-semibold wrap-anywhere text-slate-900 dark:text-[#F0F2F8]">{row.student.name}</p>
-                          {(studentFlagsMap.get(row.student.id) || 0) > 0 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveTab("INTEGRITY");
-                              }}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors cursor-pointer"
-                              title="View integrity flags for this student"
-                            >
-                              <ShieldAlert className="w-3 h-3 text-amber-500" />
-                              {studentFlagsMap.get(row.student.id)} flag{(studentFlagsMap.get(row.student.id) || 0) > 1 ? "s" : ""}
-                            </button>
-                          )}
-                        </div>
-                        <p className="text-xs wrap-anywhere text-slate-500 dark:text-[#8B92A5]">{row.student.email}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold wrap-anywhere text-slate-900 dark:text-[#F0F2F8]">{row.student.name}</p>
+                        <span className="hidden md:contents">{flagsButton}</span>
                       </div>
+                      <p className="text-xs wrap-anywhere text-slate-500 max-md:line-clamp-2 dark:text-[#8B92A5]" title={row.student.email}>{row.student.email}</p>
+                      {(flagCount > 0 || submittedDate || fileCount > 0 || score !== null) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 md:hidden dark:text-[#8B92A5]">
+                          {flagsButton}
+                          {submittedDate && <span>Submitted {submittedDate}</span>}
+                          {fileCount > 0 && <span>{fileCount} {fileCount === 1 ? "file" : "files"}</span>}
+                          {score !== null && <span className="font-semibold text-amber-800 dark:text-amber-300">Grade {score}</span>}
+                        </div>
+                      )}
                     </td>
-                    <td role="cell" className="justify-self-end md:px-5 md:py-4">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusDef.classes}`}>
+                    <td role="cell" className="justify-self-end max-md:flex max-md:flex-col max-md:items-end md:px-5 md:py-4">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium md:gap-1.5 md:px-2.5 ${statusDef.classes}`}>
                         <Icon className="size-3.5 shrink-0" />
                         {statusDef.label}
                       </span>
+                      {hasSubmission && <div className="-mb-1 md:hidden">{gradeButton}</div>}
                     </td>
-                    <td role="cell" className={`text-xs text-slate-500 max-md:col-start-1 md:px-5 md:py-4 dark:text-[#8B92A5] ${row.submittedAt ? "" : "max-md:hidden"}`}>
-                      <span className="md:hidden">Submitted </span>
-                      {row.submittedAt
-                        ? new Date(row.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-                        : "—"}
+                    <td role="cell" className="hidden px-5 py-4 text-xs text-slate-500 md:table-cell dark:text-[#8B92A5]">
+                      {submittedDate ?? "—"}
                     </td>
-                    <td role="cell" className={`justify-self-end text-xs text-slate-500 max-md:col-start-2 md:px-5 md:py-4 dark:text-[#8B92A5] ${row.attachments.length ? "" : "max-md:hidden"}`}>
-                      {row.attachments.length > 0 ? (
+                    <td role="cell" className="hidden px-5 py-4 text-xs text-slate-500 md:table-cell dark:text-[#8B92A5]">
+                      {fileCount > 0 ? (
                         <span className={`flex items-center gap-1 ${isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"}`}>
                           <FileText className="h-3.5 w-3.5" />
-                          {row.attachments.length}<span className="md:hidden">{row.attachments.length === 1 ? "file" : "files"}</span>
+                          {fileCount}
                         </span>
                       ) : "—"}
                     </td>
-                    <td role="cell" className={`max-md:col-start-1 max-md:self-center md:px-5 md:py-4 ${displayGrade === null ? "max-md:hidden" : ""}`}>
-                      {displayGrade !== null ? (
+                    <td role="cell" className="hidden px-5 py-4 md:table-cell">
+                      {score !== null ? (
                         <span className="flex items-center gap-1 text-xs font-bold text-amber-500 dark:text-amber-400">
                           <Star className="h-3.5 w-3.5" />
-                          <span className="md:hidden">Grade </span>{displayGrade}{maxPoints ? `/${maxPoints}` : ""}
+                          {score}
                         </span>
                       ) : (
                         <span className="text-xs text-slate-400 dark:text-slate-600">—</span>
                       )}
                     </td>
-                    <td role="cell" className={`text-right max-md:col-start-2 md:px-5 md:py-4 ${hasSubmission ? "" : "max-md:hidden"}`}>
-                      {hasSubmission && (
-                        <button
-                          type="button"
-                          onClick={event => { event.stopPropagation(); setGradingSubmission(row as SubmissionRow); }}
-                          className={`min-h-11 px-2 text-xs font-semibold hover:underline ${
-                            isIte ? "text-blue-700 dark:text-blue-400" : "text-orange-700 dark:text-orange-300"
-                          }`}
-                        >
-                          {row.isReturned ? "Update grade" : "Grade"}
-                        </button>
-                      )}
+                    <td role="cell" className="hidden px-5 py-4 text-right md:table-cell">
+                      {gradeButton}
                     </td>
                   </tr>
                 );

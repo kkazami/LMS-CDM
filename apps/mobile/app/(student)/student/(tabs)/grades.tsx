@@ -10,7 +10,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
-  Dimensions,
 } from 'react-native';
 import {
   GraduationCap,
@@ -84,6 +83,7 @@ export default function StudentGradesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [chartWidth, setChartWidth] = useState(0);
 
   const loadGrades = async () => {
     setErrorMessage(null);
@@ -219,8 +219,6 @@ export default function StudentGradesScreen() {
   // Derived progress scale caption (Task 2)
   const progressScaleCaption = `${HIGHEST_GRADE_POINT.toFixed(2)} is the highest · ${LOWEST_PASSING_GRADE_POINT.toFixed(2)} (${PASSING_MIN_PERCENT}%) is the lowest passing grade · below ${PASSING_MIN_PERCENT}% is failing`;
 
-  const screenWidth = Dimensions.get('window').width;
-
   return (
     <Screen scrollable={false}>
       {/* ── Screen Header ── */}
@@ -242,6 +240,7 @@ export default function StudentGradesScreen() {
         {/* ── Sub-view Tabs ── */}
         <ScrollView
           horizontal
+          accessibilityRole="tablist"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.subTabsContainer}
         >
@@ -251,6 +250,8 @@ export default function StudentGradesScreen() {
             return (
               <TouchableOpacity
                 key={tab.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
                 onPress={() => setActiveTab(tab.key)}
                 style={[
                   styles.subTabButton,
@@ -569,17 +570,13 @@ export default function StudentGradesScreen() {
                       </View>
 
                       {/* SVG Bar Chart */}
-                      <View style={styles.svgContainer}>
-                        {(() => {
-                          const chartWidth = Math.max(screenWidth - 64, 300);
+                      <View style={styles.svgContainer} onLayout={event => setChartWidth(event.nativeEvent.layout.width)}>
+                        {chartWidth > 60 && (() => {
                           const chartHeight = 180;
                           const dataToRender = perSubjectStats;
-
-                          const barWidth = Math.min(
-                            44,
-                            (chartWidth - 50) / Math.max(dataToRender.length, 1) - 16
-                          );
-                          const spacing = (chartWidth - 40) / Math.max(dataToRender.length, 1);
+                          const spacing = (chartWidth - 56) / Math.max(dataToRender.length, 1);
+                          const barWidth = Math.min(44, spacing * 0.65);
+                          const labelInterval = Math.max(1, Math.ceil(48 / spacing));
 
                           return (
                             <Svg width={chartWidth} height={chartHeight}>
@@ -675,7 +672,7 @@ export default function StudentGradesScreen() {
                                       }
                                     />
                                     {/* Percentage text above bar */}
-                                    <SvgText
+                                    {idx % labelInterval === 0 && <SvgText
                                       x={x + barWidth / 2}
                                       y={Math.max(y - 5, 12)}
                                       fill={theme.colors.text}
@@ -684,9 +681,9 @@ export default function StudentGradesScreen() {
                                       textAnchor="middle"
                                     >
                                       {item.avgPercent}%
-                                    </SvgText>
+                                    </SvgText>}
                                     {/* Course Code below bar */}
-                                    <SvgText
+                                    {idx % labelInterval === 0 && <SvgText
                                       x={x + barWidth / 2}
                                       y="166"
                                       fill={theme.colors.chartLabel}
@@ -695,7 +692,7 @@ export default function StudentGradesScreen() {
                                       textAnchor="middle"
                                     >
                                       {item.courseCode.slice(0, 8)}
-                                    </SvgText>
+                                    </SvgText>}
                                   </G>
                                 );
                               })}
@@ -726,8 +723,7 @@ export default function StudentGradesScreen() {
 
                       {/* SVG Line Chart */}
                       <View style={styles.svgContainer}>
-                        {(() => {
-                          const chartWidth = Math.max(screenWidth - 64, 300);
+                        {chartWidth > 60 && (() => {
                           const chartHeight = 160;
                           const chronologicalGrades = [...filteredGrades].reverse();
 
@@ -741,7 +737,8 @@ export default function StudentGradesScreen() {
                             );
                           }
 
-                          const stepX = (chartWidth - 50) / Math.max(chronologicalGrades.length - 1, 1);
+                          const stepX = (chartWidth - 56) / (chronologicalGrades.length - 1);
+                          const labelInterval = Math.max(1, Math.ceil(30 / stepX));
                           const points = chronologicalGrades.map((g, i) => {
                             const pct = getPercent(g);
                             const clampedPct = Math.min(Math.max(pct, 0), 100);
@@ -787,7 +784,7 @@ export default function StudentGradesScreen() {
                                     stroke={theme.colors.primary}
                                     strokeWidth="2.5"
                                   />
-                                  <SvgText
+                                  {i % labelInterval === 0 && <SvgText
                                     x={pt.x}
                                     y={pt.y - 8}
                                     fill={theme.colors.text}
@@ -796,7 +793,7 @@ export default function StudentGradesScreen() {
                                     textAnchor="middle"
                                   >
                                     {pt.pct}%
-                                  </SvgText>
+                                  </SvgText>}
                                 </G>
                               ))}
                             </Svg>

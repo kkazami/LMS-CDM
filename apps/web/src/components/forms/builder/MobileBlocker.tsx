@@ -26,11 +26,9 @@ export default function MobileBlocker({ theme }: MobileBlockerProps) {
 
   if (!mounted || !isMobile) return null;
 
-  const accentColor = theme?.colors?.primary || "#3B82F6";
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/90 backdrop-blur-md p-6">
-      <div className="max-w-md w-full bg-white dark:bg-[#12151E] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-8 text-center animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-900/90 p-3 backdrop-blur-md sm:p-6">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-2xl sm:p-8 dark:border-white/10 dark:bg-[#12151E]">
         <div className="mx-auto w-16 h-16 rounded-2xl flex items-center justify-center bg-amber-500/10 border border-amber-500/20 mb-5">
           <Smartphone className="w-8 h-8 text-amber-500" />
         </div>
@@ -49,7 +47,7 @@ export default function MobileBlocker({ theme }: MobileBlockerProps) {
         </p>
 
         <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-slate-100 dark:bg-white/5 text-xs text-slate-500 dark:text-[#8B92A5]">
-          <Monitor className="w-4 h-4 text-slate-400" />
+          <Monitor className="size-4 shrink-0 text-slate-400" />
           <span>Recommended minimum screen width: <strong>768px</strong></span>
         </div>
       </div>

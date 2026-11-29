@@ -104,6 +104,22 @@
 .ohm-table-wrap :is(th,td) { padding: 14px 12px; border-bottom: 1px solid var(--border-color); font-variant-numeric: tabular-nums; }
 .ohm-table-wrap caption { text-align: left; padding-bottom: 12px; color: var(--ohm-muted); }
 .ohm-table-wrap th { font-size: .875rem; }
+.ohm-staff-field { display: none; }
+@media (max-width: 639px) {
+  .ohm-staff-table { max-width: 100%; }
+  .ohm-staff-table :is(table, caption, tbody) { display: block; }
+  .ohm-staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ohm-staff-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 82px), 1fr));
+    gap: 6px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .ohm-staff-table tbody :is(th, td) { min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .ohm-staff-table tbody :is(th, .ohm-staff-action) { grid-column: 1 / -1; }
+  .ohm-staff-field { display: block; margin-bottom: 2px; color: var(--ohm-muted); font-size: .75rem; }
+}
 .ohm-signal { stroke-dasharray: 8 6; animation: ohm-signal-flow 1.2s linear infinite; }
 @keyframes ohm-signal-flow { to { stroke-dashoffset: -28; } }
 .ohm-editor { margin-block: 16px; min-width: 0; }

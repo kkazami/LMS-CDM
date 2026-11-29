@@ -200,7 +200,7 @@ export default function IntegrityReviewPanel({
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative min-w-0 flex-1 sm:max-w-sm">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-[#8B92A5]" />
           <input
             type="text"
@@ -211,14 +211,15 @@ export default function IntegrityReviewPanel({
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          <div className="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs font-semibold">
+        <div className="grid min-w-0 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-4 rounded-xl border border-slate-200/60 bg-slate-100 p-1 text-xs font-semibold sm:inline-flex dark:border-white/5 dark:bg-white/5">
             {(["ALL", "MULTIPLE", "MINOR", "CLEAN"] as const).map((level) => (
               <button
                 key={level}
                 type="button"
+                aria-pressed={filterRisk === level}
                 onClick={() => setFilterRisk(level)}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                className={`min-h-11 rounded-lg px-1 py-1.5 transition-colors sm:min-h-0 sm:px-3 ${
                   filterRisk === level
                     ? "bg-white dark:bg-[#1E2132] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
                     : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
@@ -230,9 +231,10 @@ export default function IntegrityReviewPanel({
           </div>
 
           <select
+            aria-label="Sort integrity records"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#141721] text-slate-700 dark:text-[#F0F2F8] focus:outline-hidden focus:ring-2 focus:ring-orange-500/30 cursor-pointer"
+            className="min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-orange-500/30 sm:min-h-0 sm:w-auto dark:border-white/10 dark:bg-[#141721] dark:text-[#F0F2F8]"
           >
             <option value="FLAGS_DESC">Highest Flags</option>
             <option value="FLAGS_ASC">Lowest Flags</option>
@@ -369,10 +371,10 @@ export default function IntegrityReviewPanel({
                           return (
                             <div
                               key={ev.id}
-                              className={`flex items-start gap-3 p-3 rounded-xl border ${config.border} bg-white dark:bg-[#181B26] shadow-xs text-xs`}
+                              className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 rounded-xl border p-3 ${config.border} bg-white text-xs shadow-xs sm:flex sm:gap-3 dark:bg-[#181B26]`}
                             >
                               <div className="flex items-center gap-2 shrink-0 pt-0.5">
-                                <span className="font-mono text-[11px] text-slate-400 dark:text-[#8B92A5] min-w-[65px]">
+                                <span className="font-mono text-[11px] text-slate-400 sm:min-w-[65px] dark:text-[#8B92A5]">
                                   #{idx + 1}
                                 </span>
                                 <div className={`w-6 h-6 rounded-lg ${config.bg} ${config.color} flex items-center justify-center shrink-0`}>
@@ -392,14 +394,14 @@ export default function IntegrityReviewPanel({
                                 </div>
 
                                 {detailText && (
-                                  <p className="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-0.5">
+                                  <p className="mt-0.5 text-[11px] wrap-anywhere text-slate-500 dark:text-[#94A3B8]">
                                     {detailText}
                                   </p>
                                 )}
                               </div>
 
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 ${
+                                className={`col-start-2 justify-self-start rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase sm:shrink-0 ${
                                   ev.severity === "HIGH"
                                     ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
                                     : ev.severity === "MEDIUM"

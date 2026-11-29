@@ -93,7 +93,7 @@ export default function KxTagSelector({
         ))}
 
         {selectedTagIds.length < KX_VALIDATION.MAX_TAGS && (
-          <div className="relative flex-1 min-w-[140px]">
+          <div className="relative min-w-0 flex-1 basis-full sm:min-w-[140px] sm:basis-auto">
             <input
               type="text"
               value={searchTerm}
@@ -120,16 +120,16 @@ export default function KxTagSelector({
             {/* Dropdown Suggestions */}
             {isOpen && filteredTags.length > 0 && (
               <div
-                className="absolute left-0 top-full z-30 mt-1 max-h-56 w-full min-w-[240px] overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1A1F2C] p-1.5 shadow-xl"
+                className="absolute left-0 top-full z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl sm:min-w-[240px] dark:border-white/10 dark:bg-[#1A1F2C]"
               >
                 {filteredTags.slice(0, 10).map((tag) => (
                   <button
                     key={tag.id}
                     type="button"
                     onClick={() => handleSelect(tag.id)}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                    className="flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-left text-xs transition-colors hover:bg-slate-100 dark:hover:bg-white/5"
                   >
-                    <div>
+                    <div className="min-w-0 wrap-anywhere">
                       <span className="font-semibold text-slate-800 dark:text-slate-200">
                         {tag.name}
                       </span>
@@ -139,7 +139,7 @@ export default function KxTagSelector({
                         </p>
                       )}
                     </div>
-                    <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-500">
+                    <span className="wrap-anywhere rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 uppercase dark:bg-white/5">
                       {tag.category}
                     </span>
                   </button>

@@ -332,8 +332,8 @@ export default function FormLiveMonitorClient({
       }
 
       return (
-        <div className="space-y-1.5 min-w-[180px]">
-          <div className="flex items-center justify-between text-xs">
+        <div className="min-w-0 space-y-1.5 lg:min-w-[180px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
             <span className="font-semibold text-slate-800 dark:text-slate-200">
               {answered} / {questionCount} answered
             </span>
@@ -379,15 +379,15 @@ export default function FormLiveMonitorClient({
   return (
     <div className="space-y-6">
       {/* Top Header Card (matches Add Task Submissions & Proctoring header) */}
-      <div className="rounded-2xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 px-6 py-4 shadow-xs">
+      <div className="rounded-2xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 px-4 py-4 shadow-xs sm:px-6">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 flex-wrap">
             <Link
               href={`/${instituteCode}/courses/${courseId}/classwork`}
-              className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8] transition-colors"
+              className="flex min-w-0 items-center gap-1.5 text-sm text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8] transition-colors"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>{snapshot.form.title}</span>
+              <ArrowLeft className="size-4 shrink-0" />
+              <span className="wrap-anywhere">{snapshot.form.title}</span>
             </Link>
             <ChevronRight className="h-4 w-4 text-slate-300 dark:text-slate-600" />
             <span className="text-sm font-semibold text-slate-900 dark:text-[#F0F2F8]">
@@ -466,21 +466,22 @@ export default function FormLiveMonitorClient({
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-0 space-y-6">
+      <div className="mx-auto max-w-6xl min-w-0 space-y-4 lg:space-y-6">
         {/* 4 Shared Top Navigation Tabs: Questions / Builder | Submissions & Grading | Integrity & Proctoring | Analytics */}
-        <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-white/10 pb-3 overflow-x-auto">
+        <div className="grid grid-cols-2 items-stretch gap-2 border-b border-slate-200/80 pb-3 sm:flex sm:flex-wrap sm:items-center dark:border-white/10">
           <Link
             href={`/${instituteCode}/courses/${courseId}/classwork/forms/${formId}/builder`}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#8B92A5] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+            className="flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-100 hover:text-slate-900 sm:px-4 dark:text-[#8B92A5] dark:hover:bg-white/5 dark:hover:text-white"
           >
-            <Edit3 className="w-4 h-4" />
-            <span>Questions / Builder</span>
+            <Edit3 aria-hidden="true" className="hidden size-4 shrink-0 sm:block" />
+            <span><span className="max-sm:sr-only">Questions / </span>Builder</span>
           </Link>
 
           <button
             type="button"
             onClick={() => handleTabChange("submissions")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            aria-pressed={activeTab === "submissions"}
+            className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-all sm:gap-2 sm:px-4 ${
               activeTab === "submissions"
                 ? "shadow-xs"
                 : "text-slate-600 dark:text-[#8B92A5] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
@@ -491,8 +492,8 @@ export default function FormLiveMonitorClient({
                 : undefined
             }
           >
-            <FileText className="w-4 h-4" />
-            <span>Submissions & Grading</span>
+            <FileText aria-hidden="true" className="hidden size-4 shrink-0 sm:block" />
+            <span>Submissions<span className="max-sm:sr-only"> &amp; Grading</span></span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                 activeTab === "submissions"
@@ -504,7 +505,7 @@ export default function FormLiveMonitorClient({
             </span>
             {summaryStats.inProgress > 0 && (
               <span
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                className={`hidden items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold sm:inline-flex ${
                   activeTab === "submissions"
                     ? "bg-black/20 text-current"
                     : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
@@ -519,7 +520,8 @@ export default function FormLiveMonitorClient({
           <button
             type="button"
             onClick={() => handleTabChange("integrity")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            aria-pressed={activeTab === "integrity"}
+            className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-all sm:gap-2 sm:px-4 ${
               activeTab === "integrity"
                 ? "shadow-xs"
                 : "text-slate-600 dark:text-[#8B92A5] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
@@ -530,8 +532,8 @@ export default function FormLiveMonitorClient({
                 : undefined
             }
           >
-            <Shield className="w-4 h-4" />
-            <span>Integrity & Proctoring</span>
+            <Shield aria-hidden="true" className="hidden size-4 shrink-0 sm:block" />
+            <span>Integrity<span className="max-sm:sr-only"> &amp; Proctoring</span></span>
             {snapshot.integrityEvents.length > 0 ? (
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -568,7 +570,8 @@ export default function FormLiveMonitorClient({
           <button
             type="button"
             onClick={() => handleTabChange("analytics")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            aria-pressed={activeTab === "analytics"}
+            className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold transition-all sm:px-4 ${
               activeTab === "analytics"
                 ? "shadow-xs"
                 : "text-slate-600 dark:text-[#8B92A5] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
@@ -579,7 +582,7 @@ export default function FormLiveMonitorClient({
                 : undefined
             }
           >
-            <BarChart2 className="w-4 h-4" />
+            <BarChart2 aria-hidden="true" className="hidden size-4 shrink-0 sm:block" />
             <span>Analytics</span>
           </button>
         </div>
@@ -648,7 +651,7 @@ export default function FormLiveMonitorClient({
                   />
                 </div>
 
-                <div className="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs font-semibold self-start">
+                <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/60 bg-slate-100 p-1 text-xs font-semibold sm:flex sm:w-auto sm:flex-wrap dark:border-white/5 dark:bg-white/5">
                   {(
                     [
                       { key: "ALL", label: "All" },
@@ -666,7 +669,8 @@ export default function FormLiveMonitorClient({
                       key={item.key}
                       type="button"
                       onClick={() => setStatusFilter(item.key)}
-                      className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                      aria-pressed={statusFilter === item.key}
+                      className={`min-h-11 min-w-0 cursor-pointer rounded-lg px-2 py-1.5 transition-all sm:px-3 ${
                         statusFilter === item.key
                           ? "bg-white dark:bg-[#1E2132] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
                           : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
@@ -691,8 +695,8 @@ export default function FormLiveMonitorClient({
             {/* Submissions & Live Progress Table */}
             <div className="rounded-2xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[760px]">
-                  <thead>
+                <table role="table" aria-label="Assessment submissions" className="w-full border-collapse text-left max-lg:block lg:min-w-[760px]">
+                  <thead className="max-lg:sr-only">
                     <tr className="border-b border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-[#181B26]">
                       <th className="px-5 py-3.5 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
                         Student
@@ -711,12 +715,12 @@ export default function FormLiveMonitorClient({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  <tbody role="rowgroup" className="divide-y divide-slate-100 max-lg:block dark:divide-white/5">
                     {filteredRows.length === 0 ? (
-                      <tr>
+                      <tr role="row" className="max-lg:block">
                         <td
                           colSpan={5}
-                          className="py-12 text-center text-sm text-slate-400 dark:text-[#8B92A5]"
+                          className="px-3 py-10 text-center text-sm text-slate-500 max-lg:block dark:text-[#8B92A5]"
                         >
                           No matching students or submissions found.
                         </td>
@@ -732,13 +736,14 @@ export default function FormLiveMonitorClient({
                         return (
                           <tr
                             key={row.student.id}
-                            className="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors"
+                            role="row"
+                            className="transition-colors hover:bg-slate-50/50 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)] max-lg:items-start max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3 dark:hover:bg-white/[0.02]"
                           >
                             {/* Student identity + flag pill */}
-                            <td className="px-5 py-4 align-top">
+                            <td role="cell" className="min-w-0 align-top lg:px-5 lg:py-4">
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="text-sm font-semibold text-slate-900 dark:text-[#F0F2F8]">
+                                  <p className="text-sm font-semibold wrap-anywhere text-slate-900 dark:text-[#F0F2F8]">
                                     {row.student.name}
                                   </p>
                                   {att && (
@@ -772,7 +777,7 @@ export default function FormLiveMonitorClient({
                                     )
                                   )}
                                 </div>
-                                <p className="text-xs text-slate-400 dark:text-[#8B92A5]">
+                                <p className="text-xs wrap-anywhere text-slate-500 dark:text-[#8B92A5]">
                                   {row.student.studentNumber
                                     ? `${row.student.studentNumber} • `
                                     : ""}
@@ -810,7 +815,7 @@ export default function FormLiveMonitorClient({
                                       return (
                                         <div
                                           key={histAtt.id}
-                                          className="flex items-center justify-between gap-3 text-[11px] bg-slate-50 dark:bg-white/[0.03] px-2.5 py-1.5 rounded-lg"
+                                          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] dark:bg-white/[0.03]"
                                         >
                                           <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
                                             #{histAtt.attemptNumber} • {histAtt.status}
@@ -840,7 +845,7 @@ export default function FormLiveMonitorClient({
                             </td>
 
                             {/* Status Pill */}
-                            <td className="px-5 py-4 align-top">
+                            <td role="cell" className="min-w-0 align-top max-lg:justify-self-end lg:px-5 lg:py-4">
                               {row.derivedStatus === "IN_PROGRESS" && (
                                 <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
                                   <span className="relative flex h-2 w-2">
@@ -877,7 +882,7 @@ export default function FormLiveMonitorClient({
                             </td>
 
                             {/* Progress & Timing */}
-                            <td className="px-5 py-4 align-top">
+                            <td role="cell" className={`min-w-0 align-top max-lg:col-span-2 lg:px-5 lg:py-4 ${att ? "" : "max-lg:hidden"}`}>
                               {att ? (
                                 renderAttemptTimingAndProgress(att)
                               ) : (
@@ -888,7 +893,7 @@ export default function FormLiveMonitorClient({
                             </td>
 
                             {/* Score / Grade (Hidden while IN_PROGRESS per requirement #3) */}
-                            <td className="px-5 py-4 align-top">
+                            <td role="cell" className={`min-w-0 align-top max-lg:self-center lg:px-5 lg:py-4 ${canReview ? "" : "max-lg:hidden"}`}>
                               {!att || row.derivedStatus === "NOT_STARTED" ? (
                                 <span className="text-xs text-slate-400 dark:text-slate-600">
                                   —
@@ -899,7 +904,7 @@ export default function FormLiveMonitorClient({
                                 </span>
                               ) : (
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-sm font-bold text-slate-900 dark:text-white">
                                       {att.rawScore ?? 0} / {att.totalPoints ?? 0}
                                     </span>
@@ -923,18 +928,18 @@ export default function FormLiveMonitorClient({
                             </td>
 
                             {/* Action (Enabled ONLY when SUBMITTED or TIMED_OUT per requirement #3) */}
-                            <td className="px-5 py-4 align-top text-right">
+                            <td role="cell" className={`min-w-0 text-right align-top lg:px-5 lg:py-4 ${canReview ? "" : "max-lg:hidden"}`}>
                               {canReview && att ? (
                                 <Link
                                   href={`/${instituteCode}/courses/${courseId}/classwork/forms/${formId}/responses/${att.id}`}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90"
+                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold transition-all hover:opacity-90 sm:px-3"
                                   style={{
                                     backgroundColor: withOpacity(primaryColor, 0.12),
                                     color: primaryColor,
                                   }}
                                 >
                                   <span>{att.isGraded ? "Review / Update" : "Grade"}</span>
-                                  <ChevronRight className="w-3.5 h-3.5" />
+                                  <ChevronRight className="size-3.5 shrink-0" />
                                 </Link>
                               ) : att?.status === "IN_PROGRESS" ? (
                                 <span

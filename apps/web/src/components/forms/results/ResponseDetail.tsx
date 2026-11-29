@@ -107,12 +107,12 @@ export default function ResponseDetail({
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <div className="mx-auto max-w-4xl min-w-0 space-y-4 py-4 sm:space-y-6 sm:px-4 sm:py-6">
       {/* Top Navigation */}
       <div className="flex items-center justify-between">
         <Link
           href={`/${instituteCode}/courses/${courseId}/classwork/forms/${formId}/responses`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All Responses</span>
@@ -120,9 +120,9 @@ export default function ResponseDetail({
       </div>
 
       {/* Student Attempt Summary Card */}
-      <div className="rounded-2xl bg-white dark:bg-[#12151E] border border-slate-200/90 dark:border-white/10 p-6 shadow-xs space-y-4">
+      <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-6 dark:border-white/10 dark:bg-[#12151E]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0 wrap-anywhere">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
               {attempt.user.name}
             </h2>
@@ -177,7 +177,7 @@ export default function ResponseDetail({
         {attempt.questionsWithAnswers.map((q, idx) => {
           if (q.questionType === "SECTION_HEADER") {
             return (
-              <div key={q.id} className="p-4 rounded-xl bg-slate-100 dark:bg-white/5 text-sm font-bold text-slate-800 dark:text-white">
+              <div key={q.id} className="rounded-xl bg-slate-100 p-4 text-sm font-bold wrap-anywhere text-slate-800 dark:bg-white/5 dark:text-white">
                 {q.prompt}
               </div>
             );
@@ -190,7 +190,7 @@ export default function ResponseDetail({
           return (
             <div
               key={q.id}
-              className={`rounded-2xl bg-white dark:bg-[#12151E] border p-6 space-y-3 transition-colors ${
+              className={`min-w-0 space-y-3 rounded-2xl border bg-white p-4 transition-colors sm:p-6 dark:bg-[#12151E] ${
                 ans?.isCorrect === true
                   ? "border-emerald-500/30 dark:border-emerald-500/20"
                   : ans?.isCorrect === false
@@ -199,7 +199,7 @@ export default function ResponseDetail({
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="space-y-0.5">
+                <div className="min-w-0 space-y-0.5 wrap-anywhere">
                   <span className="text-[11px] font-bold text-slate-400 uppercase">
                     Question {idx + 1}
                   </span>
@@ -218,7 +218,7 @@ export default function ResponseDetail({
               </div>
 
               {/* Student's Answer Value */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs space-y-1">
+              <div className="space-y-1 rounded-xl border border-slate-200/60 bg-slate-50 p-3 text-xs wrap-anywhere dark:border-white/5 dark:bg-white/5">
                 <div className="text-[10px] font-bold uppercase text-slate-400">
                   Student Response:
                 </div>
@@ -239,12 +239,12 @@ export default function ResponseDetail({
                   </div>
                 ) : ans?.fileUrl ? (
                   <div className="flex items-center gap-2">
-                    <File className="w-4 h-4 text-primary" />
+                    <File className="size-4 shrink-0 text-primary" />
                     <a
                       href={ans.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-medium text-primary hover:underline"
+                      className="min-w-0 font-medium text-primary hover:underline"
                     >
                       {ans.fileName || "View Uploaded File"}
                     </a>
@@ -281,7 +281,7 @@ export default function ResponseDetail({
                     />
                   </div>
 
-                  <div className="flex-1 min-w-[200px]">
+                  <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                     <input
                       type="text"
                       placeholder="Add instructor feedback..."
@@ -304,7 +304,7 @@ export default function ResponseDetail({
                     type="button"
                     onClick={() => handleSaveManualGrade(ans.id)}
                     disabled={isSavingMap[ans.id]}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-xs"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-xs"
                     style={{ backgroundColor: primaryColor }}
                   >
                     {isSavingMap[ans.id] ? (

@@ -89,7 +89,7 @@ export default function GradeEvaluationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
@@ -97,25 +97,25 @@ export default function GradeEvaluationModal({
       />
 
       {/* Modal */}
-      <div role="dialog" aria-modal="true" aria-label="Grade Submission" className="relative z-10 w-full max-w-2xl mx-4 bg-white dark:bg-[#141721] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div role="dialog" aria-modal="true" aria-label="Grade Submission" className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full min-w-0 max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl sm:max-h-[90dvh] dark:border-white/10 dark:bg-[#141721]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-[#181B26] shrink-0">
-          <div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/50 px-4 py-2.5 sm:px-6 sm:py-4 dark:border-white/10 dark:bg-[#181B26]">
+          <div className="min-w-0 wrap-anywhere">
             <h2 className="text-lg font-bold text-slate-900 dark:text-[#F0F2F8]">Grade Submission</h2>
             <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">{submission.student.name}</p>
           </div>
           <button
             aria-label="Close grading"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-[#F0F2F8] transition-colors cursor-pointer p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/5 dark:hover:text-[#F0F2F8]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="grid md:grid-cols-[1fr_260px] overflow-y-auto divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-white/10">
+        <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] overflow-y-auto overscroll-contain divide-y divide-slate-200/80 md:grid-cols-[minmax(0,1fr)_260px] md:divide-x md:divide-y-0 dark:divide-white/10">
           {/* Left: Student's submitted work */}
-          <div className="p-6">
+          <div className="min-w-0 p-4 sm:p-6">
             <h3 className="text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider mb-3">
               Submitted Files & Links
             </h3>
@@ -145,7 +145,7 @@ export default function GradeEvaluationModal({
                         <Icon className={`h-4 w-4 ${isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"}`} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 dark:text-[#F0F2F8] truncate">
+                        <p className="text-xs font-semibold wrap-anywhere text-slate-800 dark:text-[#F0F2F8]">
                           {att.fileName || att.url}
                         </p>
                         <p className={`text-[11px] ${isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"}`}>
@@ -171,21 +171,22 @@ export default function GradeEvaluationModal({
               </p>
             )}
 
-            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
+            <div className="mt-3 border-t border-slate-100 pt-1 sm:mt-5 sm:pt-3 dark:border-white/5">
               <Link
                 href={`/${instituteCode}/courses/${courseId}/classwork/${itemId}/submissions`}
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${
+                onClick={onClose}
+                className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold hover:underline ${
                   isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"
                 }`}
               >
                 <span>View all class submissions</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="size-3.5 shrink-0" />
               </Link>
             </div>
           </div>
 
           {/* Right: Grading panel */}
-          <div className="p-6 flex flex-col gap-4 bg-slate-50/30 dark:bg-white/[0.01]">
+          <div className="flex min-w-0 flex-col gap-3 bg-slate-50/30 p-4 sm:gap-4 sm:p-6 dark:bg-white/[0.01]">
             <div>
               <h3 className="text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider mb-3">
                 Grade
@@ -201,12 +202,12 @@ export default function GradeEvaluationModal({
                   placeholder={`/ ${maxPoints ?? "∞"}`}
                   value={grade}
                   onChange={(e) => handleGradeChange(e.target.value)}
-                  className={`w-full rounded-xl border border-slate-200 dark:border-[#3D4460] bg-white dark:bg-[#1E2132] pl-9 pr-3 py-2.5 text-sm text-slate-900 dark:text-[#F0F2F8] outline-none ${
+                  className={`min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-base text-slate-900 outline-none md:text-sm dark:border-[#3D4460] dark:bg-[#1E2132] dark:text-[#F0F2F8] ${
                     isIte ? "focus:border-blue-600" : "focus:border-orange-500"
                   }`}
                 />
               </div>
-              {maxPoints && (
+              {maxPoints !== null && (
                 <p className="text-xs text-slate-400 dark:text-[#8B92A5] mt-1 text-right">out of {maxPoints} pts</p>
               )}
             </div>
@@ -234,10 +235,10 @@ export default function GradeEvaluationModal({
             <button
               onClick={handleReturn}
               disabled={isPending || !grade}
-              className={`mt-auto flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold text-white disabled:opacity-50 transition-all shadow-xs cursor-pointer ${
+              className={`mt-auto flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 ${
                 isIte
                   ? "bg-blue-600 hover:bg-blue-700"
-                  : "bg-[#F97316] hover:bg-orange-600"
+                  : "bg-orange-700 hover:bg-orange-800"
               }`}
             >
               <Send className="h-4 w-4" />

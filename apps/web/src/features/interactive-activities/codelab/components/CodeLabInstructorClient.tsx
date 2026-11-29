@@ -532,13 +532,13 @@ export function CodeLabInstructorClient({
   };
 
   return (
-    <div data-codelab-motion-surface className="space-y-8 max-w-7xl mx-auto pb-20 px-2 sm:px-4 page-enter">
+    <div data-codelab-motion-surface className="page-enter mx-auto max-w-7xl min-w-0 space-y-6 pb-20 sm:space-y-8 sm:px-4">
       {/* ──── Invalidation Modal (Portaled to document.body) ──── */}
       {mounted &&
         selectedSub &&
         createPortal(
           <div data-codelab-motion-surface className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-            <div className="bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/10 rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-6 shadow-2xl text-slate-800 dark:text-[#F0F2F8] animate-in zoom-in-95 duration-150">
+            <div className="bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/10 max-h-[calc(100dvh-2rem)] w-full max-w-lg min-w-0 space-y-4 overflow-y-auto wrap-anywhere rounded-3xl p-4 sm:space-y-6 sm:p-7 shadow-2xl text-slate-800 dark:text-[#F0F2F8] animate-in zoom-in-95 duration-150">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-2xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
@@ -581,7 +581,7 @@ export function CodeLabInstructorClient({
                 ) : (
                   <div className="text-slate-500 dark:text-[#8B92A5]">No pasted code or unusually fast typing was recorded.</div>
                 )}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-white/5 text-[11px] text-slate-500 dark:text-[#8B92A5]">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2 border-t border-slate-200/60 dark:border-white/5 text-[11px] text-slate-500 dark:text-[#8B92A5]">
                   <span>Times code was pasted: {selectedSub.pasteCount}</span>
                   <span>Typing speed: {selectedSub.typingVelocityCpm} characters per minute</span>
                   <span>Score: {selectedSub.score}%</span>
@@ -734,7 +734,7 @@ export function CodeLabInstructorClient({
       </div>
 
       {/* ──── Analytics Navigation Tabs Bar ──── */}
-      <div className="flex gap-1.5 p-1.5 bg-slate-100 dark:bg-[#141721] rounded-2xl w-fit border border-slate-200/60 dark:border-white/5">
+      <div className="flex max-w-full flex-wrap gap-1.5 p-1.5 bg-slate-100 dark:bg-[#141721] rounded-2xl w-fit border border-slate-200/60 dark:border-white/5">
         {[
           { key: "cohort", label: "Class progress", icon: TrendingUp },
           { key: "mastery", label: "Scores and errors", icon: Code2 },
@@ -1155,8 +1155,8 @@ export function CodeLabInstructorClient({
               <div className="text-center py-8 text-slate-400 text-xs">No student submissions yet.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
+                <table role="table" aria-label="Students to follow up with" className="w-full border-collapse text-left text-xs max-lg:block">
+                  <thead className="max-lg:sr-only">
                     <tr className="border-b border-[#E4E6EF] dark:border-white/5 text-[11px] font-bold text-slate-400 dark:text-[#555C72] uppercase tracking-wider">
                       <th className="py-2.5 px-3">Student</th>
                       <th className="py-2.5 px-3">Average score</th>
@@ -1166,16 +1166,16 @@ export function CodeLabInstructorClient({
                       <th className="py-2.5 px-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  <tbody role="rowgroup" className="divide-y divide-slate-100 max-lg:block dark:divide-white/5">
                     {atRiskStudents.slice(0, 15).map((st) => (
-                      <tr key={st.studentId} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
-                        <td className="py-3 px-3">
+                      <tr key={st.studentId} role="row" className="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+                        <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3 lg:px-3">
                           <div className="font-bold text-slate-900 dark:text-[#F0F2F8]">{st.studentName}</div>
                           <div className="text-[10px] text-slate-400 dark:text-[#555C72] font-mono">
                             {st.studentNumber || "N/A"}
                           </div>
                         </td>
-                        <td className="py-3 px-3">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Average score</span>
                           <span
                             className={`font-bold ${
                               st.avgScore >= 80
@@ -1188,11 +1188,11 @@ export function CodeLabInstructorClient({
                             {st.avgScore}%
                           </span>
                         </td>
-                        <td className="py-3 px-3 font-mono text-slate-600 dark:text-[#8B92A5]">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 font-mono text-slate-600 dark:text-[#8B92A5]"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Average time</span>
                           {Math.floor(st.avgTime / 60)}m {st.avgTime % 60}s
                         </td>
-                        <td className="py-3 px-3 font-mono text-slate-600 dark:text-[#8B92A5]">{st.attempts}</td>
-                        <td className="py-3 px-3">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 font-mono text-slate-600 dark:text-[#8B92A5]"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Submissions</span>{st.attempts}</td>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Follow-up</span>
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               st.riskLevel === "high"
@@ -1205,7 +1205,7 @@ export function CodeLabInstructorClient({
                             {st.riskLevel === "high" ? "Needs help" : st.riskLevel === "medium" ? "Check progress" : "On track"}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 text-right">
                           <button
                             type="button"
                             disabled={isSendingAlert === st.studentId}
@@ -1326,8 +1326,8 @@ export function CodeLabInstructorClient({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
+              <table role="table" aria-label="Student submissions" className="w-full border-collapse text-left text-xs max-lg:block">
+                <thead className="max-lg:sr-only">
                   <tr className="border-b border-[#E4E6EF] dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] text-[11px] font-bold text-slate-400 dark:text-[#555C72] uppercase tracking-wider">
                     <th className="py-3 px-4">Student</th>
                     <th className="py-3 px-4">Problem</th>
@@ -1339,7 +1339,7 @@ export function CodeLabInstructorClient({
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                <tbody role="rowgroup" className="divide-y divide-slate-100 max-lg:block dark:divide-white/5">
                   {paginatedSubmissions.map((sub) => {
                     const langBadge =
                       LANGUAGE_BADGES[sub.language.toLowerCase()] || LANGUAGE_BADGES.python;
@@ -1349,13 +1349,13 @@ export function CodeLabInstructorClient({
 
                     return (
                       <tr
-                        key={sub.id}
-                        className={`hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors ${
+                        key={sub.id} role="row"
+                        className={`max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors ${
                           sub.isRejected ? "opacity-60 bg-red-500/[0.02]" : ""
                         }`}
                       >
                         {/* Student */}
-                        <td className="py-3.5 px-4">
+                        <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3.5 lg:px-4">
                           <div className="font-bold text-slate-900 dark:text-[#F0F2F8]">{sub.studentName}</div>
                           <div className="text-[10px] text-slate-400 dark:text-[#555C72] font-mono">
                             {sub.studentNumber || "N/A"}
@@ -1363,12 +1363,12 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Problem */}
-                        <td className="py-3.5 px-4 font-medium text-slate-700 dark:text-[#F0F2F8]">
+                        <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3.5 lg:px-4 font-medium text-slate-700 dark:text-[#F0F2F8]">
                           {sub.problemTitle}
                         </td>
 
                         {/* Language */}
-                        <td className="py-3.5 px-4">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Language</span>
                           <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${langBadge.bg} ${langBadge.text} ${langBadge.border}`}
                           >
@@ -1378,7 +1378,7 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Score */}
-                        <td className="py-3.5 px-4">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Score</span>
                           {sub.isRejected ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20">
                               <Ban className="w-3 h-3" />
@@ -1400,12 +1400,12 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Time */}
-                        <td className="py-3.5 px-4 text-slate-600 dark:text-[#8B92A5] font-mono text-[11px]">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-slate-600 dark:text-[#8B92A5] font-mono text-[11px]"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Time</span>
                           {formattedTime}
                         </td>
 
                         {/* Telemetry Flags */}
-                        <td className="py-3.5 px-4">
+                        <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Typing activity</span>
                           {sub.isFlagged ? (
                             <div className="space-y-1">
                               {sub.flagReasons.map((r, i) => (
@@ -1427,16 +1427,16 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Date */}
-                        <td className="py-3.5 px-4 text-slate-400 dark:text-[#555C72] text-[11px] whitespace-nowrap">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-slate-400 dark:text-[#555C72] text-[11px] lg:whitespace-nowrap"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Date</span>
                           {new Date(sub.submittedAt).toLocaleDateString()}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3.5 px-4 text-right">
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-right">
                           <button
                             type="button"
                             onClick={() => setSelectedSub(sub)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-[#F0F2F8] transition-colors cursor-pointer"
+                            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-[#F0F2F8] transition-colors cursor-pointer"
                           >
                             <Ban className="w-3.5 h-3.5 text-rose-500" />
                             <span>Manage</span>

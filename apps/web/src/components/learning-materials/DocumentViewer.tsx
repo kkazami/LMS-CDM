@@ -221,6 +221,16 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
   const pageScale = currentPage ? measuredScale : null;
   const pageWidth = measuredSize && measuredScale !== null ? measuredSize.width * measuredScale : null;
   const pdfLoading = <Loader2 aria-label="Loading PDF preview" className={`h-8 w-8 animate-spin ${isIte ? "text-blue-600" : "text-[#F97316]"}`} />;
+  const pdfNavigationButtons = <>
+    <button type="button" aria-label="Previous page" title="Previous page"
+      onClick={() => setPageNumber((page) => Math.max(1, page - 1))} disabled={pageNumber <= 1} className={PDF_PAGE_BUTTON}>
+      <ChevronLeft aria-hidden="true" className="size-5" />
+    </button>
+    <button type="button" aria-label="Next page" title="Next page"
+      onClick={() => setPageNumber((page) => Math.min(numPages ?? 1, page + 1))} disabled={pageNumber >= (numPages ?? 1)} className={PDF_PAGE_BUTTON}>
+      <ChevronRight aria-hidden="true" className="size-5" />
+    </button>
+  </>;
 
   // Load text content if it's a text file
   useEffect(() => {
@@ -255,7 +265,7 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
       <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-3xl border border-slate-200/80 bg-slate-100 dark:border-white/5 dark:bg-[#0B0D13]">
         {/* Toolbar - Show pagination and zoom for PDFs and converted PPTXs */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2 sm:px-4 dark:border-white/5 dark:bg-[#141721]">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {showPdfControls && (
               <span aria-live="polite" aria-atomic="true" className="text-sm font-semibold text-slate-700 dark:text-[#F0F2F8]">
                 Page {pageNumber} of {numPages || "--"}
@@ -263,12 +273,12 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
             )}
             {!showPdfControls && (
               <span className="flex min-w-0 items-center gap-2 break-all text-sm font-bold text-slate-700 dark:text-[#F0F2F8]">
-                <FileText className={`h-4 w-4 ${isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"}`} />
+                <FileText className={`size-4 shrink-0 ${isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"}`} />
                 {isLink ? "External Link Preview" : (fileName || "File Preview")}
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
             {!isLink ? (
               <a
                 href={url}
@@ -277,6 +287,7 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
                 rel="noreferrer"
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-[#F0F2F8] cursor-pointer"
                 title="Download File"
+                aria-label="Download file"
               >
                 <Download className="h-4 w-4" />
                 <span className="text-sm font-semibold hidden sm:inline">Download</span>
@@ -288,6 +299,7 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
                 rel="noreferrer"
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-[#F0F2F8] cursor-pointer"
                 title="Open Link in New Tab"
+                aria-label="Open link in new tab"
               >
                 <FileText className="h-4 w-4" />
                 <span className="text-sm font-semibold hidden sm:inline">Open</span>
@@ -298,6 +310,8 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
 
             <button
               onClick={() => setShowNotes(!showNotes)}
+              aria-label="Notes and highlights"
+              aria-expanded={showNotes}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                 showNotes
                   ? (isIte ? "bg-blue-500/10 text-blue-600 dark:text-blue-400" : "bg-orange-500/10 text-[#F97316]")
@@ -328,41 +342,23 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
               </>
             )}
           </div>
+          {showPdfNavigation && <div role="group" aria-label="Page navigation" className="ml-auto flex items-center gap-1 sm:hidden">{pdfNavigationButtons}</div>}
         </div>
 
         {showPdfNavigation && (
           <div
             role="group"
             aria-label="Page navigation"
-            className="pointer-events-none z-10 col-start-1 row-start-2 mx-auto flex w-full max-w-[calc(100%_-_0.5rem)] justify-between self-center"
+            className="pointer-events-none z-10 col-start-1 row-start-2 mx-auto hidden w-full max-w-[calc(100%_-_0.5rem)] justify-between self-center sm:flex"
             style={pageWidth === null ? undefined : { width: `calc(${pageWidth}px + 6.5rem)` }}
           >
-            <button
-              type="button"
-              aria-label="Previous page"
-              title="Previous page"
-              onClick={() => setPageNumber((page) => Math.max(1, page - 1))}
-              disabled={pageNumber <= 1}
-              className={PDF_PAGE_BUTTON}
-            >
-              <ChevronLeft aria-hidden="true" className="size-5" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next page"
-              title="Next page"
-              onClick={() => setPageNumber((page) => Math.min(numPages ?? 1, page + 1))}
-              disabled={pageNumber >= (numPages ?? 1)}
-              className={PDF_PAGE_BUTTON}
-            >
-              <ChevronRight aria-hidden="true" className="size-5" />
-            </button>
+            {pdfNavigationButtons}
           </div>
         )}
 
         {/* Dynamic Content Container */}
         <div 
-          className={`relative col-start-1 row-start-2 flex min-h-0 min-w-0 overflow-auto bg-slate-100 dark:bg-[#0B0D13] ${showPdfNavigation ? "mx-12" : ""}`}
+          className={`relative col-start-1 row-start-2 flex min-h-0 min-w-0 overflow-auto bg-slate-100 dark:bg-[#0B0D13] ${showPdfNavigation ? "sm:mx-12" : ""}`}
           ref={containerRef}
           onMouseUp={handleSelection}
         >
@@ -541,8 +537,8 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
                   {ann.noteContent && (
                     <p className="text-slate-900 dark:text-[#F0F2F8] font-medium whitespace-pre-wrap">{ann.noteContent}</p>
                   )}
-                  <div className="mt-3 flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => deleteAnnotation(ann.id)} className="text-xs text-rose-500 hover:text-rose-400 font-semibold cursor-pointer">Delete</button>
+                  <div className="mt-2 flex justify-end transition-opacity pointer-fine:opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+                    <button onClick={() => deleteAnnotation(ann.id)} className="min-h-11 text-xs font-semibold text-rose-600 hover:text-rose-500 pointer-fine:min-h-0 dark:text-rose-400">Delete</button>
                   </div>
                 </div>
               </div>

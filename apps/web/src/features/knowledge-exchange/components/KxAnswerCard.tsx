@@ -124,7 +124,7 @@ export default function KxAnswerCard({
 
         {/* Content */}
         <div className="flex-1 min-w-0 space-y-4">
-          <div className="prose dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 text-sm leading-relaxed prose-img:max-h-60 sm:prose-img:max-h-72 prose-img:max-w-xs sm:prose-img:max-w-sm prose-img:w-auto prose-img:h-auto prose-img:rounded-xl prose-img:border prose-img:border-slate-200 dark:prose-img:border-white/10 prose-img:shadow-xs prose-img:my-2.5 prose-img:cursor-zoom-in">
+          <div className="prose dark:prose-invert max-w-none text-sm leading-relaxed text-slate-800 dark:text-slate-200">
             <KxLatexRenderer content={parsedHtml} />
           </div>
 

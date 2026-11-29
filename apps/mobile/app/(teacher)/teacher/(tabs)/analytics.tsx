@@ -70,7 +70,8 @@ export default function TeacherAnalyticsScreen() {
   const user = useAuthStore((s) => s.user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
-  const { s, font, maxFontSizeMultiplier, bottomClearance } = useResponsive();
+  const { width, s, font, maxFontSizeMultiplier, bottomClearance } = useResponsive();
+  const compactHeader = width < 460;
 
   // State
   const [courses, setCourses] = useState<Course[]>([]);
@@ -395,19 +396,17 @@ export default function TeacherAnalyticsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Header with Title & Action Buttons */}
-        <View style={[styles.header, { marginBottom: s(12) }]}>
-          <View style={styles.headerLeft}>
+        <View style={[styles.header, compactHeader && styles.compactHeader, { marginBottom: s(12) }]}>
+          <View style={!compactHeader && styles.headerLeft}>
             <Text
               style={[styles.title, { color: theme.colors.text, fontSize: font(22) }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
-              numberOfLines={1}
             >
               Academic Analytics
             </Text>
             <Text
               style={[styles.subtitle, { color: theme.colors.textSecondary, fontSize: font(12) }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
-              numberOfLines={1}
             >
               Live Student Performance & Risk Identification
             </Text>
@@ -1387,6 +1386,11 @@ const incumbentStyles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
+  compactHeader: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 8,
+  },
   headerLeft: {
     flex: 1,
     paddingRight: 8,
@@ -1399,6 +1403,7 @@ const incumbentStyles = StyleSheet.create({
   },
   actionButtonsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },

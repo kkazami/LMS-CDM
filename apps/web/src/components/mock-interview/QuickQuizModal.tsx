@@ -128,7 +128,7 @@ export default function QuickQuizModal({
           <button
             type="button"
             onClick={handleReset}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/5 dark:hover:text-white"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -137,9 +137,9 @@ export default function QuickQuizModal({
 
         {!submittedResult ? (
           /* Two-pane Active Quiz */
-          <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-white/10">
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] divide-y divide-slate-200 overflow-y-auto lg:grid-cols-12 lg:divide-x lg:divide-y-0 dark:divide-white/10">
             {/* LEFT PANE: Question Map */}
-            <div className="lg:col-span-4 p-5 bg-slate-50/60 dark:bg-[#10131B] space-y-4">
+            <div className="min-w-0 space-y-3 bg-slate-50/60 p-4 lg:col-span-4 lg:space-y-4 lg:p-5 dark:bg-[#10131B]">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700 dark:text-slate-300">
                   Question Navigator
@@ -149,7 +149,11 @@ export default function QuickQuizModal({
                 </span>
               </div>
 
-              <div className="grid grid-cols-6 gap-1.5">
+              <select aria-label="Jump to question" value={currentIndex} onChange={event => setCurrentIndex(Number(event.target.value))}
+                className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-800 lg:hidden dark:border-white/20 dark:bg-[#141721] dark:text-slate-200">
+                {questions.map((question, index) => <option key={question.id} value={index}>Question {index + 1}{selectedAnswers[question.id] !== undefined ? " · Answered" : ""}</option>)}
+              </select>
+              <div className="hidden grid-cols-6 gap-1.5 lg:grid">
                 {questions.map((q, idx) => {
                   const isAns = selectedAnswers[q.id] !== undefined;
                   const isCurr = idx === currentIndex;
@@ -158,6 +162,8 @@ export default function QuickQuizModal({
                       key={q.id}
                       type="button"
                       onClick={() => setCurrentIndex(idx)}
+                      aria-label={`Question ${idx + 1}${isAns ? ", answered" : ""}`}
+                      aria-current={isCurr ? "step" : undefined}
                       className={`h-8 rounded-md text-xs font-semibold transition-colors cursor-pointer border ${
                         isCurr
                           ? "border-slate-900 dark:border-white bg-slate-900 dark:bg-white text-white dark:text-slate-900"
@@ -172,7 +178,7 @@ export default function QuickQuizModal({
                 })}
               </div>
 
-              <div className="p-3.5 rounded-lg bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/10 text-xs space-y-1">
+              <div className="space-y-1 rounded-lg border border-slate-200/80 bg-white p-2.5 text-xs lg:p-3.5 dark:border-white/10 dark:bg-[#141721]">
                 <span className="text-[11px] font-semibold text-slate-400 block">
                   Topic &amp; Difficulty
                 </span>
@@ -183,9 +189,9 @@ export default function QuickQuizModal({
             </div>
 
             {/* RIGHT PANE: Current Question & Choices */}
-            <div className="lg:col-span-8 p-5 sm:p-6 bg-white dark:bg-[#141721] flex flex-col justify-between space-y-6">
+            <div className="flex min-w-0 flex-col justify-between space-y-6 bg-white p-4 sm:p-6 lg:col-span-8 dark:bg-[#141721]">
               <div className="space-y-4">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                <h3 className="text-base leading-snug font-bold wrap-anywhere text-slate-900 sm:text-lg dark:text-white">
                   {currentQ.questionText}
                 </h3>
 
@@ -196,6 +202,7 @@ export default function QuickQuizModal({
                       <button
                         key={idx}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => handleSelectAnswer(idx)}
                         className={`w-full p-3.5 rounded-lg border text-left text-xs sm:text-sm flex items-start gap-3 transition-colors cursor-pointer ${
                           isSelected
@@ -213,30 +220,30 @@ export default function QuickQuizModal({
                         >
                           {String.fromCharCode(65 + idx)}
                         </span>
-                        <span className="leading-relaxed pt-0.5">{choice}</span>
+                        <span className="min-w-0 pt-0.5 leading-relaxed wrap-anywhere">{choice}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
                   disabled={currentIndex === 0}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-40 transition-colors cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/5"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Previous</span>
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="contents sm:flex sm:items-center sm:gap-2">
                   {currentIndex < questions.length - 1 && (
                     <button
                       type="button"
                       onClick={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 transition-colors cursor-pointer"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
                     >
                       <span>Next</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -247,7 +254,7 @@ export default function QuickQuizModal({
                     type="button"
                     onClick={handleSubmit}
                     disabled={!isComplete || submitting}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 max-sm:basis-full"
                     style={{ backgroundColor: theme.colors.primary }}
                   >
                     <span>{submitting ? "Scoring..." : `Submit Quiz (${answeredCount}/${questions.length})`}</span>

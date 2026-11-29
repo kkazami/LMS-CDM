@@ -913,7 +913,7 @@ export default function StudentConsultationClient({
 
               <div className="flex flex-wrap items-center gap-2.5">
                 {/* Search */}
-                <div className="relative min-w-[220px] flex-1 sm:flex-initial">
+                <div className="relative min-w-0 basis-full sm:min-w-[220px] sm:basis-auto">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -926,7 +926,7 @@ export default function StudentConsultationClient({
                       }
                     }}
                     placeholder="Search instructor, subject, or reason..."
-                    className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                    className="min-h-11 w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] pl-9 pr-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                   />
                 </div>
 
@@ -938,7 +938,7 @@ export default function StudentConsultationClient({
                     setStatusFilter(e.target.value as ConsultationStatus | "ALL");
                     setPage(1);
                   }}
-                  className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="min-h-11 max-w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="PENDING">Pending</option>
@@ -958,7 +958,7 @@ export default function StudentConsultationClient({
                     setSubjectFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="min-h-11 max-w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                 >
                   <option value="ALL">All Enrolled Subjects</option>
                   {subjects.map((s) => (
@@ -976,7 +976,7 @@ export default function StudentConsultationClient({
                     setMeetingTypeFilter(e.target.value as ConsultationMeetingType | "ALL");
                     setPage(1);
                   }}
-                  className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="min-h-11 max-w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                 >
                   <option value="ALL">All Meeting Types</option>
                   <option value="FACE_TO_FACE">Face-to-Face</option>
@@ -987,9 +987,9 @@ export default function StudentConsultationClient({
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
+          <div className="min-w-0 xl:overflow-x-auto">
+            <table role="table" aria-label="Consultation history" className="block w-full border-collapse text-left xl:table">
+              <thead className="max-xl:sr-only">
                 <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#10131B] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-4">Instructor</th>
                   <th className="py-3 px-4">Subject</th>
@@ -1001,12 +1001,13 @@ export default function StudentConsultationClient({
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-white/10 text-sm">
+              <tbody role="rowgroup" className="block divide-y divide-slate-200 text-sm xl:table-row-group dark:divide-white/10">
                 {appointments.length === 0 ? (
-                  <tr>
+                  <tr role="row" className="block xl:table-row">
                     <td
+                      role="cell"
                       colSpan={8}
-                      className="py-10 text-center text-slate-500 dark:text-slate-400"
+                      className="block px-4 py-10 text-center text-slate-500 xl:table-cell dark:text-slate-400"
                     >
                       No consultation records match your current filters.
                     </td>
@@ -1026,9 +1027,10 @@ export default function StudentConsultationClient({
                     return (
                       <tr
                         key={appt.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-white/5 transition-colors"
+                        role="row"
+                        className="grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-4 wrap-anywhere transition-colors hover:bg-slate-50/80 xl:table-row xl:p-0 dark:hover:bg-white/5"
                       >
-                        <td className="py-3.5 px-4">
+                        <td role="cell" className="col-span-2 min-w-0 xl:px-4 xl:py-3.5">
                           <div className="font-semibold text-slate-900 dark:text-white">
                             {appt.instructor.name}
                           </div>
@@ -1036,10 +1038,10 @@ export default function StudentConsultationClient({
                             {appt.instructor.email}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 font-medium text-slate-800 dark:text-slate-200">
+                        <td role="cell" className="col-span-2 font-medium text-slate-800 xl:px-4 xl:py-3.5 dark:text-slate-200">
                           {appt.subject.title}
                         </td>
-                        <td className="py-3.5 px-4 max-w-xs">
+                        <td role="cell" className="col-span-2 xl:max-w-xs xl:px-4 xl:py-3.5">
                           <div className="font-medium text-slate-900 dark:text-white line-clamp-2">
                             {appt.reason}
                           </div>
@@ -1071,7 +1073,8 @@ export default function StudentConsultationClient({
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <td role="cell" className="text-slate-700 xl:whitespace-nowrap xl:px-4 xl:py-3.5 dark:text-slate-300">
+                          <span className="block text-xs text-slate-500 xl:hidden dark:text-slate-400">Requested date</span>
                           <div>{formatManilaDate(effectiveStart)}</div>
                           {appt.status === "RESCHEDULE_REQUESTED" && (
                             <span className="text-[11px] font-medium text-purple-600 dark:text-purple-400">
@@ -1079,10 +1082,11 @@ export default function StudentConsultationClient({
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <td role="cell" className="text-slate-700 xl:whitespace-nowrap xl:px-4 xl:py-3.5 dark:text-slate-300">
+                          <span className="block text-xs text-slate-500 xl:hidden dark:text-slate-400">Requested time</span>
                           {formatManilaTimeRange(effectiveStart, effectiveEnd)}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td role="cell" className="xl:whitespace-nowrap xl:px-4 xl:py-3.5">
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                             {appt.meetingType === "ONLINE" ? (
                               <>
@@ -1097,7 +1101,7 @@ export default function StudentConsultationClient({
                             )}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td role="cell" className="xl:whitespace-nowrap xl:px-4 xl:py-3.5">
                           <div className="flex flex-col items-start gap-1">
                             <span
                               className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}
@@ -1111,8 +1115,8 @@ export default function StudentConsultationClient({
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-2">
+                        <td role="cell" className="col-span-2 xl:whitespace-nowrap xl:px-4 xl:py-3.5 xl:text-right">
+                          <div className="flex flex-wrap items-center gap-2 xl:inline-flex xl:flex-nowrap xl:justify-end">
                             <button
                               type="button"
                               onClick={() => {
@@ -1123,7 +1127,7 @@ export default function StudentConsultationClient({
                                 setShowCancelPrompt(false);
                                 setShowDeclinePrompt(false);
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors cursor-pointer"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors cursor-pointer xl:min-h-0"
                             >
                               <MessageSquare className="h-3.5 w-3.5" />
                               Messages ({buildConversationTimeline(appt).length})
@@ -1138,7 +1142,7 @@ export default function StudentConsultationClient({
                                 setShowCancelPrompt(false);
                                 setShowDeclinePrompt(false);
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1A1E2B] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1A1E2B] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer xl:min-h-0"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               {appt.status === "RESCHEDULE_REQUESTED"
@@ -1156,7 +1160,7 @@ export default function StudentConsultationClient({
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between border-t border-slate-200 dark:border-white/10 px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/10 px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
             <div>
               Showing{" "}
               <span className="font-semibold text-slate-900 dark:text-white">
@@ -1199,9 +1203,9 @@ export default function StudentConsultationClient({
 
       {/* Submit Consultation Request Modal (Section 2.C) */}
       {showRequestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-2xl rounded-2xl border-2 border-slate-200 dark:border-white/15 bg-white dark:bg-[#141721] shadow-xl my-8 max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-6 py-4">
+        <div className="fixed inset-0 z-50 flex min-w-0 items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4">
+          <div className="relative w-full max-w-2xl rounded-2xl border-2 border-slate-200 dark:border-white/15 bg-white dark:bg-[#141721] flex max-h-[calc(100dvh-1.5rem)] min-w-0 flex-col overflow-hidden shadow-xl sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex items-center justify-between shrink-0 gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 dark:border-white/10">
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                   Submit Consultation Request
@@ -1219,7 +1223,7 @@ export default function StudentConsultationClient({
               </button>
             </div>
 
-            <form onSubmit={handleSubmitRequest} className="overflow-y-auto p-6 space-y-5">
+            <form onSubmit={handleSubmitRequest} className="min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 sm:p-6">
               {formError && (
                 <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-500/20 dark:bg-rose-500/10 p-3.5 text-sm text-rose-700 dark:text-rose-300">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -1526,7 +1530,7 @@ export default function StudentConsultationClient({
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-3 border-t border-slate-200 dark:border-white/10 pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setShowRequestModal(false)}
@@ -1550,11 +1554,11 @@ export default function StudentConsultationClient({
 
       {/* Dedicated Student Consultation Messages & Replies Modal */}
       {activeAppointment && studentModalMode === "MESSAGES" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-2xl rounded-2xl border-2 border-slate-200 dark:border-white/15 bg-white dark:bg-[#141721] shadow-xl my-8 max-h-[92vh] flex flex-col">
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-white/10 px-6 py-4">
-              <div>
-                <div className="flex items-center gap-2">
+        <div className="fixed inset-0 z-50 flex min-w-0 items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4">
+          <div className="relative w-full max-w-2xl rounded-2xl border-2 border-slate-200 dark:border-white/15 bg-white dark:bg-[#141721] flex max-h-[calc(100dvh-1.5rem)] min-w-0 flex-col overflow-hidden shadow-xl sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex shrink-0 flex-wrap items-start justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 dark:border-white/10">
+              <div className="min-w-0 flex-1 wrap-anywhere max-sm:basis-full">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                     <MessageSquare className="h-3.5 w-3.5" />
                     Messages &amp; Replies
@@ -1599,7 +1603,7 @@ export default function StudentConsultationClient({
               </div>
             </div>
 
-            <div className="overflow-y-auto p-6 space-y-4 flex-1">
+            <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-4 wrap-anywhere sm:p-6">
               {actionError && (
                 <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-500/20 dark:bg-rose-500/10 p-3 text-xs font-medium text-rose-700 dark:text-rose-300">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -1708,8 +1712,8 @@ export default function StudentConsultationClient({
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder={`Reply to ${activeAppointment.instructor.name}...`}
-                  className="flex-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
+                  aria-label="Consultation reply" placeholder={`Reply to ${activeAppointment.instructor.name}...`}
+                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#10131B] px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -1727,12 +1731,12 @@ export default function StudentConsultationClient({
 
       {/* Appointment Details & Tracking Drawer/Modal (Section 2.D) */}
       {activeAppointment && studentModalMode === "DETAILS" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative w-full max-w-3xl rounded-2xl border-2 border-slate-200 dark:border-white/15 bg-white dark:bg-[#141721] shadow-xl my-8 max-h-[92vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex min-w-0 items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4">
+          <div className="relative w-full max-w-3xl rounded-2xl border-2 border-slate-200 dark:border-white/15 bg-white dark:bg-[#141721] flex max-h-[calc(100dvh-1.5rem)] min-w-0 flex-col overflow-hidden shadow-xl sm:max-h-[calc(100dvh-2rem)]">
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-white/10 px-6 py-4">
-              <div>
-                <div className="flex items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-start justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 dark:border-white/10">
+              <div className="min-w-0 flex-1 wrap-anywhere max-sm:basis-full">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${
                       STATUS_BADGE_MAP[activeAppointment.status]?.className ?? ""
@@ -1780,7 +1784,7 @@ export default function StudentConsultationClient({
             </div>
 
             {/* Body */}
-            <div className="overflow-y-auto p-6 space-y-5">
+            <div className="min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 wrap-anywhere sm:p-6">
               {actionError && (
                 <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-500/20 dark:bg-rose-500/10 p-3 text-xs font-medium text-rose-700 dark:text-rose-300">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -2129,7 +2133,7 @@ export default function StudentConsultationClient({
             </div>
 
             {/* Footer Actions */}
-            <div className="flex items-center justify-between border-t border-slate-200 dark:border-white/10 px-6 py-3.5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3.5 sm:px-6 dark:border-white/10">
               <div>
                 {["PENDING", "APPROVED", "CONFIRMED", "RESCHEDULE_REQUESTED"].includes(
                   activeAppointment.status,

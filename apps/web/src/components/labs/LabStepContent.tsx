@@ -10,7 +10,7 @@ type Props = {
   onChange: (answer: LabResponse['answer']) => void;
 };
 export default function LabStepContent(props: Props) {
-  return <div className="space-y-5"><StepBody {...props} /><LabStepResources key={props.step.key} resources={props.step.config.resources} /></div>;
+  return <div className="min-w-0 space-y-5 wrap-anywhere"><StepBody {...props} /><LabStepResources key={props.step.key} resources={props.step.config.resources} /></div>;
 }
 function StepBody({ step, response, disabled, onChange }: Props) {
   const [copied, setCopied] = useState(false);
@@ -19,7 +19,7 @@ function StepBody({ step, response, disabled, onChange }: Props) {
   if (step.type === 'INSTRUCTIONS' || step.type === 'COMMAND') return <div className="space-y-5">
     <p className="whitespace-pre-wrap text-sm leading-7">{step.config.body}</p>
     {step.type === 'COMMAND' && <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-      <div className="flex items-center justify-between bg-slate-100 px-4 py-2 text-xs dark:bg-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-1 bg-slate-100 px-3 py-2 text-xs sm:px-4 dark:bg-slate-800">
         <span>{step.config.language || 'Command'} · run in your own environment</span>
         <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded px-2 focus-visible:outline-2" onClick={async () => {
           try { await navigator.clipboard.writeText(step.config.command ?? ''); setCopied(true); setCopyError(''); }

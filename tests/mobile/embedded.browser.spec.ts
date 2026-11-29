@@ -13,7 +13,7 @@ const post = { id: 'post-1', title: 'How should we organize a capstone project w
 
 test.beforeAll(async () => {
   const result = await build({ stdin: { contents: `
-    import React from 'react'; import {createRoot} from 'react-dom/client';
+    import React, {useState} from 'react'; import {createRoot} from 'react-dom/client';
     import Feed from './apps/web/src/features/knowledge-exchange/components/KxFeedPage';
     import Detail from './apps/web/src/features/knowledge-exchange/components/KxPostDetail';
     import Ask from './apps/web/src/features/knowledge-exchange/components/KxAskForm';
@@ -21,8 +21,13 @@ test.beforeAll(async () => {
     import Tags from './apps/web/src/features/knowledge-exchange/components/KxTagBrowser';
     import {Primer} from './apps/web/src/features/interactive-activities/ohmward/components/Primer';
     import {Banner} from './apps/web/src/features/interactive-activities/ohmward/components/Shared';
+    import GradeEvaluationModal from './apps/web/src/components/courses/GradeEvaluationModal';
     const mode = new URL(location.href).searchParams.get('mode');
     const post = window.fixturePost;
+    function GradeFixture() {
+      const [open, setOpen] = useState(true);
+      return open ? <GradeEvaluationModal submission={window.fixtureSubmission} maxPoints={40} instituteCode="ics" courseId="course" itemId="activity" onClose={() => setOpen(false)} onGraded={() => {}}/> : <p>Dialog closed</p>;
+    }
     const views = {
       feed: <Feed instituteCode="ics" currentUserId="student"/>,
       detail: <div className="px-4 py-8"><Detail post={post} instituteCode="ics" currentUserId="student" currentUserRole="STUDENT" currentUserName="Jamie Rivera"/></div>,
@@ -30,14 +35,15 @@ test.beforeAll(async () => {
       edit: <div className="px-4 py-8"><Edit post={post} availableTags={post.tags} instituteCode="ics"/></div>,
       tags: <div className="px-4 py-8"><Tags tags={post.tags} instituteCode="ics" canCreateTag/></div>,
     };
-    createRoot(document.getElementById('root')).render(mode==='ohmward' ? <div className="ohmward"><Banner/><Primer/></div> : <div data-knowledge-exchange>{views[mode]}</div>);
+    createRoot(document.getElementById('root')).render(mode==='grade' ? <GradeFixture/> : mode==='ohmward' ? <div className="ohmward"><Banner/><Primer/></div> : <div data-knowledge-exchange>{views[mode]}</div>);
   `, resolveDir: process.cwd(), loader: 'tsx' }, bundle: true, write: false, define: { 'process.env': JSON.stringify({ NODE_ENV: 'development' }) }, logLevel: 'silent', loader: { '.woff2': 'dataurl', '.woff': 'dataurl', '.ttf': 'dataurl' }, outdir: 'tmp/embedded-bundle', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json', nodePaths: [path.resolve('apps/web/node_modules')],
     plugins: [{ name: 'next-browser-adapters', setup(b: any) {
-      b.onResolve({ filter: /^next\/(link|navigation|dynamic)$|^@\/lib\/theme-context$/ }, ({ path: name }: any) => ({ path: name, namespace: 'fixture' }));
+      b.onResolve({ filter: /^next\/(link|navigation|dynamic)$|^@\/lib\/theme-context$|\/classwork\/\[itemId\]\/actions$/ }, ({ path: name }: any) => ({ path: name, namespace: 'fixture' }));
       b.onLoad({ filter: /.*/, namespace: 'fixture' }, ({ path: name }: any) => ({ loader: 'tsx', resolveDir: path.resolve('apps/web'), contents:
         name === 'next/link' ? 'export default function Link({children,...props}){return <a {...props}>{children}</a>}' :
         name === 'next/navigation' ? 'export const useParams=()=>({institute:"ics"});export const useRouter=()=>({push:path=>window.destination=path,refresh(){}});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);' :
         name === 'next/dynamic' ? 'export default function dynamic(){return function LazyEditor(){return null}}' :
+        name.endsWith('/actions') ? 'export async function returnGrade(_id, grade){window.returnedGrade=grade;return {success:true}}' :
         'export const useTheme=()=>({themeMode:document.documentElement.dataset.theme||"light"});' }));
     } }],
   });
@@ -50,6 +56,50 @@ test.beforeAll(async () => {
   await fs.writeFile(path.join(nativeFixture, 'embedded.js'), script);
   await fs.writeFile(path.join(nativeFixture, 'embedded.css'), css);
   await fs.writeFile(path.join(nativeFixture, 'post.json'), JSON.stringify(post));
+});
+
+test('grading dialog contains long attachments and scrolls vertically at phone widths', async ({ page }) => {
+  const fileName = `${'LongAttachmentName'.repeat(8)}.docx`;
+  const submission = {
+    id: 'fixture-work', status: 'RETURNED', grade: 35, isReturned: true,
+    submittedAt: '2026-11-01T00:00:00Z',
+    student: { id: 'student', name: 'Synthetic Student', email: 'student@example.invalid' },
+    attachments: [{ id: 'file', url: '/api/assets/sample', type: 'FILE', fileName }],
+  };
+  await page.route('http://localhost/**', route => route.fulfill({ contentType: 'text/html', body: '<meta name="viewport" content="width=device-width"><main id="root"></main>' }));
+  for (const [width, height] of [[320, 500], [390, 700], [1100, 760]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('http://localhost/ics/workspace?mode=grade');
+    await page.addStyleTag({ content: css });
+    await page.evaluate(({ submission, post }) => {
+      document.documentElement.dataset.nativeFeature = innerWidth < 768 ? 'true' : 'false';
+      (window as any).fixtureSubmission = submission;
+      (window as any).fixturePost = post;
+    }, { submission, post });
+    await page.addScriptTag({ content: script });
+    const dialog = page.getByRole('dialog', { name: 'Grade Submission' });
+    const file = dialog.getByRole('link', { name: new RegExp(fileName) });
+    const grade = dialog.getByRole('spinbutton', { name: 'Grade' });
+    const submit = dialog.getByRole('button', { name: 'Return grade' });
+    await expect(file).toBeVisible();
+    await expect(grade).toHaveValue('35');
+    const bounds = (await dialog.boundingBox())!;
+    for (const element of [file, grade, submit]) {
+      const box = (await element.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+    }
+    const body = await file.evaluate(node => {
+      const container = node.closest('.overflow-y-auto')!;
+      return { horizontal: container.scrollWidth - container.clientWidth, vertical: container.scrollHeight - container.clientHeight };
+    });
+    expect(body.horizontal).toBeLessThanOrEqual(1);
+    if (width === 320) expect(body.vertical).toBeGreaterThan(0);
+    await grade.fill('36');
+    await submit.click();
+    await expect(dialog).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).returnedGrade)).toBe(36);
+  }
 });
 
 test('Knowledge Exchange images load in the feed, thread and full-size preview', async ({ page }) => {
@@ -115,6 +165,7 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
   });
   const thread = {
     ...post,
+    tags: [...post.tags, { id: 'writing', name: 'Technical Writing', slug: 'technical-writing', description: '', category: 'General', postCount: 1 }],
     answerCount: 1,
     answers: [{
       id: 'answer-1', postId: post.id, authorId: 'peer', body: 'Start with a short list of shared milestones.',
@@ -175,6 +226,16 @@ for (const width of [320, 390, 768]) for (const dark of [false, true]) test(`emb
       await editor.locator('textarea').fill('A short draft for the mobile layout test.');
       await editor.getByRole('button', { name: 'Preview', exact: true }).click();
       await expect(editor.getByText('A short draft for the mobile layout test.')).toBeVisible();
+      if (mode === 'ask' && width < 640) {
+        await page.getByPlaceholder(/Search tags/).fill('Academic');
+        await page.getByRole('button', { name: /Academic Advice/ }).click();
+        await page.getByPlaceholder('Add another tag...').focus();
+        const option = page.getByRole('button', { name: /Technical Writing/ });
+        await expect(option).toBeVisible();
+        const box = (await option.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await option.click();
+      }
     } else if (mode === 'tags') {
       await expect(page.getByRole('heading', { name: 'Tags Directory' })).toBeVisible();
       await page.getByRole('button', { name: 'Create Tag', exact: true }).click();

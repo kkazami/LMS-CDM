@@ -150,7 +150,7 @@ export default function KxPostDetail({
         const textChunk = post.body.substring(lastIndex, match.index);
         const parsedHtml = sanitizeKxHtml(marked.parse(textChunk, { breaks: true, gfm: true }) as string);
         parts.push(
-          <div key={`md-${partIdx++}`} className="prose dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 prose-img:max-h-60 sm:prose-img:max-h-72 prose-img:max-w-xs sm:prose-img:max-w-sm prose-img:w-auto prose-img:h-auto prose-img:rounded-xl prose-img:border prose-img:border-slate-200 dark:prose-img:border-white/10 prose-img:shadow-xs prose-img:my-2.5 prose-img:cursor-zoom-in">
+          <div key={`md-${partIdx++}`} className="prose dark:prose-invert max-w-none text-slate-800 dark:text-slate-200">
             <KxLatexRenderer content={parsedHtml} />
           </div>
         );

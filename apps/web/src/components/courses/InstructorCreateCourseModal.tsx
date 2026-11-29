@@ -59,7 +59,7 @@ export default function InstructorCreateCourseModal({
         <input type="hidden" name="instituteCode" value={instituteCode} />
         <CourseTermField instituteCode={instituteCode} />
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-[#F0F2F8]">
               Class Code *
@@ -104,7 +104,7 @@ export default function InstructorCreateCourseModal({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-[#F0F2F8]">Section *</label>
             <Input name="section" placeholder="e.g. A" required theme={theme} />

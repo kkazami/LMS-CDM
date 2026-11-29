@@ -645,7 +645,7 @@ export default function FinancialStatementEditorClient({
             const sectionTotalCents = buildResult.sectionTotals[section.id];
 
             return (
-              <div key={section.id} className={`${cardClass} p-5 sm:p-6 space-y-4`}>
+              <div key={section.id} className={`${cardClass} min-w-0 space-y-4 p-3 sm:p-6`}>
                 {/* Section Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/5">
                   <div>
@@ -660,7 +660,7 @@ export default function FinancialStatementEditorClient({
                   </div>
 
                   {sectionTotalCents !== undefined && (
-                    <div className="text-right">
+                    <div className="sm:text-right">
                       <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
                         Section Total:
                       </span>{" "}
@@ -672,9 +672,9 @@ export default function FinancialStatementEditorClient({
                 </div>
 
                 {/* Table */}
-                <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/5">
-                  <table className="w-full text-xs border-collapse">
-                    <thead>
+                <div className="min-w-0 rounded-xl border border-slate-200/80 lg:overflow-x-auto dark:border-white/5">
+                  <table role="table" aria-label={section.title} className="block w-full border-collapse text-xs lg:table">
+                    <thead className="max-lg:sr-only">
                       <tr className="bg-slate-50 dark:bg-white/2 border-b border-slate-200/80 dark:border-white/5 text-slate-600 dark:text-[#8B92A5] font-semibold">
                         {section.columns.map((col) => (
                           <th
@@ -692,12 +692,13 @@ export default function FinancialStatementEditorClient({
                         <th className="p-2.5 w-12 text-center">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                    <tbody role="rowgroup" className="block divide-y divide-slate-100 lg:table-row-group dark:divide-white/5">
                       {rows.length === 0 ? (
-                        <tr>
+                        <tr role="row" className="block lg:table-row">
                           <td
+                            role="cell"
                             colSpan={section.columns.length + 1}
-                            className="p-6 text-center text-slate-400 italic"
+                            className="block p-6 text-center text-slate-400 italic lg:table-cell"
                           >
                             No entries in this section. Click &quot;{section.addLabel}&quot; below.
                           </td>
@@ -709,20 +710,24 @@ export default function FinancialStatementEditorClient({
                           return (
                             <tr
                               key={row.id}
-                              className="hover:bg-slate-50/50 dark:hover:bg-white/1 transition-colors"
+                              role="row"
+                              className="grid gap-3 p-3 transition-colors hover:bg-slate-50/50 sm:grid-cols-2 lg:table-row lg:p-0 dark:hover:bg-white/1"
                             >
                               {section.columns.map((col) => {
+                                const mobileLabel = <span aria-hidden="true" className="mb-1 block text-sm font-semibold wrap-anywhere lg:hidden">{col.label}{col.required && !col.computed && <span className="ml-0.5 text-rose-600">*</span>}</span>;
                                 // Computed column: read-only
                                 if (col.computed) {
                                   const computedVal = computedForThisRow[col.id] || "—";
                                   return (
                                     <td
                                       key={col.id}
-                                      className={`p-2 font-mono font-medium ${
-                                        col.kind === "money" ? "text-right" : ""
+                                      role="cell"
+                                      className={`min-w-0 font-medium lg:p-2 ${
+                                        col.kind === "money" ? "lg:text-right" : ""
                                       }`}
                                     >
-                                      <span className="px-2 py-1 rounded-md bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-slate-200">
+                                      {mobileLabel}
+                                      <span aria-label={`${col.label}: ${computedVal}`} className="rounded-md bg-slate-100 px-2 py-1 font-mono wrap-anywhere text-slate-800 dark:bg-white/5 dark:text-slate-200">
                                         {computedVal}
                                       </span>
                                     </td>
@@ -733,13 +738,15 @@ export default function FinancialStatementEditorClient({
 
                                 if (col.kind === "select") {
                                   return (
-                                    <td key={col.id} className="p-2 min-w-30">
+                                    <td key={col.id} role="cell" className="min-w-0 lg:min-w-30 lg:p-2">
+                                      {mobileLabel}
                                       <SelectField
+                                        aria-label={col.label}
                                         value={cellVal}
                                         onChange={(e) =>
                                           updateCell(section.id, row.id, col.id, e.target.value)
                                         }
-                                        className="w-full text-xs p-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0E1017] text-slate-900 dark:text-[#F0F2F8]"
+                                        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-200 bg-white p-1.5 text-base text-slate-900 lg:min-h-0 lg:text-xs dark:border-white/10 dark:bg-[#0E1017] dark:text-[#F0F2F8]"
                                       >
                                         {(col.options || []).map((opt) => (
                                           <option key={opt} value={opt}>
@@ -753,14 +760,16 @@ export default function FinancialStatementEditorClient({
 
                                 if (col.kind === "date") {
                                   return (
-                                    <td key={col.id} className="p-2 min-w-35">
+                                    <td key={col.id} role="cell" className="min-w-0 lg:min-w-35 lg:p-2">
+                                      {mobileLabel}
                                       <input
                                         type="date"
+                                        aria-label={col.label}
                                         value={cellVal}
                                         onChange={(e) =>
                                           updateCell(section.id, row.id, col.id, e.target.value)
                                         }
-                                        className="w-full text-xs p-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0E1017] text-slate-900 dark:text-[#F0F2F8]"
+                                        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-200 bg-white p-1.5 text-base text-slate-900 lg:min-h-0 lg:text-xs dark:border-white/10 dark:bg-[#0E1017] dark:text-[#F0F2F8]"
                                       />
                                     </td>
                                   );
@@ -768,10 +777,12 @@ export default function FinancialStatementEditorClient({
 
                                 if (col.kind === "money") {
                                   return (
-                                    <td key={col.id} className="p-2 min-w-32.5">
+                                    <td key={col.id} role="cell" className="min-w-0 lg:min-w-32.5 lg:p-2">
+                                      {mobileLabel}
                                       <input
                                         type="text"
                                         inputMode="decimal"
+                                        aria-label={col.label}
                                         placeholder={col.placeholder || "0.00"}
                                         value={cellVal}
                                         onKeyDown={(e) => handleMoneyKeyDown(e, col.allowNegative)}
@@ -779,7 +790,7 @@ export default function FinancialStatementEditorClient({
                                           const clean = sanitizeMoneyInput(e.target.value, col.allowNegative);
                                           updateCell(section.id, row.id, col.id, clean);
                                         }}
-                                        className="w-full text-xs font-mono text-right p-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0E1017] text-slate-900 dark:text-[#F0F2F8] focus:ring-1 focus:ring-amber-500"
+                                        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-200 bg-white p-1.5 text-right font-mono text-base text-slate-900 focus:ring-1 focus:ring-amber-500 lg:min-h-0 lg:text-xs dark:border-white/10 dark:bg-[#0E1017] dark:text-[#F0F2F8]"
                                       />
                                     </td>
                                   );
@@ -787,29 +798,32 @@ export default function FinancialStatementEditorClient({
 
                                 // Text column (labels, descriptions, codes)
                                 return (
-                                  <td key={col.id} className="p-2 min-w-45">
+                                  <td key={col.id} role="cell" className="min-w-0 lg:min-w-45 lg:p-2">
+                                    {mobileLabel}
                                     <input
                                       type="text"
+                                      aria-label={col.label}
                                       placeholder={col.placeholder || "Account description..."}
                                       value={cellVal}
                                       onChange={(e) =>
                                         updateCell(section.id, row.id, col.id, e.target.value)
                                       }
-                                      className="w-full text-xs p-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0E1017] text-slate-900 dark:text-[#F0F2F8]"
+                                      className="min-h-11 w-full min-w-0 rounded-lg border border-slate-200 bg-white p-1.5 text-base text-slate-900 lg:min-h-0 lg:text-xs dark:border-white/10 dark:bg-[#0E1017] dark:text-[#F0F2F8]"
                                     />
                                   </td>
                                 );
                               })}
 
                               {/* Remove Row Button */}
-                              <td className="p-2 text-center">
+                              <td role="cell" className="sm:col-span-2 lg:p-2 lg:text-center">
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveRow(section.id, row.id)}
                                   title="Remove row"
-                                  className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg p-1 text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600 lg:min-h-0 dark:text-slate-300 dark:hover:bg-rose-500/10"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
+                                  <span className="lg:hidden">Remove row</span>
                                 </button>
                               </td>
                             </tr>
@@ -825,7 +839,7 @@ export default function FinancialStatementEditorClient({
                   <button
                     type="button"
                     onClick={() => handleAddRow(section.id)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-800 lg:min-h-0 dark:text-amber-400"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{section.addLabel}</span>

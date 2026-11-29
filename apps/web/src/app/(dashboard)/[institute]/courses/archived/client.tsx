@@ -75,7 +75,7 @@ export default function ArchivedCoursesClient({
           <p className="mt-1 text-xs text-slate-500 dark:text-[#8B92A5]">Archived courses will appear here.</p>
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 mt-4">
+        <div className="mt-4 grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course, index) => {
             const bg = CARD_COLORS[index % CARD_COLORS.length];
             const hasCover = Boolean(course.coverImage);
@@ -103,14 +103,15 @@ export default function ArchivedCoursesClient({
                       onClick={() => handleUnarchive(course.id)}
                       disabled={isPending}
                       title="Unarchive"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 hover:bg-white/25 transition-colors cursor-pointer"
+                      aria-label={`Unarchive ${course.title}`}
+                      className="flex size-11 cursor-pointer items-center justify-center rounded-lg bg-white/10 transition-colors hover:bg-white/25 sm:size-7"
                     >
                       <ArchiveRestore className="h-4 w-4 text-white" />
                     </button>
                   </div>
-                  <div className="relative z-10 pr-8">
+                  <div className="relative z-10 pr-12 sm:pr-8">
                     <h3
-                      className="text-base font-bold text-white truncate"
+                      className="text-base font-bold wrap-anywhere text-white sm:truncate"
                       style={hasCover ? { textShadow: "0 1px 3px rgba(0, 0, 0, 0.6)" } : undefined}
                     >
                       {course.title}
@@ -133,7 +134,7 @@ export default function ArchivedCoursesClient({
                       <span className="font-medium">{course.instructorName}</span>
                     </div>
                   )}
-                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-[#8B92A5]">
+                  <div className="flex flex-wrap items-center gap-3 text-xs wrap-anywhere text-slate-500 dark:text-[#8B92A5]">
                     {course.subject && (
                       <span className="flex items-center gap-1">
                         <BookOpen className="h-3 w-3" /> {course.subject}

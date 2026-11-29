@@ -178,12 +178,15 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   keyboardAvoider: {
+    flex: 1,
     width: '100%',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   card: {
     width: '100%',
     maxHeight: '90%',
+    flexShrink: 1,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -211,6 +214,7 @@ const styles = StyleSheet.create({
   },
   body: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   bodyContent: {
     flexGrow: 1,

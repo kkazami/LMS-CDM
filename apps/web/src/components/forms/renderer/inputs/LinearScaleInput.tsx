@@ -24,15 +24,15 @@ export default function LinearScaleInput({
   const primaryColor = theme?.colors?.primary || "#3B82F6";
 
   return (
-    <div className="pt-3 space-y-2 overflow-x-auto">
-      <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-4 min-w-max px-2">
+    <div className="min-w-0 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-center sm:gap-4">
         {config?.minLabel && (
-          <span className="text-xs text-slate-500 dark:text-[#8B92A5] max-w-[100px] text-right pr-2">
-            {config.minLabel}
+          <span className="min-w-0 flex-1 text-xs wrap-anywhere text-slate-600 sm:max-w-28 sm:flex-none sm:text-right dark:text-[#8B92A5]">
+            <span className="sm:hidden">{min} · </span>{config.minLabel}
           </span>
         )}
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="order-last flex min-w-0 basis-full flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:justify-center sm:gap-3">
           {numbers.map((num) => {
             const isSelected = value === num;
 
@@ -40,9 +40,10 @@ export default function LinearScaleInput({
               <button
                 key={num}
                 type="button"
+                aria-pressed={isSelected}
                 disabled={disabled}
                 onClick={() => onChange(num)}
-                className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center transition-all ${
+                className={`size-11 shrink-0 rounded-xl text-sm font-bold flex items-center justify-center transition-all ${
                   isSelected
                     ? "bg-primary text-white shadow-md scale-105"
                     : "bg-slate-100 dark:bg-white/5 hover:bg-slate-200/80 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200/60 dark:border-white/10"
@@ -56,8 +57,8 @@ export default function LinearScaleInput({
         </div>
 
         {config?.maxLabel && (
-          <span className="text-xs text-slate-500 dark:text-[#8B92A5] max-w-[100px] text-left pl-2">
-            {config.maxLabel}
+          <span className="ml-auto min-w-0 flex-1 text-right text-xs wrap-anywhere text-slate-600 sm:ml-0 sm:max-w-28 sm:flex-none sm:text-left dark:text-[#8B92A5]">
+            <span className="sm:hidden">{max} · </span>{config.maxLabel}
           </span>
         )}
       </div>

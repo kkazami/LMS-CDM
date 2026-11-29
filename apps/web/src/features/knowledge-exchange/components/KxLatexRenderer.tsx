@@ -130,7 +130,7 @@ export default function KxLatexRenderer({
     <>
       <div
         onClick={handleContainerClick}
-        className={`kx-latex-content [&_img]:max-h-60 [&_img]:sm:max-h-72 [&_img]:max-w-xs [&_img]:sm:max-w-sm [&_img]:w-auto [&_img]:h-auto [&_img]:rounded-xl [&_img]:border [&_img]:border-slate-200 [&_img]:dark:border-white/10 [&_img]:shadow-xs [&_img]:cursor-zoom-in [&_img]:object-contain hover:[&_img]:opacity-90 [&_img]:transition-all [&_img]:my-2.5 ${className}`}
+        className={`kx-latex-content min-w-0 wrap-anywhere [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_img]:max-h-60 [&_img]:sm:max-h-72 [&_img]:max-w-[min(100%,20rem)] [&_img]:sm:max-w-[min(100%,24rem)] [&_img]:w-auto [&_img]:h-auto [&_img]:rounded-xl [&_img]:border [&_img]:border-slate-200 [&_img]:dark:border-white/10 [&_img]:shadow-xs [&_img]:cursor-zoom-in [&_img]:object-contain hover:[&_img]:opacity-90 [&_img]:transition-all [&_img]:my-2.5 ${className}`}
         dangerouslySetInnerHTML={{ __html: processedHtml }}
       />
 
@@ -144,19 +144,19 @@ export default function KxLatexRenderer({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl max-h-[90vh] flex flex-col items-center justify-center cursor-default"
+            className="relative flex max-h-[90dvh] w-full min-w-0 max-w-4xl flex-col items-center justify-center cursor-default"
           >
             {/* Top Bar: Title & Actions */}
             <div className="w-full flex items-center justify-between pb-2 text-white/80">
-              <span className="text-xs font-medium truncate pr-4 text-slate-300">
+              <span className="min-w-0 truncate pr-4 text-xs font-medium text-slate-300">
                 {enlargedImage.alt || "Attached image"}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <a
                   href={enlargedImage.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 rounded-full hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer"
+                  className="grid size-11 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
                   title="Open original in new tab"
                 >
                   <ExternalLink className="h-4 w-4" />
@@ -164,7 +164,7 @@ export default function KxLatexRenderer({
                 <button
                   type="button"
                   onClick={() => setEnlargedImage(null)}
-                  className="p-1.5 rounded-full hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer"
+                  className="grid size-11 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
                   title="Close (Esc)"
                 >
                   <X className="h-5 w-5" />
@@ -176,7 +176,7 @@ export default function KxLatexRenderer({
             <img
               src={enlargedImage.url}
               alt={enlargedImage.alt}
-              className="max-h-[80vh] max-w-full w-auto object-contain rounded-xl shadow-2xl border border-white/10"
+              className="max-h-[80dvh] w-auto max-w-full object-contain rounded-xl border border-white/10 shadow-2xl"
             />
           </div>
         </div>
