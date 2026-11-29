@@ -5,6 +5,7 @@ import { CourseMeetingLinks } from '../../../../../src/components/institute/Cour
 import { useMobilePresentation } from '../../../../../src/components/presentation/MobilePresentation';
 import { TextInput } from '../../../../../src/components/ui/TextInput';
 import { Text } from '../../../../../src/components/ui/Text';
+import { FormModal } from '../../../../../src/components/ui/FormModal';
 import { AttendancePanel } from '../../../../../src/components/attendance/AttendancePanel';
 import { GradebookWebNotice } from '../../../../../src/components/teacher/GradebookWebNotice';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -50,7 +51,9 @@ import {
   TrendingDown,
   Minus,
   RefreshCw,
+  ChevronRight,
 } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../../src/stores/auth-store';
@@ -65,6 +68,7 @@ import { TOUCH_TARGET } from '../../../../../src/lib/typography';
 import { isIcsUser, isIteUser } from '../../../../../src/lib/ite-eligibility';
 import { ClassworkAttachments, ClassworkDescription } from '../../../../../src/components/classwork/ClassworkAttachments';
 import { API_BASE_URL } from '../../../../../src/lib/constants';
+import { courseCoverSource } from '../../../../../src/lib/course-cover';
 import { openSafeUrl } from '../../../../../src/lib/open-link';
 import type {
   CourseDetail,
@@ -100,6 +104,7 @@ export default function TeacherCourseDetailScreen() {
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
   const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
   const theme = useTheme();
   const isIcs = isIcsUser(user);
   const { s, font, maxFontSizeMultiplier, bottomClearance } = useResponsive();
@@ -118,6 +123,9 @@ export default function TeacherCourseDetailScreen() {
   const [stream, setStream] = useState<CourseStreamResponse | null>(null);
   const [classwork, setClasswork] = useState<CourseClassworkResponse | null>(null);
   const [people, setPeople] = useState<CoursePeopleResponse | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const selectedStudent = people?.students.find((student) => student.id === selectedStudentId);
+  const studentPhoto = courseCoverSource(selectedStudent?.avatarUrl, API_BASE_URL, token);
   const [pendingEnrollments, setPendingEnrollments] = useState<any[]>([]);
 
   // Announcement Composer state
@@ -1136,14 +1144,17 @@ export default function TeacherCourseDetailScreen() {
                   </Card>
                 ) : (
                   people.students.map((st) => (
-                    <View
+                    <TouchableOpacity
                       key={st.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`View ${st.name}'s profile`}
+                      onPress={() => setSelectedStudentId(st.id)}
                       style={[styles.rosterCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
                     >
                       <View style={[styles.authorAvatar, { backgroundColor: theme.colors.primary }]}>
                         <Text style={styles.avatarLetter}>{getInitials(st.name)}</Text>
                       </View>
-                      <View style={styles.authorMeta}>
+                      <View style={styles.rosterStudentMeta}>
                         <Text style={[styles.authorName, { color: theme.colors.text }]}>
                           {st.name}
                         </Text>
@@ -1151,7 +1162,8 @@ export default function TeacherCourseDetailScreen() {
                           {st.studentNumber !== 'N/A' ? st.studentNumber : st.email}
                         </Text>
                       </View>
-                    </View>
+                      <ChevronRight size={18} color={theme.colors.textSecondary} />
+                    </TouchableOpacity>
                   ))
                 )}
               </View>
@@ -1946,6 +1958,28 @@ export default function TeacherCourseDetailScreen() {
           </View>
         </View>
       </Modal>
+      {activeTab === 'PEOPLE' && selectedStudent && (
+        <FormModal
+          visible
+          title="Student profile"
+          onClose={() => setSelectedStudentId(null)}
+          closeAccessibilityLabel="Close student profile"
+        >
+          <View style={styles.studentProfile}>
+            <View style={[styles.studentProfileAvatar, { backgroundColor: theme.colors.primary }]} aria-hidden>
+              <Text style={styles.avatarLetter}>{getInitials(selectedStudent.name)}</Text>
+              {studentPhoto && <Image source={studentPhoto} contentFit="cover" style={StyleSheet.absoluteFill} />}
+            </View>
+            <Text style={[styles.studentProfileText, styles.studentProfileName, { color: theme.colors.text }]}>{selectedStudent.name}</Text>
+            {selectedStudent.studentNumber && selectedStudent.studentNumber !== 'N/A' && (
+              <Text style={[styles.studentProfileText, { color: theme.colors.textSecondary }]}>Student ID {selectedStudent.studentNumber}</Text>
+            )}
+            {selectedStudent.email && (
+              <Text selectable style={[styles.studentProfileText, { color: theme.colors.textSecondary }]}>{selectedStudent.email}</Text>
+            )}
+          </View>
+        </FormModal>
+      )}
     </ScreenWrapper>
   );
   if (!isIcs) return content;
@@ -2203,6 +2237,31 @@ const incumbentStyles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
     marginBottom: 10,
+  },
+  rosterStudentMeta: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
+  },
+  studentProfile: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  studentProfileAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  studentProfileText: {
+    alignSelf: 'stretch',
+    textAlign: 'center',
+  },
+  studentProfileName: {
+    fontSize: 18,
+    fontWeight: '700',
   },
   emptyCard: {
     alignItems: 'center',

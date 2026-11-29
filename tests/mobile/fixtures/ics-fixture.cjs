@@ -38,7 +38,13 @@ function createMobileFixture() {
         return response({ success: true, submission: grades[student.id]['work-1'] });
       }
       if (url.pathname.endsWith('/gradebook')) return response({ course, students: [student], assignments: [{ id: 'work-1', title: 'Practice 2', maxPoints: 100, type: 'ASSIGNMENT' }], grades });
-      if (url.pathname.endsWith('/people')) return response({ instructor: { id: 'fixture-teacher', name: 'Jamie Professor', email: 'teacher@example.invalid' }, students: [], totalEnrolled: 0 });
+      if (url.pathname.endsWith('/people')) {
+        const students = user.role === 'PROFESSOR' && url.pathname === `/api/courses/${course.id}/people` ? [
+          { ...student, enrollmentId: 'fixture-enrollment-1' },
+          { id: 'fixture-student-2', enrollmentId: 'fixture-enrollment-2', name: 'Morgan Learner', email: 'morgan@example.invalid', studentNumber: 'N/A' },
+        ] : [];
+        return response({ instructor: { id: 'fixture-teacher', name: 'Jamie Professor', email: 'teacher@example.invalid' }, students, totalEnrolled: students.length });
+      }
       if (url.pathname.endsWith('/stream')) {
         const author = { id: 'fixture-teacher', name: 'Sample Instructor', email: 'teacher@example.invalid' };
         const courseId = url.pathname.split('/')[3];

@@ -595,6 +595,18 @@ async function main() {
     await page.getByRole('button', { name: 'Join Google Meet', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Practical Labs', exact: true }).count(), 0);
     await page.screenshot({ path: path.join(output, 'teacher-course-restored-390.png') });
+    await page.getByRole('tab', { name: 'People tab', exact: true }).click();
+    await page.getByRole('button', { name: "View Jamie Student's profile", exact: true }).click();
+    const closeStudentProfile = page.getByRole('button', { name: 'Close student profile', exact: true });
+    await page.getByText('Student ID SYNTHETIC-001', { exact: true }).waitFor();
+    await page.getByText('student@example.invalid', { exact: true }).waitFor();
+    await closeStudentProfile.click();
+    await page.getByRole('button', { name: "View Morgan Learner's profile", exact: true }).click();
+    await closeStudentProfile.waitFor();
+    await page.getByText('Morgan Learner', { exact: true }).last().waitFor();
+    assert.equal(await page.getByText('Student ID N/A', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('Student ID SYNTHETIC-001', { exact: true }).count(), 0);
+    await closeStudentProfile.click();
     await page.getByRole('tab', { name: 'Gradebook tab', exact: true }).click();
     await page.getByText('Gradebook is available in the web app only', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open Gradebook in browser', exact: true }).waitFor();

@@ -26,7 +26,8 @@ test.beforeAll(async () => {
     const post = window.fixturePost;
     function GradeFixture() {
       const [open, setOpen] = useState(true);
-      return open ? <GradeEvaluationModal submission={window.fixtureSubmission} maxPoints={40} instituteCode="ics" courseId="course" itemId="activity" onClose={() => setOpen(false)} onGraded={() => {}}/> : <p>Dialog closed</p>;
+      const fromGradebook = new URLSearchParams(location.search).get('from') === 'gradebook';
+      return open ? <GradeEvaluationModal submission={window.fixtureSubmission} maxPoints={40} instituteCode="ics" courseId="course" itemId="activity" showSubmissionsLink={fromGradebook} onClose={() => setOpen(false)} onGraded={() => {}}/> : <p>Dialog closed</p>;
     }
     const views = {
       feed: <Feed instituteCode="ics" currentUserId="student"/>,
@@ -69,7 +70,8 @@ test('grading dialog contains long attachments and scrolls vertically at phone w
   await page.route('http://localhost/**', route => route.fulfill({ contentType: 'text/html', body: '<meta name="viewport" content="width=device-width"><main id="root"></main>' }));
   for (const [width, height] of [[320, 500], [390, 700], [1100, 760]]) {
     await page.setViewportSize({ width, height });
-    await page.goto('http://localhost/ics/workspace?mode=grade');
+    const fromGradebook = width === 1100;
+    await page.goto(`http://localhost/ics/workspace?mode=grade${fromGradebook ? '&from=gradebook' : ''}`);
     await page.addStyleTag({ content: css });
     await page.evaluate(({ submission, post }) => {
       document.documentElement.dataset.nativeFeature = innerWidth < 768 ? 'true' : 'false';
@@ -82,6 +84,9 @@ test('grading dialog contains long attachments and scrolls vertically at phone w
     const grade = dialog.getByRole('spinbutton', { name: 'Grade' });
     const submit = dialog.getByRole('button', { name: 'Return grade' });
     await expect(file).toBeVisible();
+    const submissionsLink = dialog.getByRole('link', { name: 'View all class submissions' });
+    if (fromGradebook) await expect(submissionsLink).toHaveAttribute('href', '/ics/courses/course/classwork/activity/submissions');
+    else await expect(submissionsLink).toHaveCount(0);
     await expect(grade).toHaveValue('35');
     const bounds = (await dialog.boundingBox())!;
     for (const element of [file, grade, submit]) {

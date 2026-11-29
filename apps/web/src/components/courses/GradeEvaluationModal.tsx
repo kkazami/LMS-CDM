@@ -28,6 +28,7 @@ interface GradeEvaluationModalProps {
   instituteCode: string;
   courseId: string;
   itemId: string;
+  showSubmissionsLink?: boolean;
   onClose: () => void;
   onGraded: (submissionId: string, grade: number) => void;
 }
@@ -38,6 +39,7 @@ export default function GradeEvaluationModal({
   instituteCode,
   courseId,
   itemId,
+  showSubmissionsLink = false,
   onClose,
   onGraded,
 }: GradeEvaluationModalProps) {
@@ -171,7 +173,7 @@ export default function GradeEvaluationModal({
               </p>
             )}
 
-            <div className="mt-3 border-t border-slate-100 pt-1 sm:mt-5 sm:pt-3 dark:border-white/5">
+            {showSubmissionsLink && <div className="mt-3 border-t border-slate-100 pt-1 sm:mt-5 sm:pt-3 dark:border-white/5">
               <Link
                 href={`/${instituteCode}/courses/${courseId}/classwork/${itemId}/submissions`}
                 onClick={onClose}
@@ -182,7 +184,7 @@ export default function GradeEvaluationModal({
                 <span>View all class submissions</span>
                 <ExternalLink className="size-3.5 shrink-0" />
               </Link>
-            </div>
+            </div>}
           </div>
 
           {/* Right: Grading panel */}
