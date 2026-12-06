@@ -1,6 +1,6 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
 import { Text } from '../../../../src/components/ui/Text';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -48,6 +48,9 @@ export default function StudentFlashcardsListScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Async loads read the latest decks; the captured `decks` would stay the first render's [].
+  const decksRef = useRef<FlashcardDeck[]>([]);
+  decksRef.current = decks;
 
   // Create Deck Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -60,8 +63,9 @@ export default function StudentFlashcardsListScreen() {
   const loadDecks = async () => {
     try {
       setErrorMessage(null);
-      const cached = await getCachedData<FlashcardDeck[]>('student_flashcard_decks');
+      const cached = decksRef.current.length ? null : await getCachedData<FlashcardDeck[]>('student_flashcard_decks');
       if (cached && cached.length > 0) {
+        decksRef.current = cached;
         setDecks(cached);
         setLoading(false);
       }
@@ -73,9 +77,9 @@ export default function StudentFlashcardsListScreen() {
         await setCachedData('student_flashcard_decks', response.decks);
       }
     } catch (err: any) {
-      if (!decks.length) {
-        setErrorMessage(err?.message || 'Could not load flashcard decks. Please check your connection.');
-      }
+      setErrorMessage(decksRef.current.length
+        ? 'Showing your saved decks. They could not be refreshed; check your connection and retry.'
+        : err?.message || 'Could not load flashcard decks. Please check your connection.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -129,6 +133,8 @@ export default function StudentFlashcardsListScreen() {
       setTitle('');
       setDescription('');
       setTagsInput('');
+      // A new deck is empty: go straight to adding its cards.
+      router.push({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId: deck.id, deckTitle: deck.title } });
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Could not create deck.');
     } finally {
@@ -366,6 +372,17 @@ export default function StudentFlashcardsListScreen() {
                           Practice Now
                         </Text>
                       </View>
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit cards in ${item.title}`}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: s(spacing.sm) }}
+                        onPress={() => router.push({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId: item.id, deckTitle: item.title } })}
+                      >
+                        <Text style={{ color: theme.colors.textSecondary, fontSize: font(12.5), fontWeight: '600' }} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+                          Edit cards
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
                 </TouchableOpacity>

@@ -59,6 +59,8 @@ export default function StudentFlashcardStudyScreen() {
   const [expAwarded, setExpAwarded] = useState(0);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const cardsRef = useRef<FlashcardCard[]>([]);
+  cardsRef.current = cards;
   const startedAt = useRef(Date.now());
   const completionKey = useRef(`cards-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -87,6 +89,7 @@ export default function StudentFlashcardStudyScreen() {
       setErrorMessage(null);
       const cached = await getCachedData<FlashcardCard[]>(`deck_cards_${deckId}`);
       if (cached && cached.length > 0) {
+        cardsRef.current = cached;
         setCards(cached);
         setLoading(false);
       }
@@ -97,7 +100,8 @@ export default function StudentFlashcardStudyScreen() {
         await setCachedData(`deck_cards_${deckId}`, response.cards);
       }
     } catch (err: any) {
-      if (!cards.length) {
+      // Read the ref: the captured `cards` is always the first render's [].
+      if (!cardsRef.current.length) {
         setErrorMessage(err?.message || 'Could not load flashcards. Please check your connection.');
       }
     } finally {
@@ -162,6 +166,7 @@ export default function StudentFlashcardStudyScreen() {
     flipped={isFlipped} saving={saving} showHint={showHint}
     onHint={() => setShowHint(value => !value)} onFlip={() => setIsFlipped(value => !value)}
     onClose={() => router.back()} onRate={rating => { void handleResponse(rating); }}
+    onEdit={() => router.replace({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId, deckTitle } })}
     notice={errorMessage ? <ErrorBanner message={errorMessage} onDismiss={() => setErrorMessage(null)} /> : null}
   />;
 
@@ -240,9 +245,15 @@ export default function StudentFlashcardStudyScreen() {
               Add flashcards to begin your active recall study session.
             </Text>
             <Button
-              title="Go Back"
-              onPress={() => router.back()}
+              title="Add cards"
+              onPress={() => router.replace({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId, deckTitle } })}
               style={{ marginTop: s(spacing.lg) }}
+            />
+            <Button
+              title="Go Back"
+              variant="ghost"
+              onPress={() => router.back()}
+              style={{ marginTop: s(spacing.sm) }}
             />
           </Card>
         ) : sessionCompleted ? (

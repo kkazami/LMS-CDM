@@ -25,9 +25,10 @@ export function IcsMoreMenu({ children, role, context: Context }: { children: Re
   const base = teacher ? '/teacher' : '/student';
   const initials = (user?.name || 'ICS').split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
   const ohmward = { icon: CircuitBoard, title: 'Ohmward', description: 'Circuits, electronics & hands-on learning', route: `${base}/ohmward` };
-  const notes = { icon: NotebookPen, title: 'Notes', description: 'Your saved notes', route: '/student/feature?feature=notes' };
+  const notes = { icon: NotebookPen, title: 'Notes', description: 'Your saved notes', route: `${base}/notes` };
   const items = teacher ? [
     ohmward,
+    notes,
     { icon: Code2, title: 'CodeLab', description: 'Coding practice', route: `${base}/codelab` },
     { icon: BarChart2, title: 'CodeLab Analytics', description: 'Submissions and coding progress', route: `${base}/codelab?view=instructor` },
     { icon: MessageSquare, title: 'Knowledge Exchange', description: 'Questions & discussions', route: `${base}/knowledge-exchange` },

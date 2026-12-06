@@ -1,6 +1,6 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
 import { Text } from '../../../../src/components/ui/Text';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -62,6 +62,9 @@ export default function StudentTasksScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [filter, setFilter] = useState<'PENDING' | 'COMPLETED'>('PENDING');
+  // Read the latest list inside async loads; a captured `tasks` would always be the first render's [].
+  const tasksRef = useRef<TaskItem[]>([]);
+  tasksRef.current = tasks;
 
   // Create Task Modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -86,8 +89,9 @@ export default function StudentTasksScreen() {
   const loadTasks = async () => {
     try {
       setErrorMessage(null);
-      const cached = await getCachedData<TaskItem[]>('student_workspace_tasks');
+      const cached = tasksRef.current.length ? null : await getCachedData<TaskItem[]>('student_workspace_tasks');
       if (cached && cached.length > 0) {
+        tasksRef.current = cached;
         setTasks(cached);
         setLoading(false);
       }
@@ -108,9 +112,9 @@ export default function StudentTasksScreen() {
         });
       }
     } catch (err: any) {
-      if (!tasks.length) {
-        setErrorMessage(err?.message || 'Could not load tasks. Please check your connection.');
-      }
+      setErrorMessage(tasksRef.current.length
+        ? 'Showing your saved tasks. They could not be refreshed; check your connection and retry.'
+        : err?.message || 'Could not load tasks. Please check your connection.');
     } finally {
       setLoading(false);
       setRefreshing(false);

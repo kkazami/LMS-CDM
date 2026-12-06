@@ -41,6 +41,8 @@ import {
 } from "lucide-react";
 import { toast } from "@/components/common/Toast";
 import { TableInspectorModal } from "@/components/admin/database/TableInspectorModal";
+import { BackupsPanel } from "@/components/admin/database/BackupsPanel";
+import { downloadApiFile } from "@/lib/client-download";
 
 interface TableInfo {
   name: string;
@@ -73,26 +75,6 @@ interface OverviewData {
   categories: CategoryInfo[];
 }
 
-interface SnapshotInfo {
-  id: string;
-  name: string;
-  timestamp: string;
-  sizeBytes: number;
-  tablesIncluded: number;
-  recordsCount: number;
-  status: string;
-  adminName: string;
-}
-
-interface BackupSchedule {
-  enabled: boolean;
-  frequency: string;
-  retentionDays: number;
-  lastRun: string;
-  nextRun: string;
-  storageTarget: string;
-}
-
 const CATEGORY_ICONS: Record<string, any> = {
   academic: BookOpen,
   users: Users,
@@ -111,15 +93,14 @@ export default function AdminDatabaseClient({
   instituteCode: string;
 }) {
   const [overview, setOverview] = useState<OverviewData | null>(null);
-  const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([]);
+  const [backupCount, setBackupCount] = useState(0);
+  const [createSignal, setCreateSignal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [activeTab, setActiveTab] = useState<"tables" | "backups" | "health">("tables");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
   const [inspectingModel, setInspectingModel] = useState<string | null>(null);
-  const [isCreatingSnapshot, setIsCreatingSnapshot] = useState(false);
-  const [schedule, setSchedule] = useState<BackupSchedule | null>(null);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [parsedRestoreData, setParsedRestoreData] = useState<{ model: string; count: number; raw: any } | null>(null);
@@ -184,7 +165,7 @@ export default function AdminDatabaseClient({
 
   useEffect(() => {
     fetchOverview();
-    fetchSnapshots();
+    if (new URLSearchParams(window.location.search).get("tab") === "backups") setActiveTab("backups");
   }, []);
 
   const fetchOverview = async () => {
@@ -199,38 +180,6 @@ export default function AdminDatabaseClient({
     } finally {
       setLoading(false);
     }
-  };
-
-  const fetchSnapshots = async () => {
-    try {
-      const res = await fetch("/api/admin/database/backup");
-      if (res.ok) {
-        const data = await res.json();
-        setSnapshots(data.snapshots || []);
-        if (data.schedule) setSchedule(data.schedule);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleCreateSnapshot = async () => {
-    setIsCreatingSnapshot(true);
-    try {
-      const res = await fetch("/api/admin/database/backup", { method: "POST" });
-      if (!res.ok) throw new Error("Snapshot failed");
-      const data = await res.json();
-      toast.success("Snapshot Created", "Database snapshot checkpoint saved successfully.");
-      setSnapshots((prev) => [data.snapshot, ...prev]);
-    } catch (err) {
-      toast.error("Snapshot Error", "Could not generate database snapshot.");
-    } finally {
-      setIsCreatingSnapshot(false);
-    }
-  };
-
-  const handleDownloadSnapshot = (snapId: string) => {
-    window.open(`/api/admin/database/backup?download=${snapId}`, "_blank");
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -299,7 +248,6 @@ export default function AdminDatabaseClient({
       setRestoreFile(null);
       setParsedRestoreData(null);
       fetchOverview();
-      fetchSnapshots();
     } catch (err: any) {
       toast.error("Restoration Failed", err.message || "Could not restore records into database.");
     } finally {
@@ -307,8 +255,13 @@ export default function AdminDatabaseClient({
     }
   };
 
-  const handleExportTable = (modelName: string) => {
-    window.open(`/api/admin/database/export?model=${modelName}&format=json`, "_blank");
+  const handleExportTable = async (modelName: string) => {
+    try {
+      const { fileName } = await downloadApiFile(`/api/admin/database/export?model=${encodeURIComponent(modelName)}&format=json`, `${modelName.toLowerCase()}_export.json`);
+      toast.success("Export ready", fileName);
+    } catch (err) {
+      toast.error("Export failed", err instanceof Error ? err.message : "Could not export this table.");
+    }
   };
 
   // Filter categories and tables based on search and selectedCategory
@@ -369,17 +322,15 @@ export default function AdminDatabaseClient({
             Refresh
           </button>
           <button
-            onClick={handleCreateSnapshot}
-            disabled={isCreatingSnapshot}
+            onClick={() => {
+              setActiveTab("backups");
+              setCreateSignal((n) => n + 1);
+            }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-opacity disabled:opacity-50 shadow-xs"
             style={{ backgroundColor: theme.colors.primary }}
           >
-            {isCreatingSnapshot ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <FolderArchive className="w-3.5 h-3.5" />
-            )}
-            Create Snapshot
+            <FolderArchive className="w-3.5 h-3.5" />
+            Create Backup
           </button>
         </div>
       </div>
@@ -476,7 +427,7 @@ export default function AdminDatabaseClient({
           }`}
         >
           <HardDrive className="w-4 h-4" />
-          <span>Snapshots & Backups ({snapshots.length})</span>
+          <span>Backups & Recovery ({backupCount})</span>
         </button>
         <button
           onClick={() => setActiveTab("health")}
@@ -810,135 +761,20 @@ export default function AdminDatabaseClient({
         </div>
       )}
 
-      {/* ── 5. Snapshots & Backups Tab ── */}
-      {activeTab === "backups" && (
-        <div className="space-y-6">
-          {/* Header with Snapshot & Restore buttons */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <FolderArchive className="w-5 h-5 text-primary" style={{ color: theme.colors.primary }} />
-                Automated & Manual Snapshots
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Record institute database summaries. Download table exports to save supported record data.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <button
-                onClick={() => {
-                  setRestoreFile(null);
-                  setParsedRestoreData(null);
-                  setIsRestoreModalOpen(true);
-                }}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 transition-all flex items-center gap-2 shadow-xs"
-              >
-                <RotateCcw className="w-4 h-4 text-emerald-500" />
-                Restore from Backup
-              </button>
-
-              <button
-                onClick={handleCreateSnapshot}
-                disabled={isCreatingSnapshot}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-opacity disabled:opacity-50 shrink-0 shadow-xs flex items-center gap-2"
-                style={{ backgroundColor: theme.colors.primary }}
-              >
-                {isCreatingSnapshot ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <FolderArchive className="w-4 h-4" />
-                )}
-                Create Snapshot Now
-              </button>
-            </div>
-          </div>
-
-          {/* Automated Backup Schedule Card */}
-          <div className="p-5 rounded-3xl bg-linear-to-r from-blue-50/80 to-indigo-50/50 dark:from-[#131B2E] dark:to-[#171A29] border border-blue-200/60 dark:border-blue-500/10 shadow-xs">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="p-2.5 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 shrink-0">
-                  <Zap className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-black text-slate-900 dark:text-white">
-                      Automated Backup Schedule
-                    </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Active (Auto-Save ON)
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Frequency: <span className="font-semibold text-slate-700 dark:text-slate-300">{schedule?.frequency || "Daily at 02:00 AM"}</span> • 
-                    Retention: <span className="font-semibold text-slate-700 dark:text-slate-300">{schedule?.retentionDays || 7} Days Rolling</span> • 
-                    Storage: <span className="font-semibold text-slate-700 dark:text-slate-300">{schedule?.storageTarget || "Encrypted Database Replica"}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400 pl-11 sm:pl-0">
-                <Clock className="w-4 h-4 text-blue-500" />
-                <span>Next scheduled run in ~9 hrs</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141721] shadow-xs">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#1A1D27] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/10">
-                <tr>
-                  <th className="p-4">Snapshot Name</th>
-                  <th className="p-4">Created Time</th>
-                  <th className="p-4">Scope</th>
-                  <th className="p-4">Archive Size</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4">Initiator</th>
-                  <th className="p-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                {snapshots.map((snap) => (
-                  <tr
-                    key={snap.id}
-                    className="hover:bg-slate-50 dark:hover:bg-white/2 transition-colors"
-                  >
-                    <td className="p-4 font-bold text-slate-900 dark:text-white">
-                      {snap.name}
-                    </td>
-                    <td className="p-4 text-slate-500 font-mono">
-                      {new Date(snap.timestamp).toLocaleString()}
-                    </td>
-                    <td className="p-4 text-slate-600 dark:text-slate-300">
-                      {snap.tablesIncluded} Models ({snap.recordsCount.toLocaleString()} rows)
-                    </td>
-                    <td className="p-4 font-mono text-slate-700 dark:text-slate-300">
-                      {(snap.sizeBytes / 1024).toFixed(1)} KB
-                    </td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="w-3 h-3" />
-                        {snap.status}
-                      </span>
-                    </td>
-                    <td className="p-4 text-slate-500">{snap.adminName}</td>
-                    <td className="p-4 text-right">
-                      <button
-                        onClick={() => handleDownloadSnapshot(snap.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-colors shadow-2xs"
-                      >
-                        <Download className="w-3.5 h-3.5 text-blue-500" />
-                        Download
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {/* ── 5. Backups & Recovery Tab (kept mounted so counts stay current) ── */}
+      <div hidden={activeTab !== "backups"}>
+        <BackupsPanel
+          theme={theme}
+          instituteCode={instituteCode}
+          createSignal={createSignal}
+          onCount={setBackupCount}
+          onOpenTableRestore={() => {
+            setRestoreFile(null);
+            setParsedRestoreData(null);
+            setIsRestoreModalOpen(true);
+          }}
+        />
+      </div>
 
       {/* ── 6. Health & Engine Info Tab ── */}
       {activeTab === "health" && (

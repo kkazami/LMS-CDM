@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getInstituteTheme } from "@/lib/get-institute-theme";
 import { db } from "@/lib/db";
+import { databaseTables } from "@/lib/admin-database";
 import {
   Users,
   GraduationCap,
@@ -15,6 +16,8 @@ import {
   UserCheck,
   Layers,
   LifeBuoy,
+  BarChart3,
+  SlidersHorizontal,
 } from "lucide-react";
 import { TypingBanner } from "@/components/motion/TypingBanner";
 import { StatPill } from "@/components/dashboard/StatPill";
@@ -95,6 +98,14 @@ export default async function AdminDashboardPage({ params }: PageProps) {
       href: '/ics/admin/faculty', icon: Users, color: '#8B5CF6', count: 'ICS Programs',
     }] : []),
     {
+      title: "Reports & Analytics",
+      description: "Generate, review, and export administrative reports as PDF or CSV",
+      href: `/${institute}/reports`,
+      icon: BarChart3,
+      color: "#0EA5E9",
+      count: "7 Reports",
+    },
+    {
       title: "Audit Logs",
       description: "Trace system operations, logins, and security events",
       href: `/${institute}/logs`,
@@ -116,7 +127,15 @@ export default async function AdminDashboardPage({ params }: PageProps) {
       href: `/${institute}/admin/database`,
       icon: HardDrive,
       color: "#EC4899",
-      count: "7 Domains",
+      count: `${Object.keys(databaseTables).length} Tables`,
+    },
+    {
+      title: "System Settings",
+      description: "Review and apply institute configuration with a change preview",
+      href: `/${institute}/admin/settings`,
+      icon: SlidersHorizontal,
+      color: "#64748B",
+      count: "Configuration",
     },
     {
       title: "Support Tickets",

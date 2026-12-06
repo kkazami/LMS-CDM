@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth-session";
+import { getSetting } from "@/lib/system-settings";
 import { getInstituteTheme } from "@/lib/get-institute-theme";
 import { isEligibleInstituteCode } from "@/lib/activity-eligibility";
 import { isEligibleKxInstituteCode } from "@/lib/kx-eligibility";
@@ -16,6 +17,8 @@ import SuperUserShell from '@/components/super-user-v1/SuperUserShell';
 import { canonicalRole, supportedInstitute } from '@/lib/super-user-v1/capabilities';
 import { notFound } from 'next/navigation';
 import { needsClassEnrollment } from '@/lib/student-access';
+import { headers } from 'next/headers';
+import DesktopAdminOnly from '@/components/auth/DesktopAdminOnly';
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +43,10 @@ export default async function InstituteLayout({
     return <SuperUserShell key={institute.toLowerCase()} institute={institute.toLowerCase()} userName={session.user.name}>{children}</SuperUserShell>;
   }
   if (dedicatedRole === 'UNKNOWN') notFound();
+  // The Electron Desktop Administrator Console identifies itself in the user agent; it is for administrators only.
+  if (dedicatedRole !== 'ADMIN' && /LuminaDesktopAdmin/.test((await headers()).get('user-agent') ?? '')) {
+    return <DesktopAdminOnly institute={institute} />;
+  }
 
   // Enforce institute scoping: students and teachers are strictly locked to their registered institute.
   // Admins are system administrators who can view, switch, and manage any institute campus.
@@ -146,6 +153,8 @@ export default async function InstituteLayout({
   if (navigation.status === "rejected") throw navigation.reason;
   const [enrolledCourses, resolvedIteProgram, resolvedIbeProgram] = navigation.value;
   const rewards = studentRewards.value;
+  const noticeInstituteId = sessionInstituteId ?? (await getInstituteByCode(institute))?.id;
+  const notice = noticeInstituteId ? String(await getSetting(noticeInstituteId, "system.announcementBanner").catch(() => "")) : "";
 
   return (
     <DashboardLayout
@@ -170,6 +179,11 @@ export default async function InstituteLayout({
       loginRewardExp={rewards?.loginExpToday._sum.amount ?? 0}
       userId={session.user.id}
     >
+      {notice && (
+        <div role="status" className="mb-4 rounded-xl border px-4 py-2.5 text-sm font-medium" style={{ borderColor: `${theme.colors.primary}55`, backgroundColor: `${theme.colors.primary}12`, color: "inherit" }}>
+          {notice}
+        </div>
+      )}
       {children}
     </DashboardLayout>
   );

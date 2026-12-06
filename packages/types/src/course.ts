@@ -123,6 +123,22 @@ export interface CoursePeopleResponse {
   totalEnrolled: number;
 }
 
+export interface CourseStudentProfile {
+  phone: string | null;
+  department: string | null;
+  coverColor: string | null;
+  progress: {
+    level: number;
+    tier: string;
+    icon: string;
+    currentLevelProgress: number;
+    expToNextLevel: number;
+    progressPercent: number;
+    streak: number;
+    badgeCount: number;
+  };
+}
+
 export interface CourseGradeSummary {
   averagePercentage: number | null;
   letterGrade: string;

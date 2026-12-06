@@ -101,7 +101,8 @@ function createMobileFixture() {
       }
       else if (url.pathname === '/api/workspace/notes') {
         if (method === 'POST') {
-          const note = { id: `fixture-note-${notes.length + 1}`, creatorId: user.id, ...payload };
+          const now = new Date().toISOString();
+          const note = { id: `fixture-note-${notes.length + 1}`, creatorId: user.id, pinned: false, color: null, category: null, createdAt: now, updatedAt: now, ...payload };
           notes.unshift(note);
           return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(note) });
         }

@@ -148,8 +148,10 @@ export default function MobileMoreSheet({
     { label: "Courses", href: `/${instituteCode}/admin/courses`, icon: Library, description: "All classes" },
     { label: "Accounts", href: `/${instituteCode}/accounts`, icon: Users, description: "Users & students" },
     ...(instituteCode === "ics" ? [{ label: "Faculty & Program Heads", href: `/${instituteCode}/admin/faculty`, icon: Users, description: "BSIT and BSCpE faculty" }] : []),
+    { label: "Reports", href: `/${instituteCode}/reports`, icon: BarChart2, description: "Generate and export reports" },
     { label: "Audit Logs", href: `/${instituteCode}/logs`, icon: FileText, description: "System events" },
     { label: "Database Management", href: `/${instituteCode}/admin/database`, icon: HardDrive, description: "Inspect records and manage snapshots" },
+    { label: "System Settings", href: `/${instituteCode}/admin/settings`, icon: Settings, description: "Review and apply configuration" },
     { label: "Security Tools", href: `/${instituteCode}/security`, icon: ShieldCheck, description: "Review account security" },
     { label: "Support Tickets", href: `/${instituteCode}/admin/support-tickets`, icon: LifeBuoy, description: isIcs ? "Review reported problems and reply to support requests" : "Review and respond to support requests" },
   ];

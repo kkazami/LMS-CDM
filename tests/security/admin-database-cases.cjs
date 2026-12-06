@@ -38,10 +38,19 @@ module.exports = async function adminDatabaseCases(db, invoke, tokens, source) {
   const backup = source('admin/database/backup');
   const created = await invoke(backup.POST, tokens.admin, '/api/admin/database/backup', 'POST', {});
   assert.equal(created.status, 201);
-  const snapshot = (await created.json()).snapshot;
-  assert.equal(snapshot.instituteId, 'ics');
-  assert.equal(snapshot.recordsCount, await db.user.count({ where: { instituteId: 'ics' } }) +
-    await db.course.count({ where: { instituteId: 'ics' } }) + await db.studentSubmission.count({ where: { syllabusItem: { course: { instituteId: 'ics' } } } }));
+  const backupRun = (await created.json()).backup;
+  assert.equal(backupRun.instituteId, 'ics');
+  assert.equal(backupRun.status, 'SUCCEEDED');
+  assert.match(backupRun.checksum, /^[0-9a-f]{64}$/);
+  assert.ok(backupRun.sizeBytes > 0);
+  assert.equal(backupRun.tables.User, await db.user.count({ where: { instituteId: 'ics' } }));
+  const archive = await invoke(backup.GET, tokens.admin, `/api/admin/database/backup?download=${backupRun.id}`);
+  assert.equal(archive.status, 200);
+  const unzipped = JSON.parse(require('node:zlib').gunzipSync(Buffer.from(await archive.arrayBuffer())).toString('utf8'));
+  assert.equal(unzipped.institute.id, 'ics');
+  assert.ok(unzipped.tables.User.every(row => !Object.keys(row).some(key => /password|token|secret|pin|credential|googleSubject/i.test(key))));
+  const foreignDownload = await invoke(backup.GET, tokens.student, `/api/admin/database/backup?download=${backupRun.id}`);
+  assert.equal(foreignDownload.status, 403);
   for (const handler of [source('admin/database/export').GET, rows, source('admin/database/overview').GET, backup.GET]) {
     const denied = await invoke(handler, tokens.student, '/api/admin/database/export?model=User', 'GET', undefined, { tableName: 'User' });
     assert.equal(denied.status, 403);

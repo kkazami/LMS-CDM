@@ -144,6 +144,7 @@ export async function POST(request: Request) {
     stage = "password-check";
     const passwordMatches = await timed('password-check', () => verifyAccountPassword(password, user.password!));
     if (!passwordMatches) {
+      recordLoginEvent(user.id, "LOGIN_FAILED", clientIp, request);
       return NextResponse.json(
         { message: "Invalid email, password, or institute." },
         { status: 401, headers: corsHeaders }
@@ -211,6 +212,8 @@ export async function POST(request: Request) {
       console.error("LOGIN_REWARD_ERROR", rewardErr);
     }
 
+    recordLoginEvent(user.id, "LOGIN_SUCCEEDED", clientIp, request);
+
     // 8b. ITE Participation: log LOGIN activity event (silent no-op for non-ITE)
     after(async () => {
       try {
@@ -276,4 +279,17 @@ export async function POST(request: Request) {
       { status: 500, headers: responseHeaders() }
     );
   }
+}
+
+/** Writes the sign-in to the audit log after the response is sent, so it never changes login timing or outcome. */
+function recordLoginEvent(userId: string, action: "LOGIN_SUCCEEDED" | "LOGIN_FAILED", ipAddress: string, request: Request) {
+  after(async () => {
+    try {
+      const agent = request.headers.get("user-agent") ?? "";
+      const client = /LuminaDesktopAdmin/.test(agent) ? "desktop" : /okhttp|Expo|CFNetwork|Dart/i.test(agent) ? "mobile" : "web";
+      await db.auditLog.create({ data: { adminId: userId, targetId: userId, action, ipAddress, metadata: JSON.stringify({ client }) } });
+    } catch (err) {
+      console.error("[audit] login event", err);
+    }
+  });
 }

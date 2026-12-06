@@ -37,6 +37,7 @@ import {
   Briefcase,
   Cpu,
   Music,
+  SlidersHorizontal,
 } from "lucide-react";
 import FlashcardIcon from "@/components/icons/FlashcardIcon";
 import type { InstituteTheme } from "@/lib/theme";
@@ -209,9 +210,11 @@ const getAdminLinks = (code: string): SidebarLink[] => [
   { label: "Course Management", section: "Management", href: `/${code}/admin/courses`, icon: Library },
   { label: "Account Management", section: "Management", href: `/${code}/accounts`, icon: Users },
   ...(code === "ics" ? [{ label: "Faculty & Program Heads", section: "Management" as const, href: `/${code}/admin/faculty`, icon: Network }] : []),
+  { label: "Reports", section: "System", href: `/${code}/reports`, icon: BarChart2 },
   { label: "Audit Logs", section: "System", href: `/${code}/logs`, icon: FileText },
   { label: "Security Tools", section: "System", href: `/${code}/security`, icon: ShieldCheck },
   { label: "Database Management", section: "System", href: `/${code}/admin/database`, icon: HardDrive },
+  { label: "System Settings", section: "System", href: `/${code}/admin/settings`, icon: SlidersHorizontal },
   { label: "Support Tickets", section: "Help", href: `/${code}/admin/support-tickets`, icon: LifeBuoy },
 ];
 

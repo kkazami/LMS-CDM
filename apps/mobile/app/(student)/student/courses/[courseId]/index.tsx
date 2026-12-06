@@ -46,7 +46,9 @@ import {
   FormModal,
   ErrorBanner,
   SkeletonBlock,
+  SavedDataHint,
 } from '../../../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../../../src/lib/cached-load';
 import { TOUCH_TARGET } from '../../../../../src/lib/typography';
 import { radius, spacing } from '../../../../../src/lib/theme';
 import { percentToGradePoint, formatGradePoint, getGradeRemark, isPassing } from '../../../../../src/lib/ph-scale';
@@ -101,6 +103,7 @@ export default function StudentCourseHubScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [staleData, setStaleData] = useState(false);
 
   // Data states
   const [course, setCourse] = useState<CourseDetail | null>(null);
@@ -117,48 +120,59 @@ export default function StudentCourseHubScreen() {
 
     try {
       setErrorMessage(null);
+      // Each section is saved on the device so the course stays readable offline.
+      const cached = <T,>(key: string, fetcher: () => Promise<T>) => fetchWithCache(`student_course_${courseId}_${key}`, fetcher);
       const [courseRes, streamRes, classworkRes, peopleRes, gradesRes] = await Promise.allSettled([
-        api.courses.get(courseId),
-        activeTab === 'STREAM' ? api.courses.getStream(courseId, requestedAnnouncement) : Promise.resolve(null),
-        activeTab === 'CLASSWORK' ? api.courses.getClasswork(courseId) : Promise.resolve(null),
-        activeTab === 'PEOPLE' ? api.courses.getPeople(courseId) : Promise.resolve(null),
-        activeTab === 'GRADES' ? api.courses.getGrades(courseId) : Promise.resolve(null),
+        cached('detail', () => api.courses.get(courseId)),
+        activeTab === 'STREAM'
+          ? requestedAnnouncement
+            ? api.courses.getStream(courseId, requestedAnnouncement).then(data => ({ data, stale: false, error: null }))
+            : cached('stream', () => api.courses.getStream(courseId))
+          : Promise.resolve(null),
+        activeTab === 'CLASSWORK' ? cached('classwork', () => api.courses.getClasswork(courseId)) : Promise.resolve(null),
+        activeTab === 'PEOPLE' ? cached('people', () => api.courses.getPeople(courseId)) : Promise.resolve(null),
+        activeTab === 'GRADES' ? cached('grades', () => api.courses.getGrades(courseId)) : Promise.resolve(null),
       ]);
 
       let loadedSomething = false;
-      if (courseRes.status === 'fulfilled' && courseRes.value?.course) {
-        setCourse(courseRes.value.course as CourseDetail);
+      let stale = false;
+      if (courseRes.status === 'fulfilled' && courseRes.value.data?.course) {
+        setCourse(courseRes.value.data.course as CourseDetail);
         markUsefulContent('course');
         loadedSomething = true;
+        stale ||= courseRes.value.stale;
       }
       if (streamRes.status === 'fulfilled' && streamRes.value) {
-        setStream(streamRes.value);
+        setStream(streamRes.value.data);
         loadedSomething = true;
+        stale ||= streamRes.value.stale;
       }
       if (classworkRes.status === 'fulfilled' && classworkRes.value) {
-        setClasswork(classworkRes.value);
+        setClasswork(classworkRes.value.data);
         loadedSomething = true;
+        stale ||= classworkRes.value.stale;
       }
       if (peopleRes.status === 'fulfilled' && peopleRes.value) {
-        setPeople(peopleRes.value);
+        setPeople(peopleRes.value.data);
         loadedSomething = true;
+        stale ||= peopleRes.value.stale;
       }
       if (gradesRes.status === 'fulfilled' && gradesRes.value) {
-        setGrades(gradesRes.value);
+        setGrades(gradesRes.value.data);
         loadedSomething = true;
+        stale ||= gradesRes.value.stale;
       }
+      setStaleData(stale);
 
-      if (!loadedSomething && activeTab !== 'ATTENDANCE') {
-        const rejected = [courseRes, streamRes, classworkRes, peopleRes, gradesRes]
-          .find((r): r is PromiseRejectedResult => r.status === 'rejected');
-        const err = rejected?.reason;
-        const msg = (err && typeof err === 'object' && ('message' in err || 'error' in err))
-          ? (err.message || (typeof err.error === 'string' ? err.error : err.error?.message))
-          : null;
-        setErrorMessage(msg || 'Could not load course details. Please check your connection.');
+      const rejected = [courseRes, streamRes, classworkRes, peopleRes, gradesRes]
+        .find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (rejected && activeTab !== 'ATTENDANCE') {
+        setErrorMessage(loadedSomething
+          ? 'Part of this course could not load. Pull down or tap retry.'
+          : friendlyError(rejected.reason, 'this course'));
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to load course information.');
+      setErrorMessage(friendlyError(err, 'this course'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -427,6 +441,7 @@ export default function StudentCourseHubScreen() {
             style={{ marginBottom: s(spacing.md) }}
           />
         )}
+        <SavedDataHint visible={staleData && !errorMessage && activeTab !== 'ATTENDANCE'} label="course content" onRetry={onRefresh} />
 
         {activeTab === 'ATTENDANCE' && <AttendancePanel courseId={courseId} />}
         {loading ? (

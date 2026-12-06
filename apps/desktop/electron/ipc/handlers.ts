@@ -1,42 +1,50 @@
-import { ipcMain, BrowserWindow, dialog, Notification } from 'electron';
+import { ipcMain, BrowserWindow, dialog, app } from 'electron';
 import * as fs from 'fs';
 import { isTrustedIpc } from '../security';
+import { defaultExportPath, isSafeFileName, openExportsFolder } from './file-system';
+import { printCurrentPageToPdf } from './printing';
+import { notify } from './notifications';
+
+const EXPORT_TYPES = ['csv', 'json', 'txt', 'pdf'] as const;
+type ExportType = typeof EXPORT_TYPES[number];
+const MAX_EXPORT_CHARS = 50 * 1024 * 1024;
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 export function registerIpcHandlers(mainWindow: BrowserWindow, trustedWebUrl: string) {
   const isAuthorizedSender = (event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent) =>
     isTrustedIpc(event, mainWindow.webContents, trustedWebUrl);
-  // ─── 1. Export Data as File (CSV, JSON, TXT) ───
+
+  // ─── 1. Export Data as File (CSV, JSON, TXT as text; PDF as base64) ───
   ipcMain.handle('admin:export-file', async (event, args: {
     fileName: string;
     content: string;
-    fileType: 'csv' | 'json' | 'txt';
+    fileType: ExportType;
   }) => {
     if (!isAuthorizedSender(event)) {
       return { success: false, error: 'Unauthorized IPC origin' };
     }
-    if (!args || typeof args.fileName !== 'string' || !args.fileName || /[\\/\x00-\x1f]/.test(args.fileName) ||
-      typeof args.content !== 'string' || !['csv', 'json', 'txt'].includes(args.fileType)) {
+    if (!args || !isSafeFileName(args.fileName) || typeof args.content !== 'string' ||
+      args.content.length > MAX_EXPORT_CHARS || !EXPORT_TYPES.includes(args.fileType) ||
+      (args.fileType === 'pdf' && !BASE64.test(args.content.replace(/\s/g, '')))) {
       return { success: false, error: 'Invalid export arguments' };
     }
-    const { fileName, content, fileType } = args;
-
-    const extensions: Record<string, string[]> = {
-      csv: ['csv'],
-      json: ['json'],
-      txt: ['txt'],
-    };
+    const { content, fileType } = args;
+    const fileName = args.fileName.toLowerCase().endsWith('.' + fileType) ? args.fileName : `${args.fileName}.${fileType}`;
 
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Export Data',
-      defaultPath: fileName,
-      filters: [{ name: fileType.toUpperCase(), extensions: extensions[fileType] || ['txt'] }],
+      defaultPath: defaultExportPath(fileName),
+      filters: [{ name: fileType.toUpperCase(), extensions: [fileType] }],
     });
 
-    if (result.filePath) {
-      fs.writeFileSync(result.filePath, content, 'utf-8');
+    if (!result.filePath) return { success: false };
+    try {
+      if (fileType === 'pdf') fs.writeFileSync(result.filePath, Buffer.from(content.replace(/\s/g, ''), 'base64'));
+      else fs.writeFileSync(result.filePath, content, 'utf-8');
       return { success: true, path: result.filePath };
+    } catch (err) {
+      return { success: false, error: (err as Error).message || 'Could not save the file' };
     }
-    return { success: false };
   });
 
   // ─── 2. Print Current Page to PDF ───
@@ -44,23 +52,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow, trustedWebUrl: st
     if (!isAuthorizedSender(event)) {
       return { success: false, error: 'Unauthorized IPC origin' };
     }
-
-    const pdfData = await mainWindow.webContents.printToPDF({
-      printBackground: true,
-      landscape: false,
-    });
-
-    const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Save as PDF',
-      defaultPath: "cdm-lms-admin-report-" + new Date().toISOString().slice(0, 10) + ".pdf",
-      filters: [{ name: 'PDF', extensions: ['pdf'] }],
-    });
-
-    if (result.filePath) {
-      fs.writeFileSync(result.filePath, pdfData);
-      return { success: true, path: result.filePath };
-    }
-    return { success: false };
+    return printCurrentPageToPdf(mainWindow);
   });
 
   // ─── 3. Show Native OS Notification ───
@@ -69,11 +61,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow, trustedWebUrl: st
       return;
     }
     if (!args || typeof args.title !== 'string' || typeof args.body !== 'string') return;
-    const { title, body } = args;
-
-    if (Notification.isSupported()) {
-      new Notification({ title, body }).show();
-    }
+    notify({ title: args.title, body: args.body });
   });
 
   // ─── 4. Get App Info (Omit sensitive local filesystem paths) ───
@@ -81,8 +69,6 @@ export function registerIpcHandlers(mainWindow: BrowserWindow, trustedWebUrl: st
     if (!isAuthorizedSender(event)) {
       return null;
     }
-
-    const { app } = require('electron');
     return {
       version: app.getVersion(),
       platform: process.platform,
@@ -91,5 +77,15 @@ export function registerIpcHandlers(mainWindow: BrowserWindow, trustedWebUrl: st
       chromeVersion: process.versions.chrome,
       nodeVersion: process.versions.node,
     };
+  });
+
+  // ─── 5. Open the local exports folder ───
+  ipcMain.handle('admin:open-exports-folder', async (event) => {
+    if (!isAuthorizedSender(event)) {
+      return { success: false, error: 'Unauthorized IPC origin' };
+    }
+    const result = await openExportsFolder();
+    // Do not reveal the local path to web content.
+    return { success: result.success, ...(result.error ? { error: result.error } : {}) };
   });
 }

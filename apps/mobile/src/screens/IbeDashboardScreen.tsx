@@ -28,6 +28,7 @@ import {
 import type { Course, Announcement, TaskItem } from '@lms/types';
 import { Text } from '../components/ui/Text';
 import { ErrorBanner, FormModal, SkeletonBlock } from '../components/ui';
+import { friendlyError } from '../lib/cached-load';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { IbeHeader } from '../components/institute/IbeHeader';
@@ -115,8 +116,13 @@ export function IbeDashboardScreen({
       ]);
 
       if (coursesRes.status === 'fulfilled' && coursesRes.value?.courses) {
+        setErrorMessage(null);
         setCourses(coursesRes.value.courses);
         await setCachedData(courseCacheKey, coursesRes.value.courses);
+      } else if (coursesRes.status === 'rejected') {
+        setErrorMessage(cachedCourses?.length
+          ? 'Showing your saved classes. They could not be refreshed; check your connection and retry.'
+          : friendlyError(coursesRes.reason, 'your classes'));
       }
 
       if (announcementsRes.status === 'fulfilled' && announcementsRes.value?.announcements) {

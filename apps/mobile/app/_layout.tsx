@@ -19,6 +19,7 @@ import { studentReturnRoute } from '../src/lib/student-navigation';
 import { setCachedData } from '../src/lib/offline-storage';
 import { useAlertsStore } from '../src/stores/alerts-store';
 import { observeUsefulContent } from '../src/lib/performance';
+import { registerForPushNotificationsAsync } from '../src/lib/notifications';
 
 // Prevent splash from auto-hiding until we explicitly dismiss it
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -44,6 +45,15 @@ function RootLayout() {
   const initializeAuth = useAuthStore((s) => s.initialize);
   const verified = useAuthStore(s => s.isSessionVerified);
   useEffect(() => { if (verified) void syncCardQueue().catch(() => {}); }, [verified]);
+  // After a verified sign-in, register this device for remote push (opt-in via EXPO_PUBLIC_REMOTE_PUSH_ENABLED).
+  // registerForPushNotificationsAsync POSTs the token to /api/notifications/push-token.
+  const pushRegisteredFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!verified || !userId || process.env.EXPO_PUBLIC_REMOTE_PUSH_ENABLED !== 'true') return;
+    if (pushRegisteredFor.current === userId) return;
+    pushRegisteredFor.current = userId;
+    void registerForPushNotificationsAsync(useAuthStore.getState().api).catch(() => { pushRegisteredFor.current = null; });
+  }, [verified, userId]);
 
   useEffect(() => {
     const lifecycle = AppState.addEventListener('change', state => {

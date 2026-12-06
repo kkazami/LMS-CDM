@@ -17,7 +17,9 @@ import { Bell, CheckCheck, BookOpen, Award, Info, AlertTriangle, Trash2 } from '
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { Card } from '../../../../src/components/common/Card';
-import { Screen, ErrorBanner } from '../../../../src/components/ui';
+import { Screen, ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
+import { setCachedData } from '../../../../src/lib/offline-storage';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
 import { isIcsUser, isIteUser } from '../../../../src/lib/ite-eligibility';
 import { getOnPrimaryColor } from '../../../../src/lib/design-system';
@@ -46,17 +48,25 @@ export default function StudentAlertsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<'ALL' | 'UNREAD'>('ALL');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [staleData, setStaleData] = useState(false);
+
+  // Keep the saved copy in step with optimistic edits so offline views stay accurate.
+  useEffect(() => {
+    if (!loading && !staleData) void setCachedData('student_notifications', { notifications });
+  }, [notifications, loading, staleData]);
 
   const loadNotifications = async () => {
     setErrorMessage(null);
     try {
-      const response = await api.notifications.list();
+      const result = await fetchWithCache('student_notifications', () => api.notifications.list());
+      const response = result.data;
+      setStaleData(result.stale);
       if (response?.notifications) {
         setNotifications(response.notifications);
-        useAlertsStore.getState().setUnreadCount(response.unreadCount ?? 0);
+        if (!result.stale) useAlertsStore.getState().setUnreadCount(response.unreadCount ?? response.notifications.filter(n => !n.isRead).length);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to load notifications. Please check your connection.');
+      setErrorMessage(friendlyError(err, 'your notifications'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -283,7 +293,7 @@ export default function StudentAlertsScreen() {
                   onDismiss={() => setErrorMessage(null)}
                 />
               </View>
-            ) : undefined
+            ) : staleData ? <SavedDataHint visible label="notifications" onRetry={onRefresh} /> : undefined
           }
           ListEmptyComponent={
             <Card style={styles.emptyCard}>

@@ -8,6 +8,9 @@ import { Text } from '../../../../../src/components/ui/Text';
 import { FormModal } from '../../../../../src/components/ui/FormModal';
 import { AttendancePanel } from '../../../../../src/components/attendance/AttendancePanel';
 import { GradebookWebNotice } from '../../../../../src/components/teacher/GradebookWebNotice';
+import { InstructorGradeSummary } from '../../../../../src/components/teacher/InstructorGradeSummary';
+import { ErrorBanner, SavedDataHint } from '../../../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../../../src/lib/cached-load';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -172,6 +175,8 @@ export default function TeacherCourseDetailScreen() {
   const [participationData, setParticipationData] = useState<CourseParticipationDetailResponse | null>(null);
   const [loadingParticipation, setLoadingParticipation] = useState(false);
   const [participationError, setParticipationError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [staleData, setStaleData] = useState(false);
 
   const fetchBroadcasts = async () => {
     if (!courseId) return;
@@ -288,33 +293,32 @@ export default function TeacherCourseDetailScreen() {
 
   const loadData = useCallback(async () => {
     if (!courseId) return;
-
+    const failed: string[] = [];
+    let lastError: unknown = null;
+    let usedSaved = false;
+    // Each section loads and caches independently so one failure never blanks the others.
+    async function section<T>(key: string, label: string, fetcher: () => Promise<T>, apply: (value: T) => void) {
+      try {
+        const result = await fetchWithCache(`teacher_course_${courseId}_${key}`, fetcher);
+        apply(result.data);
+        if (result.stale) usedSaved = true;
+      } catch (err) {
+        failed.push(label);
+        lastError = err;
+      }
+    }
     try {
-      const [courseRes, streamRes, classworkRes, peopleRes, enrollmentsRes] = await Promise.allSettled([
-        api.courses.get(courseId),
-        api.courses.getStream(courseId),
-        api.courses.getClasswork(courseId),
-        api.courses.getPeople(courseId),
-        api.courses.getEnrollments(courseId, 'PENDING'),
+      await Promise.all([
+        section('detail', 'class details', () => api.courses.get(courseId), value => { if (value?.course) setCourse(value.course as CourseDetail); }),
+        section('stream', 'stream', () => api.courses.getStream(courseId), setStream),
+        section('classwork', 'classwork', () => api.courses.getClasswork(courseId), setClasswork),
+        section('people', 'people', () => api.courses.getPeople(courseId), setPeople),
+        section('enrollments', 'enrollment requests', () => api.courses.getEnrollments(courseId, 'PENDING'), value => setPendingEnrollments(value?.enrollments || [])),
       ]);
-
-      if (courseRes.status === 'fulfilled' && courseRes.value?.course) {
-        setCourse(courseRes.value.course as CourseDetail);
-      }
-      if (streamRes.status === 'fulfilled') {
-        setStream(streamRes.value);
-      }
-      if (classworkRes.status === 'fulfilled') {
-        setClasswork(classworkRes.value);
-      }
-      if (peopleRes.status === 'fulfilled') {
-        setPeople(peopleRes.value);
-      }
-      if (enrollmentsRes.status === 'fulfilled') {
-        setPendingEnrollments(enrollmentsRes.value?.enrollments || []);
-      }
-    } catch {
-      // Graceful fallback
+      setStaleData(usedSaved);
+      setLoadError(failed.length === 0 ? null
+        : failed.length === 5 ? friendlyError(lastError, 'this class')
+        : `Some sections could not load (${failed.join(', ')}). Pull down or tap retry.`);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -458,11 +462,9 @@ export default function TeacherCourseDetailScreen() {
             ...prev,
             { url: uploadRes.url, fileName: uploadRes.fileName, type: 'FILE' },
           ]);
-        } catch {
-          setCwAttachments((prev) => [
-            ...prev,
-            { url: file.uri, fileName: file.name, type: 'FILE' },
-          ]);
+        } catch (err) {
+          // A device-only file URI would be unreachable for students, so never attach it.
+          Alert.alert('Upload failed', `${file.name} could not be uploaded. ${friendlyError(err, 'the upload service').replace('Could not load the upload service. ', '')}`);
         }
       }
     } catch {
@@ -859,6 +861,8 @@ export default function TeacherCourseDetailScreen() {
           <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} counts={{ PEOPLE: pendingEnrollments.length, CLASSWORK: pendingWork }} />
         </>}
         <View style={isIcs && { padding: s(13) }}>
+        {loadError && <ErrorBanner message={loadError} onRetry={onRefresh} retryAccessibilityLabel="Retry loading this class" />}
+        <SavedDataHint visible={staleData && !loadError} label="class data" onRetry={onRefresh} />
         {loading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -907,7 +911,12 @@ export default function TeacherCourseDetailScreen() {
                   Recent Stream Posts
                 </Text>
 
-                {(!stream?.announcements || stream.announcements.length === 0) ? (
+                {!stream ? (
+                  <Card style={styles.errorCard}>
+                    <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>The class stream could not load.</Text>
+                    <Button title="Try again" variant="outline" onPress={onRefresh} />
+                  </Card>
+                ) : (!stream.announcements || stream.announcements.length === 0) ? (
                   <Card style={styles.emptyCard}>
                     <Radio size={40} color={theme.colors.textSecondary} />
                     <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
@@ -1002,7 +1011,12 @@ export default function TeacherCourseDetailScreen() {
                   Curriculum Items
                 </Text>
 
-                {(!classwork?.items || classwork.items.length === 0) ? (
+                {!classwork ? (
+                  <Card style={styles.errorCard}>
+                    <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>Classwork could not load.</Text>
+                    <Button title="Try again" variant="outline" onPress={onRefresh} />
+                  </Card>
+                ) : (!classwork.items || classwork.items.length === 0) ? (
                   <Card style={styles.emptyCard}>
                     <FileText size={40} color={theme.colors.textSecondary} />
                     <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
@@ -1075,7 +1089,12 @@ export default function TeacherCourseDetailScreen() {
               </View>
             )}
 
-            {activeTab === 'GRADEBOOK' && <GradebookWebNotice courseId={courseId} />}
+            {activeTab === 'GRADEBOOK' && courseId && (
+              <View style={{ gap: 12 }}>
+                <InstructorGradeSummary courseId={courseId} />
+                <GradebookWebNotice courseId={courseId} />
+              </View>
+            )}
 
             {/* ==================== TAB 4: PEOPLE & ENROLLMENTS ==================== */}
             {activeTab === 'PEOPLE' && (
@@ -1132,7 +1151,12 @@ export default function TeacherCourseDetailScreen() {
                   <Badge label={`${people?.totalEnrolled ?? 0} Enrolled`} variant="primary" size="sm" />
                 </View>
 
-                {(!people?.students || people.students.length === 0) ? (
+                {!people ? (
+                  <Card style={styles.errorCard}>
+                    <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>The class roster could not load.</Text>
+                    <Button title="Try again" variant="outline" onPress={onRefresh} />
+                  </Card>
+                ) : (!people.students || people.students.length === 0) ? (
                   <Card style={styles.emptyCard}>
                     <Users size={40} color={theme.colors.textSecondary} />
                     <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>

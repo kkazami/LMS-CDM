@@ -11,6 +11,7 @@ import type {
   CourseClassworkResponse,
   CreateClassworkInput,
   CoursePeopleResponse,
+  CourseStudentProfile,
   CourseGradeItem,
   CourseFeedbackComment,
   CourseSubmissionResponse,
@@ -258,6 +259,9 @@ export function createApiClient(config: ApiClientConfig) {
       getPeople: (courseId: string) =>
         request<CoursePeopleResponse>(`/api/courses/${encodeURIComponent(courseId)}/people`),
 
+      getStudentProfile: (courseId: string, studentId: string) =>
+        request<CourseStudentProfile>(`/api/courses/${encodeURIComponent(courseId)}/people/${encodeURIComponent(studentId)}`),
+
       getGrades: (courseId: string) =>
         request<CourseGradesResponse>(`/api/courses/${encodeURIComponent(courseId)}/grades`),
 
@@ -409,6 +413,23 @@ export function createApiClient(config: ApiClientConfig) {
           method: 'POST',
           body: JSON.stringify(data),
         }).then(deck => ({ deck })),
+
+      createCard: (data: { deckId: string; front: string; back: string; hint?: string; orderIndex?: number }) =>
+        request<FlashcardCard>('/api/flashcards/cards', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }).then(card => ({ card })),
+
+      updateCard: (cardId: string, data: { front?: string; back?: string; hint?: string; orderIndex?: number }) =>
+        request<FlashcardCard>('/api/flashcards/cards', {
+          method: 'PATCH',
+          body: JSON.stringify({ ...data, id: cardId }),
+        }).then(card => ({ card })),
+
+      deleteCard: (cardId: string) =>
+        request<{ ok: boolean; deletedCount: number }>(`/api/flashcards/cards?id=${encodeURIComponent(cardId)}`, {
+          method: 'DELETE',
+        }),
     },
 
     workspace: {

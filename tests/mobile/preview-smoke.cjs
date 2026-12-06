@@ -229,11 +229,10 @@ async function main() {
     await page.getByText('Saved to Notes.', { exact: true }).waitFor();
     assert.equal(await note.inputValue(), '');
     await page.getByRole('button', { name: 'Open Notes board', exact: true }).click();
-    await page.waitForURL(url => url.pathname === '/student/feature' && url.searchParams.get('feature') === 'notes');
-    const savedQuickNote = page.getByRole('button', { name: 'Untitled note', exact: true });
-    await savedQuickNote.click();
-    assert.equal(await savedQuickNote.getAttribute('aria-expanded'), 'true');
-    assert.equal(await page.getByText('Review A & B Check x < y', { exact: true }).textContent(), 'Review A & B\nCheck x < y');
+    await page.waitForURL(url => url.pathname === '/student/notes');
+    const savedQuickNote = page.getByRole('button', { name: 'Open note Untitled note', exact: true });
+    await savedQuickNote.waitFor();
+    assert.equal((await savedQuickNote.getByText(/Review A & B/).textContent()).trim(), 'Review A & B\nCheck x < y');
     const showQuickNotes = page.getByRole('button', { name: 'Show Quick Notes', exact: true });
     assert.equal(await showQuickNotes.count(), 0);
     await page.goBack();
@@ -262,7 +261,7 @@ async function main() {
     }
     for (const label of ['Dashboard', 'My Courses', 'Grades', 'Announcements']) assert.equal(await more.getByRole('button', { name: label, exact: true }).count(), 0);
     await more.getByRole('button', { name: 'Notes', exact: true }).click();
-    await page.waitForURL(url => url.pathname === '/student/feature' && url.searchParams.get('feature') === 'notes');
+    await page.waitForURL(url => url.pathname === '/student/notes');
     await savedQuickNote.waitFor();
     await showQuickNotes.click();
     await showQuickNotes.waitFor({ state: 'hidden' });
@@ -271,7 +270,7 @@ async function main() {
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();
     await more.getByRole('button', { name: 'Learning Materials', exact: true }).click();
     await page.waitForURL('**/student/learning-materials');
-    await page.getByRole('button', { name: 'Open Learning Materials', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Open interactive materials workspace', exact: true }).waitFor();
     await page.goBack();
     await page.getByText(studentGreeting, { exact: true }).waitFor();
     const calendarClass = page.getByRole('button', { name: 'ICS101 Class', exact: true }).first();
@@ -338,7 +337,10 @@ async function main() {
     assert.equal(await page.getByRole('button', { name: 'Select accent color #FF7517', exact: true }).count(), 1);
     await page.getByLabel('Deck Title', { exact: true }).fill('Synthetic saved deck');
     await page.getByRole('button', { name: 'Create Study Deck', exact: true }).click();
-    await page.getByText('Synthetic saved deck', { exact: true }).waitFor();
+    // A new deck is empty, so the app opens its card editor straight away.
+    await page.waitForURL(url => url.pathname.startsWith('/student/flashcards/manage/'));
+    await page.goBack();
+    await page.waitForURL(url => url.pathname === '/student/flashcards');
     await page.reload();
     await page.getByText('Synthetic saved deck', { exact: true }).waitFor();
     await page.screenshot({ path: path.join(output, 'flashcards-created-390.png') });
@@ -610,7 +612,9 @@ async function main() {
     await page.getByRole('tab', { name: 'Gradebook tab', exact: true }).click();
     await page.getByText('Gradebook is available in the web app only', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Open Gradebook in browser', exact: true }).waitFor();
-    assert.equal(requests.includes(`GET /api/courses/${course.id}/gradebook`), false);
+    // Editing stays on the web; mobile shows a read-only grade summary from the gradebook API.
+    await page.getByLabel('Students: 1', { exact: true }).waitFor();
+    assert.equal(requests.includes(`GET /api/courses/${course.id}/gradebook`), true);
     await page.getByRole('tab', { name: 'Classwork tab', exact: true }).click();
     for (const name of ['Create Form Assessment', 'Add Task', 'Practical Labs']) await page.getByRole('button', { name, exact: true }).waitFor();
     await page.getByRole('button', { name: 'Manage Practice 2', exact: true }).click();

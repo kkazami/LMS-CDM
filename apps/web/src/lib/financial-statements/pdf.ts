@@ -41,13 +41,13 @@ export function toLatin1(text: string): string {
     .replace(/[^\x20-\x7E\xA1-\xFF]/g, "?");
 }
 
-function textWidth(text: string, size: number, bold = false): number {
+export function textWidth(text: string, size: number, bold = false): number {
   let units = 0;
   for (let i = 0; i < text.length; i += 1) units += charWidth(text.charCodeAt(i), bold);
   return (units * size) / 1000;
 }
 
-function wrap(text: string, maxWidth: number, size: number, bold = false): string[] {
+export function wrap(text: string, maxWidth: number, size: number, bold = false): string[] {
   const clean = toLatin1(text).trim();
   if (clean === "") return [""];
   const out: string[] = [];
@@ -87,19 +87,20 @@ function pdfString(text: string): string {
   return `${out})`;
 }
 
-type Rgb = [number, number, number];
-const BLACK: Rgb = [0.1, 0.12, 0.16];
-const MUTED: Rgb = [0.4, 0.44, 0.5];
+export type Rgb = [number, number, number];
+export const BLACK: Rgb = [0.1, 0.12, 0.16];
+export const MUTED: Rgb = [0.4, 0.44, 0.5];
 const GREEN: Rgb = [0.07, 0.5, 0.25];
 const RED: Rgb = [0.75, 0.12, 0.12];
-const BLUE: Rgb = [0.15, 0.3, 0.6];
+export const BLUE: Rgb = [0.15, 0.3, 0.6];
 const AMBER: Rgb = [0.85, 0.45, 0.05];
 const GRAY: Rgb = [0.45, 0.48, 0.55];
 
 const num = (n: number) => (Math.round(n * 100) / 100).toString();
 const rgb = (c: Rgb) => `${num(c[0])} ${num(c[1])} ${num(c[2])}`;
 
-class Pdf {
+/** Minimal page writer; also used by admin reports (lib/admin-reports/pdf.ts). */
+export class Pdf {
   readonly W: number;
   readonly H: number;
   readonly margin = 40;
@@ -164,7 +165,7 @@ class Pdf {
   }
 
   /** Adds footers and serializes. */
-  finish(title: string, footerLeft?: string): Buffer {
+  finish(title: string, footerLeft?: string, producer = "CdM LMS Financial Statement Generator"): Buffer {
     const total = this.pages.length;
     this.pages.forEach((content, index) => {
       content.push(
@@ -203,7 +204,7 @@ class Pdf {
     object(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     const d = new Date();
     const stamp = `D:${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}${String(d.getUTCHours()).padStart(2, "0")}${String(d.getUTCMinutes()).padStart(2, "0")}${String(d.getUTCSeconds()).padStart(2, "0")}Z`;
-    object(5, `<< /Title ${pdfString(title)} /Producer (CdM LMS Financial Statement Generator) /CreationDate (${stamp}) >>`);
+    object(5, `<< /Title ${pdfString(title)} /Producer ${pdfString(producer)} /CreationDate (${stamp}) >>`);
     this.pages.forEach((content, i) => {
       const pageId = 6 + i * 2;
       const contentId = pageId + 1;
@@ -289,7 +290,7 @@ function columnWidths(block: ReportTableBlock, available: number): number[] {
   return natural.map((w) => Math.max(34, w * scale));
 }
 
-function drawTable(pdf: Pdf, block: ReportTableBlock) {
+export function drawTable(pdf: Pdf, block: ReportTableBlock) {
   const size = 8.5;
   const lineH = size + 2.5;
   const widths = columnWidths(block, pdf.contentWidth);

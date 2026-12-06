@@ -5,6 +5,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const institutes = await db.institute.findMany({
+    // Public endpoint: expose only directory fields.
+    select: { id: true, code: true, name: true, timezone: true, createdAt: true },
     orderBy: { name: "asc" },
   });
 

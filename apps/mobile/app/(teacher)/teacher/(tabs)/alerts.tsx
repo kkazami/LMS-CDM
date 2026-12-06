@@ -39,6 +39,10 @@ import { Badge } from '../../../../src/components/common/Badge';
 import { Button } from '../../../../src/components/common/Button';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import type { Course } from '@lms/types';
+import { ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { InstructorInbox } from '../../../../src/components/teacher/InstructorInbox';
+import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
+import { useAlertsStore } from '../../../../src/stores/alerts-store';
 
 interface EnrolledStudent {
   id: string;
@@ -79,6 +83,12 @@ export default function TeacherAlertsScreen() {
   const [enrolledStudents, setEnrolledStudents] = useState<EnrolledStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [segment, setSegment] = useState<'inbox' | 'broadcasts'>('inbox');
+  const [inboxRefresh, setInboxRefresh] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [staleData, setStaleData] = useState(false);
+  const [modalStudentsError, setModalStudentsError] = useState<string | null>(null);
+  const unreadCount = useAlertsStore((st) => st.unreadCount);
 
   // Course Scope Picker state
   const [isCoursePickerOpen, setIsCoursePickerOpen] = useState(false);
@@ -104,17 +114,19 @@ export default function TeacherAlertsScreen() {
 
   // Load courses on mount
   const loadCourses = async () => {
+    setLoadError(null);
     try {
       const instituteCode = user?.institute?.code || 'ics';
-      const response = await api.courses.list(instituteCode);
-      if (response?.courses && response.courses.length > 0) {
-        setCourses(response.courses);
-        const firstCourseId = response.courses[0].id;
+      const result = await fetchWithCache(`teacher_courses_${instituteCode}`, async () => (await api.courses.list(instituteCode)).courses ?? []);
+      setStaleData(result.stale);
+      setCourses(result.data);
+      if (result.data.length > 0) {
+        const firstCourseId = result.data.some(course => course.id === selectedCourseId) ? selectedCourseId : result.data[0].id;
         setSelectedCourseId(firstCourseId);
         await loadCourseBroadcasts(firstCourseId);
       }
-    } catch {
-      // Graceful fallback
+    } catch (err) {
+      setLoadError(friendlyError(err, 'your classes'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -124,16 +136,16 @@ export default function TeacherAlertsScreen() {
   // Load broadcasts & students for a specific course
   const loadCourseBroadcasts = async (courseId: string) => {
     if (!courseId) return;
+    setLoadError(null);
     try {
-      const res = await api.courses.getBroadcasts(courseId);
-      if (res?.broadcasts) {
-        setBroadcasts(res.broadcasts);
-      }
-      if (res?.enrolledStudents) {
-        setEnrolledStudents(res.enrolledStudents);
-      }
-    } catch {
-      // Graceful fallback
+      const result = await fetchWithCache(`teacher_broadcasts_${courseId}`, () => api.courses.getBroadcasts(courseId));
+      const res = result.data;
+      if (result.stale) setStaleData(true);
+      setBroadcasts(res?.broadcasts ?? []);
+      setEnrolledStudents(res?.enrolledStudents ?? []);
+    } catch (err) {
+      setBroadcasts([]);
+      setLoadError(friendlyError(err, 'broadcasts for this class'));
     }
   };
 
@@ -151,6 +163,12 @@ export default function TeacherAlertsScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
+    setStaleData(false);
+    if (segment === 'inbox') {
+      setInboxRefresh((n) => n + 1);
+      setRefreshing(false);
+      return;
+    }
     if (selectedCourseId) {
       await loadCourseBroadcasts(selectedCourseId);
     } else {
@@ -190,13 +208,13 @@ export default function TeacherAlertsScreen() {
     setModalCourseId(courseId);
     setSelectedStudentIds(new Set());
     setLoadingModalStudents(true);
+    setModalStudentsError(null);
     try {
       const res = await api.courses.getBroadcasts(courseId);
-      if (res?.enrolledStudents) {
-        setModalStudents(res.enrolledStudents);
-      }
-    } catch {
-      // fallback
+      setModalStudents(res?.enrolledStudents ?? []);
+    } catch (err) {
+      setModalStudents([]);
+      setModalStudentsError(friendlyError(err, 'the class roster'));
     } finally {
       setLoadingModalStudents(false);
     }
@@ -424,14 +442,14 @@ export default function TeacherAlertsScreen() {
               maxFontSizeMultiplier={maxFontSizeMultiplier}
               numberOfLines={1}
             >
-              Class Broadcasts
+              {segment === 'inbox' ? 'Inbox' : 'Class Broadcasts'}
             </Text>
             <Text
               style={[styles.headerSubtitle, { color: theme.colors.textSecondary, fontSize: font(11.5) }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
               numberOfLines={1}
             >
-              Push real-time notifications to your students
+              {segment === 'inbox' ? 'Submissions, requests and class updates' : 'Push real-time notifications to your students'}
             </Text>
           </View>
           <TouchableOpacity
@@ -459,6 +477,26 @@ export default function TeacherAlertsScreen() {
             </Text>
           </TouchableOpacity>
         </View>
+        <View accessibilityRole="tablist" style={[styles.segmentBar, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border, marginTop: s(10) }]}>
+          {([
+            { value: 'inbox' as const, label: unreadCount > 0 ? `Inbox (${unreadCount > 99 ? '99+' : unreadCount})` : 'Inbox' },
+            { value: 'broadcasts' as const, label: 'Broadcasts' },
+          ]).map(({ value, label }) => {
+            const selected = segment === value;
+            return (
+              <TouchableOpacity
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={value === 'inbox' ? `Inbox, ${unreadCount} unread` : 'Broadcasts'}
+                onPress={() => setSegment(value)}
+                style={[styles.segmentTab, selected && { backgroundColor: theme.colors.primary }]}
+              >
+                <Text style={{ color: selected ? '#FFFFFF' : theme.colors.text, fontWeight: '700', fontSize: font(12.5) }} maxFontSizeMultiplier={maxFontSizeMultiplier}>{label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </ScreenHeaderContainer>
 
       <ScrollView
@@ -479,6 +517,9 @@ export default function TeacherAlertsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
+        {segment === 'inbox' ? <InstructorInbox refreshKey={inboxRefresh} /> : <>
+        {loadError && <ErrorBanner message={loadError} onRetry={() => { setLoading(true); void loadCourses(); }} retryAccessibilityLabel="Retry loading broadcasts" />}
+        <SavedDataHint visible={staleData && !loadError} label="broadcasts" onRetry={onRefresh} />
         <View style={[styles.sectionHeaderRow, { marginBottom: s(10), gap: s(8) }]}>
           <Text
             style={[styles.sectionTitle, { color: theme.colors.text, fontSize: font(15.5) }]}
@@ -525,6 +566,18 @@ export default function TeacherAlertsScreen() {
 
         {loading ? (
           <ActivityIndicator size="small" color={theme.colors.primary} style={{ marginVertical: s(24) }} />
+        ) : loadError && broadcasts.length === 0 ? null : courses.length === 0 ? (
+          <Card style={[styles.emptyCard, { paddingVertical: s(32) }]}>
+            <View style={styles.emptyContent}>
+              <Megaphone size={s(36)} color={theme.colors.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: theme.colors.text, fontSize: font(15) }]} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+                No classes assigned yet
+              </Text>
+              <Text style={[styles.emptySubtitle, { color: theme.colors.textSecondary, fontSize: font(11.5) }]} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+                Broadcasts become available once you are assigned to a class.
+              </Text>
+            </View>
+          </Card>
         ) : broadcasts.length === 0 ? (
           <Card style={[styles.emptyCard, { paddingVertical: s(32) }]}>
             <View style={styles.emptyContent}>
@@ -651,6 +704,7 @@ export default function TeacherAlertsScreen() {
             );
           })
         )}
+        </>}
       </ScrollView>
 
       {/* ==================== COMPOSE BROADCAST MODAL ==================== */}
@@ -825,7 +879,9 @@ export default function TeacherAlertsScreen() {
                     <ActivityIndicator size="small" color={theme.colors.primary} style={{ marginVertical: 14 }} />
                   ) : filteredModalStudents.length === 0 ? (
                     <Text style={[styles.emptyPickerText, { color: theme.colors.textSecondary }]}>
-                      {modalStudents.length === 0
+                      {modalStudentsError
+                        ? modalStudentsError
+                        : modalStudents.length === 0
                         ? 'No approved students found in this course.'
                         : 'No students match your search.'}
                     </Text>
@@ -1102,6 +1158,8 @@ export default function TeacherAlertsScreen() {
 }
 
 const incumbentStyles = StyleSheet.create({
+  segmentBar: { flexDirection: 'row', borderWidth: 1, borderRadius: 12, padding: 3, gap: 3 },
+  segmentTab: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   safeArea: {
     flex: 1,
   },

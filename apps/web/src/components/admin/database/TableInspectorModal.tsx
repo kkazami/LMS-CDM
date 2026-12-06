@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { z } from "zod";
 import type { InstituteTheme } from "@/lib/theme";
 import { X, Table, Loader2, Download, Database, Layers } from "lucide-react";
+import { toast } from "@/components/common/Toast";
+import { downloadApiFile } from "@/lib/client-download";
 
 const inspectionSchema = z.object({
   model: z.string(),
@@ -95,7 +97,9 @@ export function TableInspectorModal({
   if (!modelName || typeof document === "undefined") return null;
 
   const handleExport = () => {
-    window.open(`/api/admin/database/export?model=${encodeURIComponent(modelName)}&format=json`, "_blank", "noopener,noreferrer");
+    downloadApiFile(`/api/admin/database/export?model=${encodeURIComponent(modelName)}&format=json`, `${modelName.toLowerCase()}_export.json`)
+      .then(({ fileName }) => toast.success("Export ready", fileName))
+      .catch((err) => toast.error("Export failed", err instanceof Error ? err.message : "Could not export this table."));
   };
 
   // The page entrance transform would otherwise anchor this fixed overlay to the page.

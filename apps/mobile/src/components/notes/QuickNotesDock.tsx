@@ -126,7 +126,7 @@ export function QuickNotesDock() {
 
   function openBoard() {
     setDockOpen(false);
-    router.push({ pathname: '/student/feature', params: { feature: 'notes' } });
+    router.push('/student/notes');
   }
 
   function hideShortcut() {

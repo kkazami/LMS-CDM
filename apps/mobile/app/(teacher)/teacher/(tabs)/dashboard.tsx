@@ -36,7 +36,8 @@ import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { Card } from '../../../../src/components/common/Card';
 import { Badge } from '../../../../src/components/common/Badge';
-import { Screen, SectionTitle } from '../../../../src/components/ui';
+import { Screen, SectionTitle, ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
 import { getCanonicalInstituteName } from '../../../../src/lib/theme';
 import { isIteUser, isIcsUser, isIbeUser } from '../../../../src/lib/ite-eligibility';
 import {
@@ -68,15 +69,19 @@ function TeacherDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
 
   const loadData = async () => {
+    setError(null);
     try {
       const instituteCode = user?.institute?.code || 'ics';
-      const [coursesRes] = await Promise.allSettled([
-        api.courses.list(instituteCode),
-      ]);
-      if (coursesRes.status === 'fulfilled' && coursesRes.value?.courses) {
-        setCourses(coursesRes.value.courses);
+      try {
+        const result = await fetchWithCache(`teacher_courses_${instituteCode}`, async () => (await api.courses.list(instituteCode)).courses ?? []);
+        setCourses(result.data);
+        setStale(result.stale);
+      } catch (err) {
+        setError(friendlyError(err, 'your teaching dashboard'));
       }
 
       // Fetch meetings only for ITE instructors
@@ -84,12 +89,9 @@ function TeacherDashboard() {
         try {
           setMeetingsLoading(true);
           setMeetingsError(false);
-          const meetingsRes = await api.meetings.list({ status: 'all', take: 5 });
-          if (meetingsRes?.meetings) {
-            setIteMeetings(meetingsRes.meetings);
-          } else {
-            setIteMeetings([]);
-          }
+          const meetingsRes = await fetchWithCache('teacher_dashboard_meetings', () => api.meetings.list({ status: 'all', take: 5 }));
+          setIteMeetings(meetingsRes.data?.meetings ?? []);
+          if (meetingsRes.stale) setStale(true);
         } catch {
           setMeetingsError(true);
         } finally {
@@ -98,8 +100,8 @@ function TeacherDashboard() {
       } else {
         setMeetingsLoading(false);
       }
-    } catch {
-      // Graceful fallback
+    } catch (err) {
+      setError(friendlyError(err, 'your teaching dashboard'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -194,6 +196,8 @@ function TeacherDashboard() {
         />
       }
     >
+      {error && <ErrorBanner message={error} onRetry={onRefresh} retryAccessibilityLabel="Retry loading dashboard" />}
+      <SavedDataHint visible={stale && !error} label="dashboard" onRetry={onRefresh} />
       {/* ── Compact Hero Card with Institute Gradient ── */}
       <LinearGradient
         colors={gradients.heroGradient}

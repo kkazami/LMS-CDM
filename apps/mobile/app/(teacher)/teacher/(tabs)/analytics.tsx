@@ -43,6 +43,8 @@ import {
   type ImportRowData,
 } from '../../../../src/lib/analytics-csv';
 import type { Course } from '@lms/types';
+import { ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
 
 interface ImportPreviewData {
   courseTitle: string;
@@ -84,6 +86,8 @@ export default function TeacherAnalyticsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const analyticsRequest = useRef(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [staleData, setStaleData] = useState(false);
 
   // Import Modal & Target Course Selection
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -97,26 +101,27 @@ export default function TeacherAnalyticsScreen() {
   const loadCourses = useCallback(async () => {
     try {
       const instituteCode = user?.institute?.code || 'ics';
-      const res = await api.courses.list(instituteCode);
-      if (res?.courses) {
-        setCourses(res.courses);
-      }
+      const res = await fetchWithCache(`teacher_courses_${instituteCode}`, async () => (await api.courses.list(instituteCode)).courses ?? []);
+      setCourses(res.data);
     } catch {
-      // Non-fatal
+      // Non-fatal: the class filter falls back to "All classes"; analytics errors are reported below.
     }
   }, [api, user?.institute?.code]);
 
   // Load student analytics data
   const loadAnalytics = useCallback(async () => {
     const request = ++analyticsRequest.current;
+    setLoadError(null);
     try {
-      const res = await api.analytics.getAtRisk(selectedCourseId);
+      const result = await fetchWithCache(`teacher_analytics_${selectedCourseId}`, () => api.analytics.getAtRisk(selectedCourseId));
       if (request !== analyticsRequest.current) return;
+      const res = result.data;
+      setStaleData(result.stale);
       setStudents((res?.atRiskStudents ?? []) as ExportStudentItem[]);
       setStudentTotal(res?.pagination?.total ?? null);
     } catch (err: any) {
       if (request !== analyticsRequest.current) return;
-      console.warn('Failed to load student analytics:', err?.message);
+      setLoadError(friendlyError(err, 'class analytics'));
     } finally {
       if (request === analyticsRequest.current) {
         setLoading(false);
@@ -395,6 +400,8 @@ export default function TeacherAnalyticsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
+        {loadError && <ErrorBanner message={loadError} onRetry={onRefresh} retryAccessibilityLabel="Retry loading analytics" />}
+        <SavedDataHint visible={staleData && !loadError} label="analytics" onRetry={onRefresh} />
         {/* Header with Title & Action Buttons */}
         <View style={[styles.header, compactHeader && styles.compactHeader, { marginBottom: s(12) }]}>
           <View style={!compactHeader && styles.headerLeft}>

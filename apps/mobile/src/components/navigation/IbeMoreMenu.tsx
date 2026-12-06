@@ -29,6 +29,7 @@ import {
   BarChart2,
   GraduationCap,
   type LucideIcon,
+  NotebookPen,
 } from 'lucide-react-native';
 import { Text } from '../ui/Text';
 import { Button } from '../common/Button';
@@ -139,37 +140,49 @@ export function IbeMoreMenu({
     },
   ];
 
-  // General study & workspace tools
+  // General study & workspace tools (students only: the teacher menu shows facultyTools)
   const studyTools: ToolItem[] = [
+    {
+      icon: BookOpen,
+      title: 'Learning Materials',
+      description: 'Handouts and lessons from your enrolled classes',
+      route: '/student/learning-materials',
+    },
+    {
+      icon: NotebookPen,
+      title: 'My Notes',
+      description: 'Personal notes saved to your account',
+      route: '/student/notes',
+    },
     {
       icon: Layers,
       title: 'Flashcards',
       description: 'Spaced-repetition active recall decks',
-      route: teacher ? '/teacher/flashcards' : '/student/flashcards',
+      route: '/student/flashcards',
     },
     {
       icon: CheckSquare,
       title: 'Study Tasks',
-      description: 'Personal study tasks and workspace notes',
-      route: teacher ? '/teacher/tasks' : '/student/tasks',
+      description: 'Personal study tasks and reminders',
+      route: '/student/tasks',
     },
     {
       icon: Trophy,
       title: 'Leaderboard',
       description: 'Academic rankings & top performers',
-      route: teacher ? '/teacher/leaderboard' : '/student/leaderboard',
+      route: '/student/leaderboard',
     },
     {
       icon: Award,
       title: 'Badges & Achievements',
       description: 'Learning streaks, trophies & milestones',
-      route: teacher ? '/teacher/achievements' : '/student/achievements',
+      route: '/student/achievements',
     },
     {
       icon: Bell,
       title: 'Campus Bulletins',
       description: 'Official institute notices & updates',
-      route: teacher ? '/teacher/(tabs)/alerts' : '/student/announcements',
+      route: '/student/announcements',
     },
     {
       icon: BookOpen,
@@ -234,6 +247,12 @@ export function IbeMoreMenu({
       title: 'Manage Leaderboard',
       description: 'Configure seasons, points & student rankings',
       feature: 'manage-leaderboard',
+    },
+    {
+      icon: NotebookPen,
+      title: 'My Notes',
+      description: 'Personal notes synced across your devices',
+      route: '/teacher/notes',
     },
     {
       icon: Bell,

@@ -23,6 +23,8 @@ import { Button } from '../../../../src/components/common/Button';
 import { Card } from '../../../../src/components/common/Card';
 import { getCanonicalInstituteName } from '../../../../src/lib/theme';
 import type { Course } from '@lms/types';
+import { ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
 
 export default function TeacherCoursesScreen() {
   const user = useAuthStore(s => s.user);
@@ -40,16 +42,18 @@ function TeacherCourses() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
 
   const loadCourses = async () => {
+    setError(null);
     try {
       const instituteCode = user?.institute?.code || 'ics';
-      const response = await api.courses.list(instituteCode);
-      if (response?.courses) {
-        setCourses(response.courses);
-      }
-    } catch {
-      // Graceful fallback
+      const result = await fetchWithCache(`teacher_courses_${instituteCode}`, async () => (await api.courses.list(instituteCode)).courses ?? []);
+      setCourses(result.data);
+      setStale(result.stale);
+    } catch (err) {
+      setError(friendlyError(err, 'your classes'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -153,7 +157,13 @@ function TeacherCourses() {
               colors={[theme.colors.primary]}
             />
           }
-          ListEmptyComponent={
+          ListHeaderComponent={
+            <>
+              {error && <ErrorBanner message={error} onRetry={onRefresh} retryAccessibilityLabel="Retry loading classes" />}
+              <SavedDataHint visible={stale && !error} label="classes" onRetry={onRefresh} />
+            </>
+          }
+          ListEmptyComponent={error ? undefined :
             <Card style={[styles.emptyCard, { paddingVertical: s(32) }]}>
               <BookOpen size={s(40)} color={theme.colors.textSecondary} />
               <Text

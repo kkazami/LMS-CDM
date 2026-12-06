@@ -41,16 +41,17 @@ export async function databaseAdministrator(request: Request) {
 export async function databaseRows(model: string, instituteId: string, take: number) {
   const { delegate, where } = table(db, model, instituteId);
   const [rows, totalCount] = await Promise.all([delegate.findMany({ where, take, orderBy: { id: 'asc' } }), delegate.count({ where })]);
-  const safeRows = rows.map(row => Object.fromEntries(Object.entries(row).filter(([key]) =>
-    !/password|token|secret|pin|credential|googleSubject|preferences/i.test(key))));
+  const safeRows = rows.map(row => Object.fromEntries(Object.entries(row).filter(([key]) => !SENSITIVE_COLUMN.test(key))));
   return { rows: safeRows, totalCount };
 }
 export async function databaseCount(model: string, instituteId: string) {
   const { delegate, where } = table(db, model, instituteId);
   return delegate.count({ where });
 }
+/** Columns never exposed by database tools, exports or backups. */
+export const SENSITIVE_COLUMN = /password|token|secret|pin|credential|googleSubject|preferences/i;
 const text = z.string().max(50000);
-const restoreFields = {
+export const restoreFields = {
   User: z.object({ name: z.string().trim().min(1).max(200).optional(), bio: text.optional(), phone: z.string().max(100).optional(), department: z.string().max(200).optional(), yearLevel: z.string().max(100).optional() }).strict(),
   Course: z.object({ title: z.string().trim().min(1).max(300).optional(), description: text.optional(), subject: z.string().max(300).optional(), room: z.string().max(100).optional() }).strict(),
   SyllabusItem: z.object({ title: z.string().trim().min(1).max(300).optional(), description: text.optional() }).strict(),

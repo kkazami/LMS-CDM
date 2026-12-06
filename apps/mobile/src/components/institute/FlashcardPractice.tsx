@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CheckCircle2, HelpCircle, Layers, RotateCw, X, XCircle } from 'lucide-react-native';
+import { CheckCircle2, HelpCircle, Layers, Pencil, RotateCw, X, XCircle } from 'lucide-react-native';
 import type { FlashcardCard } from '@lms/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../lib/design-system';
@@ -21,9 +21,11 @@ interface Props {
   onClose: () => void;
   onRate: (rating: 'correct' | 'incorrect') => void;
   notice?: React.ReactNode;
+  /** Opens the deck's card editor. */
+  onEdit?: () => void;
 }
 
-export function FlashcardPractice({ card, title, index, count, flipped, saving, showHint, onHint, onFlip, onClose, onRate, notice }: Props) {
+export function FlashcardPractice({ card, title, index, count, flipped, saving, showHint, onHint, onFlip, onClose, onRate, notice, onEdit }: Props) {
   const theme = useTheme(), insets = useSafeAreaInsets(), reduced = useReducedMotion();
   const rotation = useRef(new Animated.Value(0)).current;
   const entry = useRef(new Animated.Value(1)).current;
@@ -48,7 +50,9 @@ export function FlashcardPractice({ card, title, index, count, flipped, saving, 
         <Pressable accessibilityRole="button" accessibilityLabel="Close flashcard session" onPress={onClose} style={styles.icon}><X size={27} color={colors.ink} /></Pressable>
         <View style={{ flex: 1 }}><Text numberOfLines={2} style={[styles.title, { color: colors.ink }]}>{title}</Text><Text style={[styles.small, { color: colors.secondary }]}>Card {index + 1} of {count}</Text></View>
         {!!card.hint && <Pressable accessibilityRole="button" accessibilityLabel={showHint ? 'Hide hint' : 'Show hint'} accessibilityState={{ expanded: showHint }} style={styles.icon} onPress={onHint}><HelpCircle size={23} color={colors.secondary} /></Pressable>}
-        <Layers size={23} color={colors.secondary} />
+        {onEdit
+          ? <Pressable accessibilityRole="button" accessibilityLabel="Edit cards in this deck" style={styles.icon} onPress={onEdit}><Pencil size={22} color={colors.secondary} /></Pressable>
+          : <Layers size={23} color={colors.secondary} />}
       </View>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: count, now: index }} style={styles.progress}>
         {Array.from({ length: segments }, (_, segment) => <View key={segment} style={[styles.segment, { backgroundColor: segment / segments < progress ? dark ? '#F2B574' : '#A9470A' : dark ? '#414956' : '#D3D9E2', borderColor: Math.floor(progress * segments) === segment ? colors.ink : 'transparent', borderWidth: 2 }]} />)}

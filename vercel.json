@@ -7,6 +7,7 @@
   },
   "crons": [
     { "path": "/api/cron/attendance-retention", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/backup", "schedule": "0 18 * * *" },
     {
       "path": "/api/cron/risk-scan",
       "schedule": "0 2 * * *"

@@ -45,6 +45,7 @@ import {
   FileSpreadsheet,
   UserCheck,
   BookOpen,
+  NotebookPen,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../stores/auth-store';
 import { useThemeStore } from '../../stores/theme-store';
@@ -437,6 +438,34 @@ function LegacyMoreMenuDrawer({ role, children }: MoreMenuDrawerProps) {
 
                   <TouchableOpacity
                     style={styles.menuRow}
+                    onPress={() => handleNavigate('/student/learning-materials')}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel="Learning Materials"
+                  >
+                    <View style={[styles.iconBox, { backgroundColor: menuIconBg }]}>
+                      <BookOpen size={16} color={menuIconColor} />
+                    </View>
+                    <Text style={[styles.rowLabel, { color: menuTextColor }]} numberOfLines={2}>Learning Materials</Text>
+                    <ChevronRight size={14} color={menuSecondaryTextColor} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.menuRow}
+                    onPress={() => handleNavigate('/student/notes')}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel="My Notes"
+                  >
+                    <View style={[styles.iconBox, { backgroundColor: menuIconBg }]}>
+                      <NotebookPen size={16} color={menuIconColor} />
+                    </View>
+                    <Text style={[styles.rowLabel, { color: menuTextColor }]} numberOfLines={2}>My Notes</Text>
+                    <ChevronRight size={14} color={menuSecondaryTextColor} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.menuRow}
                     onPress={() => handleNavigate('/student/flashcards')}
                     activeOpacity={0.7}
                     accessibilityRole="button"
@@ -544,6 +573,20 @@ function LegacyMoreMenuDrawer({ role, children }: MoreMenuDrawerProps) {
                       </TouchableOpacity>
                     </>
                   )}
+
+                  <TouchableOpacity
+                    style={styles.menuRow}
+                    onPress={() => handleNavigate('/teacher/notes')}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel="My Notes"
+                  >
+                    <View style={[styles.iconBox, { backgroundColor: menuIconBg }]}>
+                      <NotebookPen size={16} color={menuIconColor} />
+                    </View>
+                    <Text style={[styles.rowLabel, { color: menuTextColor }]} numberOfLines={2}>My Notes</Text>
+                    <ChevronRight size={14} color={menuSecondaryTextColor} />
+                  </TouchableOpacity>
 
                   <TouchableOpacity
                     style={styles.menuRow}

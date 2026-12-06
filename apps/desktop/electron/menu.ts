@@ -1,8 +1,19 @@
 import { Menu, BrowserWindow, app, dialog } from 'electron';
-import * as fs from 'fs';
+import { getInstitute } from './state';
+import { openExportsFolder } from './ipc/file-system';
+import { printCurrentPageToPdf } from './ipc/printing';
 
-export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string) {
+export interface MenuActions {
+  /** Signs out on the server, clears the local session and shows the admin login. */
+  signOut: () => void;
+}
+
+export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string, actions: MenuActions) {
   const isMac = process.platform === 'darwin';
+  const go = (route = '') => {
+    if (mainWindow.isDestroyed()) return;
+    mainWindow.loadURL(`${WEB_URL}/${getInstitute()}${route}`).catch(() => { /* handled by did-fail-load */ });
+  };
 
   const template: Electron.MenuItemConstructorOptions[] = [
     ...(isMac ? [{
@@ -17,41 +28,27 @@ export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string) {
     {
       label: 'Navigate',
       submenu: [
-        {
-          label: 'Dashboard',
-          accelerator: 'CmdOrCtrl+1',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics'),
-        },
-        {
-          label: 'Course Management',
-          accelerator: 'CmdOrCtrl+2',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/admin/courses'),
-        },
-        {
-          label: 'Account Management',
-          accelerator: 'CmdOrCtrl+3',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/accounts'),
-        },
-        {
-          label: 'Permission Matrix',
-          accelerator: 'CmdOrCtrl+4',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/accounts/permissions'),
-        },
+        { label: 'Dashboard', accelerator: 'CmdOrCtrl+1', click: () => go() },
+        { label: 'Course Management', accelerator: 'CmdOrCtrl+2', click: () => go('/admin/courses') },
+        { label: 'Account Management', accelerator: 'CmdOrCtrl+3', click: () => go('/accounts') },
+        { label: 'Permission Matrix', accelerator: 'CmdOrCtrl+4', click: () => go('/accounts/permissions') },
+        { type: 'separator' },
+        { label: 'Audit Logs', accelerator: 'CmdOrCtrl+5', click: () => go('/logs') },
+        { label: 'Backup & Recovery', accelerator: 'CmdOrCtrl+6', click: () => go('/backup') },
+        { label: 'Security Tools', accelerator: 'CmdOrCtrl+7', click: () => go('/security') },
+        { type: 'separator' },
+        { label: 'Reports', accelerator: 'CmdOrCtrl+8', click: () => go('/reports') },
+        { label: 'System Settings', accelerator: 'CmdOrCtrl+9', click: () => go('/admin/settings') },
         { type: 'separator' },
         {
-          label: 'Audit Logs',
-          accelerator: 'CmdOrCtrl+5',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/logs'),
+          label: 'Back',
+          accelerator: isMac ? 'Cmd+[' : 'Alt+Left',
+          click: () => { if (mainWindow.webContents.navigationHistory.canGoBack()) mainWindow.webContents.navigationHistory.goBack(); },
         },
         {
-          label: 'Backup & Recovery',
-          accelerator: 'CmdOrCtrl+6',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/backup'),
-        },
-        {
-          label: 'Security Tools',
-          accelerator: 'CmdOrCtrl+7',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/security'),
+          label: 'Forward',
+          accelerator: isMac ? 'Cmd+]' : 'Alt+Right',
+          click: () => { if (mainWindow.webContents.navigationHistory.canGoForward()) mainWindow.webContents.navigationHistory.goForward(); },
         },
       ],
     },
@@ -74,7 +71,7 @@ export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string) {
       submenu: [
         { role: 'reload' },
         { role: 'forceReload' },
-        { role: 'toggleDevTools' },
+        ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }]),
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
@@ -87,49 +84,30 @@ export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string) {
     {
       label: 'Tools',
       submenu: [
+        { label: 'Create backup now', click: () => go('/admin/database?tab=backups') },
         {
-          label: 'Export Audit Log (PDF)',
-          accelerator: 'CmdOrCtrl+P',
+          label: 'Open exports folder',
           click: () => {
-            mainWindow.webContents.printToPDF({}).then((data) => {
-              dialog.showSaveDialog(mainWindow, {
-                title: 'Export Audit Log',
-                defaultPath: 'audit-log-' + new Date().toISOString().slice(0, 10) + '.pdf',
-                filters: [{ name: 'PDF', extensions: ['pdf'] }],
-              }).then(({ filePath }) => {
-                if (filePath) {
-                  fs.writeFileSync(filePath, data);
-                }
-              });
-            }).catch((err) => {
-              console.error('Failed to print PDF:', err);
+            openExportsFolder().then((result) => {
+              if (!result.success) dialog.showMessageBox(mainWindow, { type: 'error', message: 'Could not open the exports folder.', detail: result.error });
             });
           },
+        },
+        {
+          label: 'Print current page to PDF',
+          accelerator: 'CmdOrCtrl+Shift+P',
+          click: () => { void printCurrentPageToPdf(mainWindow, { announce: true }); },
         },
         { type: 'separator' },
-        {
-          label: 'Sign Out',
-          accelerator: 'CmdOrCtrl+Shift+Q',
-          click: () => {
-            mainWindow.webContents.session.clearStorageData({ storages: ['cookies'] }).then(() => {
-              mainWindow.loadURL(WEB_URL + '/login?institute=ics&desktop=admin');
-            });
-          },
-        },
+        { label: 'Sign Out', accelerator: 'CmdOrCtrl+Shift+Q', click: () => actions.signOut() },
       ],
     },
 
     {
       label: 'Help',
       submenu: [
-        {
-          label: 'Help Center',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/help'),
-        },
-        {
-          label: 'Report a problem',
-          click: () => mainWindow.loadURL(WEB_URL + '/ics/report-a-problem'),
-        },
+        { label: 'Help Center', click: () => go('/help') },
+        { label: 'Report a problem', click: () => go('/report-a-problem') },
         { type: 'separator' },
         {
           label: 'About CdM LMS Admin Console',
@@ -138,7 +116,7 @@ export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string) {
               type: 'info',
               title: 'CdM LMS — Administrator Console',
               message: 'CdM LMS Desktop Admin',
-              detail: 'Version ' + app.getVersion() + '\n\nThe administrator\'s dedicated desktop console for managing CdM LMS.\n\nFeatures: Course Management, Account Administration, RBAC Permissions, Audit Logs, Backup & Recovery, Security Tools.',
+              detail: 'Version ' + app.getVersion() + '\n\nThe administrator\'s dedicated desktop console for managing CdM LMS.\n\nFeatures: Course Management, Account Administration, RBAC Permissions, Audit Logs, Reports, System Settings, Backup & Recovery, Security Tools.',
             });
           },
         },

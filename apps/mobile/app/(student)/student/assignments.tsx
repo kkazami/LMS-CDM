@@ -4,7 +4,9 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react-native';
-import { Screen, AppHeader, ErrorBanner, SkeletonBlock } from '../../../src/components/ui';
+import { Screen, AppHeader, ErrorBanner, SkeletonBlock, SavedDataHint } from '../../../src/components/ui';
+import { fetchWithCache, friendlyError } from '../../../src/lib/cached-load';
+import type { CourseClassworkResponse } from '@lms/types';
 import { useAuthStore } from '../../../src/stores/auth-store';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { studentNotificationRoute } from '../../../src/lib/student-navigation';
@@ -27,38 +29,41 @@ export default function AssignmentsScreen() {
       if (isIcs) {
         return api.mobileDashboard.get();
       }
-      // For IBE / other institutes, construct assignments from workspace tasks & courses
-      const [tasksRes, coursesRes] = await Promise.allSettled([
-        api.workspace.getTasks(institute),
-        api.courses.list(institute),
-      ]);
-      const tasks = tasksRes.status === 'fulfilled' ? tasksRes.value?.tasks || [] : [];
-      const courses = coursesRes.status === 'fulfilled' ? coursesRes.value?.courses || [] : [];
-      const courseMap = new Map(courses.map(c => [c.id, c]));
+      // For IBE / ITE, build the list from real classwork across enrolled courses.
+      const coursesResult = await fetchWithCache(`student_courses_${institute}`, async () => (await api.courses.list(institute)).courses ?? []);
+      const courses = coursesResult.data;
+      const classworkResults = await Promise.allSettled(courses.map(course =>
+        fetchWithCache(`student_course_${course.id}_classwork`, () => api.courses.getClasswork(course.id)).then(result => ({ course, ...result }))));
+      const loaded = classworkResults.filter((r): r is PromiseFulfilledResult<{ course: typeof courses[number]; data: CourseClassworkResponse; stale: boolean; error: unknown }> => r.status === 'fulfilled').map(r => r.value);
+      const failedCourses = classworkResults.length - loaded.length;
+      const stale = coursesResult.stale || loaded.some(entry => entry.stale);
+      if (courses.length > 0 && loaded.length === 0) throw (classworkResults.find(r => r.status === 'rejected') as PromiseRejectedResult).reason;
 
-      const pendingAssignments = tasks
-        .filter(t => !t.completed && t.dueDate)
-        .map(t => {
-          const course = t.courseId ? courseMap.get(t.courseId) : null;
-          return {
-            id: t.id,
-            title: t.title,
-            description: t.description,
-            eventDate: t.dueDate!,
+      const done = new Set(['SUBMITTED', 'GRADED', 'RETURNED']);
+      const pendingAssignments = loaded.flatMap(({ course, data }) => {
+        const items = data.items ?? data.categories?.flatMap(category => category.items) ?? [];
+        return items
+          .filter(item => item.type !== 'MATERIAL' && !!item.dueDate && !done.has(item.submission?.status ?? '') && !item.submission?.isReturned)
+          .map(item => ({
+            id: `${course.id}:${item.id}`,
+            title: item.title,
+            description: item.description,
+            eventDate: item.dueDate!,
             eventType: 'assignment' as const,
-            courseId: t.courseId || '',
-            courseTitle: course?.title || 'Academic Task',
-            courseCode: course?.code || '',
-            deepLink: t.courseId ? `/${institute}/courses/${t.courseId}/classwork` : '',
+            courseId: course.id,
+            courseTitle: course.title,
+            courseCode: course.code || '',
+            deepLink: '',
+            mobileRoute: `/student/courses/${course.id}/assignment/${item.id}`,
             source: 'classwork' as const,
-            maxPoints: null,
+            maxPoints: item.maxPoints ?? null,
             professorName: '',
-            creatorId: user?.id || '',
+            creatorId: '',
             instituteId: user?.instituteId || '',
-            createdAt: t.createdAt,
-            updatedAt: t.updatedAt,
-          };
-        });
+            createdAt: item.dueDate!,
+            updatedAt: item.dueDate!,
+          }));
+      });
 
       const now = Date.now();
       const nextWeek = now + 7 * 86400000;
@@ -69,10 +74,13 @@ export default function AssignmentsScreen() {
         pendingAssignments,
         overdue: pendingAssignments.filter(event => Date.parse(event.eventDate) < now).length,
         dueSoon: pendingAssignments.filter(event => Date.parse(event.eventDate) >= now && Date.parse(event.eventDate) <= nextWeek).length,
+        stale,
+        failedCourses,
       };
     },
   });
 
+  const meta = query.data && 'failedCourses' in query.data ? query.data as { stale?: boolean; failedCourses?: number } : null;
   const items = (query.data?.pendingAssignments || [])
     .filter(event => filter === 'All' || (filter === 'Overdue' ? Date.parse(event.eventDate) < Date.now() : Date.parse(event.eventDate) >= Date.now()))
     .sort((a, b) => Date.parse(a.eventDate) - Date.parse(b.eventDate));
@@ -85,7 +93,9 @@ export default function AssignmentsScreen() {
         return;
       }
     }
-    if (item.courseId) {
+    if (item.mobileRoute) {
+      router.push(item.mobileRoute as never);
+    } else if (item.courseId) {
       router.push(`/student/courses/${item.courseId}` as never);
     } else {
       router.push('/student/tasks' as never);
@@ -120,10 +130,17 @@ export default function AssignmentsScreen() {
 
         {query.isError && (
           <ErrorBanner
-            message="Assignments could not refresh. Check your connection and retry."
+            message={friendlyError(query.error, 'your assignments')}
             onRetry={() => { void query.refetch(); }}
           />
         )}
+        {!query.isError && !!meta?.failedCourses && (
+          <ErrorBanner
+            message={`Classwork from ${meta.failedCourses} class${meta.failedCourses === 1 ? '' : 'es'} could not load. The list may be incomplete.`}
+            onRetry={() => { void query.refetch(); }}
+          />
+        )}
+        <SavedDataHint visible={!query.isError && !!meta?.stale} label="assignments" onRetry={() => { void query.refetch(); }} />
 
         {query.isPending ? (
           <View style={styles.list}>

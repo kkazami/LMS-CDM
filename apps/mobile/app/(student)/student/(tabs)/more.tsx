@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  NotebookPen,
+
   User,
   Layers,
   CheckSquare,
@@ -242,6 +244,29 @@ export default function StudentMoreScreen() {
               </View>
               <ChevronRight size={18} color={theme.colors.textSecondary} />
             </TouchableOpacity>
+
+            {[
+              { label: 'My Notes', desc: 'Personal notes saved to your account', route: '/student/notes', Icon: NotebookPen },
+              { label: 'Learning Materials', desc: 'Handouts and lessons across your classes', route: '/student/learning-materials', Icon: BookOpen },
+            ].map(({ label, desc, route, Icon }) => (
+              <TouchableOpacity
+                key={route}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                style={[styles.menuItem, { borderBottomWidth: 1, borderBottomColor: theme.colors.border }]}
+                onPress={() => router.push(route as any)}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.menuIconContainer, { backgroundColor: `${theme.colors.primary}15` }]}>
+                  <Icon size={20} color={theme.colors.primary} />
+                </View>
+                <View style={styles.menuItemText}>
+                  <Text style={[styles.menuItemTitle, { color: theme.colors.text }]}>{label}</Text>
+                  <Text style={[styles.menuItemDesc, { color: theme.colors.textSecondary }]}>{desc}</Text>
+                </View>
+                <ChevronRight size={18} color={theme.colors.textSecondary} />
+              </TouchableOpacity>
+            ))}
 
             {isIcsUser(user) && (
               <TouchableOpacity

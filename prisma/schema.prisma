@@ -434,6 +434,8 @@ model Institute {
   financialStatements FinancialStatement[]
   businessPlans       BusinessPlan[]
   ibeLearningRecords  IbeLearningRecord[]
+  backupRuns          BackupRun[]
+  systemSettings      SystemSetting[]
 }
 
 model User {
@@ -3097,4 +3099,42 @@ model IteLectureVideoProgress {
   @@unique([lectureId, studentId])
   @@index([lectureId, lastWatchedAt])
   @@index([studentId])
+}
+
+// ─── Administrator backups, system settings ───
+
+/// One institute-scoped data backup. The archive (gzipped JSON) lives in
+/// private Vercel Blob storage when configured, otherwise inline in `archive`.
+model BackupRun {
+  id            String    @id @default(cuid())
+  instituteId   String
+  triggeredById String?
+  kind          String    @default("MANUAL") // "MANUAL" | "SCHEDULED"
+  status        String    @default("RUNNING") // "RUNNING" | "SUCCEEDED" | "FAILED"
+  tables        Json      @default("{}") // { tableName: rowCount }
+  rowCount      Int       @default(0)
+  sizeBytes     Int       @default(0)
+  checksum      String    @default("") // sha256 hex of the gzipped archive
+  storage       String    @default("NONE") // "BLOB" | "DATABASE" | "NONE"
+  blobUrl       String?
+  archive       Bytes?
+  error         String?
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  institute     Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@index([instituteId, startedAt])
+}
+
+/// Institute-wide configuration values managed in Admin > System Settings.
+model SystemSetting {
+  id          String    @id @default(cuid())
+  instituteId String
+  key         String
+  value       Json
+  updatedById String?
+  updatedAt   DateTime  @default(now()) @updatedAt
+  institute   Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@unique([instituteId, key])
 }

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  NotebookPen,
   User,
   GraduationCap,
   BookOpen,
@@ -248,6 +249,23 @@ export default function TeacherMoreScreen() {
                 <ChevronRight size={s(18)} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             )}
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="My Notes"
+              style={[styles.menuItem, { borderBottomWidth: 1, borderBottomColor: theme.colors.border, paddingVertical: s(10), paddingHorizontal: s(12), minHeight: s(40) }]}
+              onPress={() => router.push('/teacher/notes' as any)}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.menuIconContainer, { backgroundColor: `${theme.colors.primary}15`, width: s(32), height: s(32), borderRadius: s(8), marginRight: s(10) }]}>
+                <NotebookPen size={s(16)} color={theme.colors.primary} />
+              </View>
+              <View style={styles.menuItemText}>
+                <Text style={[styles.menuItemTitle, { color: theme.colors.text }]}>My Notes</Text>
+                <Text style={[styles.menuItemDesc, { color: theme.colors.textSecondary }]}>Personal notes synced across your devices</Text>
+              </View>
+              <ChevronRight size={s(18)} color={theme.colors.textSecondary} />
+            </TouchableOpacity>
 
             <TouchableOpacity
               accessibilityRole="button"

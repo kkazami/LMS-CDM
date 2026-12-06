@@ -4,27 +4,28 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CdM LMS — Cannot Connect</title>
+  <title>CdM LMS — Reconnecting</title>
   <link rel="stylesheet" href="offline.css">
 </head>
 <body>
-  <div class="card">
-    <div class="icon-badge">⚡</div>
-    <h1>Cannot Connect to CdM LMS Server</h1>
-    <p class="desc">The Administrator Console could not reach <code id="server-address">the LMS server</code>. Check your connection. For local development, start the web server first.</p>
-    
-    <button class="action-btn" id="retry-btn">
-      Check Server Status
-    </button>
-
-    <div class="hint">
-      <div class="hint-title">Developer Instructions</div>
-      <div class="hint-step">Step 1: Start the web server</div>
-      <code>pnpm dev:web</code>
-      <div class="hint-step">Step 2: Restart the desktop app</div>
-      <code>pnpm dev:desktop</code>
+  <main class="card" aria-live="polite">
+    <div class="icon-badge" id="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M12 4a9.9 9.9 0 0 0-7.07 2.93L3.52 5.52A11.9 11.9 0 0 1 12 2c3.31 0 6.31 1.34 8.48 3.52l-1.41 1.41A9.9 9.9 0 0 0 12 4zm0 4c-1.93 0-3.68.78-4.95 2.05L5.64 8.64A8.96 8.96 0 0 1 12 6c2.48 0 4.73 1 6.36 2.64l-1.41 1.41A6.97 6.97 0 0 0 12 8zm0 4c-.83 0-1.58.34-2.12.88L12 15l2.12-2.12A2.99 2.99 0 0 0 12 12zm-1 6h2v4h-2z"/></svg>
     </div>
-  </div>
+    <h1 id="title">Connection to CdM LMS lost</h1>
+    <p class="desc" id="desc">The Administrator Console can't reach the LMS server right now. Your work in the console will continue where you left off once the connection is back.</p>
+
+    <div class="status" id="status" role="status">
+      <span class="dot" id="dot"></span>
+      <span id="status-text">Preparing to reconnect…</span>
+    </div>
+
+    <div class="actions">
+      <button class="action-btn" id="retry-btn" type="button">Retry now</button>
+    </div>
+
+    <p class="meta">Server: <span id="server-address">the LMS server</span></p>
+  </main>
 
   <script src="offline.js" defer></script>
 </body>

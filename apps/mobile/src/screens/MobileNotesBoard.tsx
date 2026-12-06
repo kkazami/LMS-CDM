@@ -9,22 +9,7 @@ import { Text } from '../components/ui/Text';
 import { useTheme } from '../hooks/useTheme';
 import { openSafeUrl } from '../lib/open-link';
 import { useAuthStore } from '../stores/auth-store';
-
-const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-function noteText(html: string) {
-  return html
-    .replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|tr)\s*>/gi, '\n')
-    .replace(/<li(?:\s[^>]*)?>/gi, '• ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
-      if (!name.startsWith('#')) return entities[name.toLowerCase()] ?? entity;
-      const hex = name[1].toLowerCase() === 'x';
-      const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
-      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
-    })
-    .trim();
-}
+import { noteText } from '../lib/note-text';
 
 export function MobileNotesBoard({ instituteCode, webUrl }: { instituteCode: string; webUrl: string }) {
   const theme = useTheme();
