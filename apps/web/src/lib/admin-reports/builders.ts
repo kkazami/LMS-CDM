@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { normalizeRole } from "@/lib/admin-types";
 import { getSetting } from "@/lib/system-settings";
 import { auditCategory } from "@/lib/audit-categories";
+import { orSchemaPending } from "@/lib/schema-pending";
 
 export { auditCategory };
 import { manilaDate, type ReportMetric, type ReportSection, type ReportType } from "./types";
@@ -637,8 +638,8 @@ async function support({ instituteId, from, to }: BuildContext): Promise<BuiltRe
       select: { kind: true, status: true, sizeBytes: true, rowCount: true, startedAt: true, finishedAt: true },
       orderBy: { startedAt: "desc" },
       take: 50,
-    }),
-    db.backupRun.findFirst({ where: { instituteId, status: "SUCCEEDED" }, select: { finishedAt: true }, orderBy: { startedAt: "desc" } }),
+    }).catch(orSchemaPending([])),
+    db.backupRun.findFirst({ where: { instituteId, status: "SUCCEEDED" }, select: { finishedAt: true }, orderBy: { startedAt: "desc" } }).catch(orSchemaPending(null)),
   ]);
   const total = byStatus.reduce((a, r) => a + r._count._all, 0);
   const open = byStatus.filter((r) => r.status === "OPEN" || r.status === "IN_PROGRESS").reduce((a, r) => a + r._count._all, 0);

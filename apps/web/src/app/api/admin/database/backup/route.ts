@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSchemaPendingError, schemaPendingResponse } from "@/lib/schema-pending";
 import { db } from "@/lib/db";
 import { databaseAdministrator } from "@/lib/admin-database";
 import { BACKUP_SUMMARY, createBackup, loadArchive } from "@/lib/admin-backup";
@@ -69,6 +70,7 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
+    if (isSchemaPendingError(error)) return schemaPendingResponse();
     if (error instanceof AccessError) return accountErrorResponse(error);
     if (error instanceof SyntaxError) return NextResponse.json({ message: "The backup archive could not be read." }, { status: 422 });
     return accountErrorResponse(error);
@@ -98,6 +100,7 @@ export async function POST(request: Request) {
     if (run.status !== "SUCCEEDED") return NextResponse.json({ message: run.error ?? "Backup failed.", backup }, { status: 500 });
     return NextResponse.json({ backup: { ...backup, instituteId: actor.instituteId } }, { status: 201 });
   } catch (error) {
+    if (isSchemaPendingError(error)) return schemaPendingResponse();
     return accountErrorResponse(error);
   }
 }

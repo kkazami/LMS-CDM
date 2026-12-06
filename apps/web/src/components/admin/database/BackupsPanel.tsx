@@ -81,13 +81,13 @@ export function BackupsPanel({
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/database/backup", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.message === "string" ? data.message : "");
       setBackups(data.backups ?? []);
       setSchedule(data.schedule ?? null);
       onCount((data.backups ?? []).length);
-    } catch {
-      toast.error("Backups unavailable", "Could not load backup history. Refresh to try again.");
+    } catch (e) {
+      toast.error("Backups unavailable", (e instanceof Error && e.message) || "Could not load backup history. Refresh to try again.");
     } finally {
       setLoading(false);
     }

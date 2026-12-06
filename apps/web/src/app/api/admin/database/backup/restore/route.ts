@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSchemaPendingError, schemaPendingResponse } from "@/lib/schema-pending";
 import { z } from "zod";
 import { databaseAdministrator } from "@/lib/admin-database";
 import { applyRestore, previewRestore, restoreRequestSchema } from "@/lib/admin-backup";
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
     if (!id.success) return NextResponse.json({ message: "Choose a backup to preview." }, { status: 400 });
     return NextResponse.json(await previewRestore(id.data, actor.instituteId, actor.id));
   } catch (error) {
+    if (isSchemaPendingError(error)) return schemaPendingResponse();
     return accountErrorResponse(error);
   }
 }
@@ -30,6 +32,7 @@ export async function POST(request: Request) {
     const result = await applyRestore(body.backupId, actor.instituteId, actor.id);
     return NextResponse.json({ success: true, ...result, message: `Restored ${result.restored} record(s) from the backup.` });
   } catch (error) {
+    if (isSchemaPendingError(error)) return schemaPendingResponse();
     if (error instanceof z.ZodError) return NextResponse.json({ message: "Confirm the restore for a specific backup." }, { status: 400 });
     return accountErrorResponse(error);
   }

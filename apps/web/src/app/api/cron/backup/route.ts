@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { createBackup } from "@/lib/admin-backup";
 import { getSetting } from "@/lib/system-settings";
+import { isSchemaPendingError, SCHEMA_PENDING_MESSAGE } from "@/lib/schema-pending";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
       const run = await createBackup(institute.id, null, "SCHEDULED");
       results.push({ institute: institute.code, status: run.status, backupId: run.id });
     } catch (err) {
+      if (isSchemaPendingError(err)) return NextResponse.json({ message: SCHEMA_PENDING_MESSAGE }, { status: 503 });
       console.error("[BACKUP_CRON_ERROR]", institute.code, err);
       results.push({ institute: institute.code, status: "FAILED" });
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { isSchemaPendingError, schemaPendingResponse } from "@/lib/schema-pending";
 import { denyLegacyApi } from "@/lib/super-user-v1/legacy-entry-guard";
 import { getClientIp, requireAdmin } from "@/lib/rbac";
 import { boundedJson } from "@/lib/roster/policy";
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
       }),
     });
   } catch (err) {
+    if (isSchemaPendingError(err)) return schemaPendingResponse();
     return errorResponse(err);
   }
 }
@@ -88,6 +90,7 @@ export async function PUT(request: Request) {
     });
     return NextResponse.json({ message: `${changes.length} setting${changes.length === 1 ? "" : "s"} updated.`, changed: changes.length });
   } catch (err) {
+    if (isSchemaPendingError(err)) return schemaPendingResponse();
     return errorResponse(err);
   }
 }

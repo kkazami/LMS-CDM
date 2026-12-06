@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { orSchemaPending } from "@/lib/schema-pending";
 
 /**
  * Institute configuration managed in Admin > System Settings. Each key has a
@@ -68,7 +69,10 @@ export function isSettingKey(key: string): key is SettingKey {
 }
 
 export async function getSettings(instituteId: string): Promise<Record<SettingKey, SettingValue> & { _meta: Record<string, { updatedAt: string; updatedById: string | null }> }> {
-  const rows = await db.systemSetting.findMany({ where: { instituteId }, select: { key: true, value: true, updatedAt: true, updatedById: true } });
+  // Before the SystemSetting migration is applied every key reads as its default.
+  const rows = await db.systemSetting
+    .findMany({ where: { instituteId }, select: { key: true, value: true, updatedAt: true, updatedById: true } })
+    .catch(orSchemaPending([]));
   const values = Object.fromEntries(SETTING_KEYS.map((k) => [k, SETTING_DEFINITIONS[k].default])) as Record<SettingKey, SettingValue>;
   const meta: Record<string, { updatedAt: string; updatedById: string | null }> = {};
   for (const row of rows) {
@@ -81,7 +85,9 @@ export async function getSettings(instituteId: string): Promise<Record<SettingKe
 }
 
 export async function getSetting<K extends SettingKey>(instituteId: string, key: K): Promise<(typeof SETTING_DEFINITIONS)[K]["default"] | SettingValue> {
-  const row = await db.systemSetting.findUnique({ where: { instituteId_key: { instituteId, key } }, select: { value: true } });
+  const row = await db.systemSetting
+    .findUnique({ where: { instituteId_key: { instituteId, key } }, select: { value: true } })
+    .catch(orSchemaPending(null));
   const parsed = SETTING_DEFINITIONS[key].schema.safeParse(row?.value);
   return parsed.success ? parsed.data : SETTING_DEFINITIONS[key].default;
 }
