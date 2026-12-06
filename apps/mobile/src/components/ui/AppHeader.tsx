@@ -8,7 +8,8 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, ChevronLeft } from 'lucide-react-native';
+import { icsInk, icsType, tapHaptic } from '../../lib/ics-design';
 import { useTheme } from '../../hooks/useTheme';
 import { useResponsive } from '../../hooks/useResponsive';
 import { TOUCH_TARGET } from '../../lib/typography';
@@ -36,17 +37,16 @@ export function HeaderIconButton({
   disabled = false,
 }: HeaderIconButtonProps) {
   const { isIcsV2 } = useMobilePresentation();
-  const theme = useTheme();
   return (
     <TouchableOpacity
-      onPress={onPress}
+      onPress={isIcsV2 ? () => { tapHaptic('selection'); onPress(); } : onPress}
       disabled={disabled}
       accessible={true}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       activeOpacity={0.7}
-      style={[styles.iconButton, isIcsV2 && { minWidth: 48, minHeight: 48, borderRadius: 24, backgroundColor: theme.colors.cardSecondary }, style]}
+      style={[styles.iconButton, isIcsV2 && { minWidth: 44, minHeight: 44, borderRadius: 22 }, style]}
     >
       {children}
     </TouchableOpacity>
@@ -94,6 +94,62 @@ export function AppHeader({
       router.back();
     }
   };
+
+  if (isIcsV2) {
+    const ink = icsInk(theme.isDark);
+    const bg = backgroundColor || theme.colors.background;
+    // Detail screens: compact bar with a centered title, like an iOS navigation bar.
+    if (showBack) {
+      return (
+        <View style={[{ backgroundColor: bg, paddingTop: headerPaddingTop }, style]}>
+          <View style={v2.bar}>
+            <View style={v2.side}>
+              <TouchableOpacity
+                onPress={handleBack}
+                accessibilityRole="button"
+                accessibilityLabel={backAccessibilityLabel}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                activeOpacity={0.6}
+                style={v2.back}
+              >
+                <ChevronLeft size={28} color={ink} strokeWidth={2.2} />
+              </TouchableOpacity>
+            </View>
+            <View style={v2.center}>
+              <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.3}
+                style={[icsType.headline, { color: theme.colors.text, textAlign: 'center' }]}>
+                {title}
+              </Text>
+              {Boolean(subtitle) && (
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.3}
+                  style={[icsType.caption, { color: theme.colors.textSecondary, textAlign: 'center', fontWeight: '400' }]}>
+                  {subtitle}
+                </Text>
+              )}
+            </View>
+            <View style={[v2.side, v2.right]}>{rightAction}</View>
+          </View>
+        </View>
+      );
+    }
+    // Top-level screens: iOS large title.
+    return (
+      <View style={[{ backgroundColor: bg, paddingTop: headerPaddingTop }, style]}>
+        {rightAction ? <View style={[v2.bar, { justifyContent: 'flex-end' }]}>{rightAction}</View> : <View style={{ height: 8 }} />}
+        <View style={v2.large}>
+          <Text accessibilityRole="header" numberOfLines={titleNumberOfLines > 1 ? titleNumberOfLines : 2} maxFontSizeMultiplier={1.25}
+            style={[icsType.largeTitle, { color: theme.colors.text }]}>
+            {title}
+          </Text>
+          {Boolean(subtitle) && (
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={[icsType.callout, { color: theme.colors.textSecondary, marginTop: 2 }]}>
+              {subtitle}
+            </Text>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View
@@ -162,6 +218,15 @@ export function AppHeader({
     </View>
   );
 }
+
+const v2 = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 8 },
+  side: { flex: 1, flexBasis: 0, flexDirection: 'row', alignItems: 'center' },
+  right: { justifyContent: 'flex-end', gap: 2 },
+  center: { flexShrink: 1, maxWidth: '64%', alignItems: 'center' },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 2 },
+  large: { paddingHorizontal: 20, paddingBottom: 12 },
+});
 
 const styles = StyleSheet.create({
   container: {

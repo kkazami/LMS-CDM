@@ -86,7 +86,7 @@ export function IcsHelp({ theme, role, onContact }: { theme: InstituteTheme; rol
   }
 
   return (
-      <section aria-labelledby="ask-help" className="rounded-2xl border border-theme bg-surface p-5 sm:p-6">
+      <section aria-labelledby="ask-help" className="rounded-2xl border border-theme bg-surface p-4 sm:p-6">
         <h2 id="ask-help" className="text-lg font-semibold text-primary-theme">Ask a question</h2>
         <form onSubmit={ask} className="mt-4 space-y-3">
           <label htmlFor="help-question" className="block text-sm font-medium text-primary-theme">What do you need help with?</label>
@@ -101,9 +101,9 @@ export function IcsHelp({ theme, role, onContact }: { theme: InstituteTheme; rol
             placeholder={questionExamples[role]}
             className="block w-full resize-y rounded-xl border border-theme bg-canvas px-3.5 py-3 text-base text-primary-theme placeholder:text-secondary-theme focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--institute-ink) sm:text-sm"
           />
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p id="help-question-hint" className="text-sm text-secondary-theme">{role === 'ADMIN' ? 'Search the admin guides. ' : 'AI answers use the LMS guides. '}Leave out passwords, codes, and personal details.</p>
-            <Button theme={theme} type="submit" loading={pending} disabled={!question.trim()}>{pending ? 'Looking for an answer…' : 'Ask'}</Button>
+            <Button theme={theme} type="submit" loading={pending} disabled={!question.trim()} className="w-full sm:w-auto">{pending ? 'Looking for an answer…' : 'Ask'}</Button>
           </div>
         </form>
         <div role="status" aria-atomic="true" className="sr-only">

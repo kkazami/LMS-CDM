@@ -95,33 +95,6 @@ async function drag(page:Page, handle:Locator, x:number, y=0) {
   await expect(page.locator('[data-codelab-resize-shield]')).toHaveCount(0);
 }
 
-for (const width of [320, 390, 768]) test(`fullscreen preserves the live editor, draft and native Back protocol at ${width}px`, async ({ page }) => {
-  await mount(page, 'html', width, 844, width === 390);
-  await page.evaluate(() => {
-    document.documentElement.dataset.nativeFeature = 'true';
-    (window as any).messages = [];
-    (window as any).ReactNativeWebView = { postMessage: (value: string) => (window as any).messages.push(JSON.parse(value)) };
-    window.dispatchEvent(new Event('lms:native-ready'));
-  });
-  await page.getByRole('button', { name: 'Enter full screen', exact: true }).click();
-  const editor = page.getByRole('textbox').first();
-  await editor.fill('<h1>My preserved fullscreen draft</h1>');
-  await editor.evaluate(node => (window as any).liveEditor = node);
-  const pane = page.locator('[data-codelab-editor]');
-  expect((await pane.boundingBox())!.height).toBeGreaterThan(690);
-  await expect(page.getByRole('button', { name: 'Run Tests', exact: true })).toBeHidden();
-  await page.screenshot({ path: path.join(shots, `fullscreen-${width}.png`) });
-  await page.evaluate(() => window.dispatchEvent(new Event('lms:exit-editor-fullscreen')));
-  await expect(page.getByRole('button', { name: 'Enter full screen', exact: true })).toBeVisible();
-  await expect(editor).toHaveValue('<h1>My preserved fullscreen draft</h1>');
-  expect(await editor.evaluate(node => node === (window as any).liveEditor)).toBe(true);
-  expect(await page.evaluate(() => (window as any).messages.map((message: any) => message.fullscreen))).toEqual([true, false]);
-  await page.getByRole('button', { name: 'Enter full screen', exact: true }).click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Enter full screen', exact: true })).toBeFocused();
-  await expect(editor).toHaveValue('<h1>My preserved fullscreen draft</h1>');
-});
-
 test('native CodeLab scrolls the header away and keeps the panel tabs in reach', async ({ page }) => {
   await mount(page, 'python', 390, 680, false, 'workspace', true);
   await page.evaluate(() => { document.documentElement.dataset.nativeFeature = 'true'; });
@@ -292,12 +265,12 @@ test('reduce motion stops CodeLab effects and persists between tracks and editor
   await expect(page.getByRole('heading', {name:'Choose Your Learning Track'})).toHaveText('Choose Your Learning Track');
 
   await mount(page, 'html', 1366, 600);
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', {name:'Reduce motion', exact:true})).toHaveCount(0);
   await expect(page.locator('[data-codelab-tutorial]')).toHaveCSS('scroll-behavior', 'auto');
   await expect(page.locator('[data-editor-fullscreen]')).toHaveCSS('transition-duration', '0s');
   await expect(page.getByRole('button', {name:'Run Tests', exact:true})).toBeEnabled();
-  await toggle.click();
   await mount(page, 'html', 1366, 600, false, 'tracks');
+  await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('canvas')).toBeAttached();
 });

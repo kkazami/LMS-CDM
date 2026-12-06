@@ -11,7 +11,7 @@ import { useAuthStore } from '../../stores/auth-store';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { icsPresentation } from '../../lib/mobile-presentation';
 import { studentNotificationRoute } from '../../lib/student-navigation';
-import { schoolDateKey, schoolTime } from '../../lib/ics-calendar';
+import { schoolShortDate, schoolTime } from '../../lib/ics-calendar';
 
 export function IcsDashboardOverview({ teacher, data, onQueue }: {
   teacher: boolean; data?: MobileDashboard; onQueue: (queue: 'grading' | 'requests') => void;
@@ -27,16 +27,16 @@ export function IcsDashboardOverview({ teacher, data, onQueue }: {
   const pending = courses.reduce((sum, c) => sum + c.pendingWorkCount, 0);
   const requests = courses.reduce((sum, c) => sum + c.pendingCount, 0);
   const compact = fontScale > 1.3;
-  const greeting = teacher ? `Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, Professor.` : `A fresh day, ${name}.`;
+  const hour = new Date().getHours();
+  const greeting = `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${teacher ? 'Professor' : name}.`;
   return <View>
     <FadeInView duration={220} translateY={6}>
       <View style={styles.welcome}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={compact ? undefined : 1.3}
           style={[styles.greeting, ink, !compact && fontsReady && { fontFamily: 'DMSerifDisplay-Regular', fontWeight: '400' }, compact && styles.compactGreeting]}>{greeting}</Text>
-        {!compact && !teacher && <Text style={[styles.welcomeLine, { color: accent }]}>Make room for learning.</Text>}
         <Text style={[styles.summary, muted]}>{data
           ? teacher ? `${courses.length} classes · ${courses.reduce((n, c) => n + (c.enrolledCount || 0), 0)} students`
-            : `${courses.length} courses · ${data.overdue} overdue · ${data.dueSoon} due soon`
+            : `${courses.length} classes · ${data.overdue} overdue · ${data.dueSoon} due soon`
           : 'Loading your learning space…'}</Text>
       </View>
     </FadeInView>
@@ -61,7 +61,7 @@ export function IcsDashboardOverview({ teacher, data, onQueue }: {
           style={[styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.border }]}>
           <View style={[styles.icon, { backgroundColor: tint }]}><BookOpen color={accent} size={21} aria-hidden /></View>
           <View style={styles.rowCopy}><Text style={[styles.rowTitle, ink]}>{item.title}</Text><Text style={[styles.detail, muted]}>{item.courseCode || item.courseTitle}</Text>
-            <View style={styles.date}><Clock size={12} color={accent} aria-hidden /><Text style={[styles.detail, { color: accent }]}>{schoolDateKey(item.eventDate)} · {schoolTime(item.eventDate)}</Text></View>
+            <View style={styles.date}><Clock size={12} color={accent} aria-hidden /><Text style={[styles.detail, { color: accent }]}>{schoolShortDate(item.eventDate)} · {schoolTime(item.eventDate)}</Text></View>
           </View><ChevronRight color={theme.colors.textSecondary} size={18} aria-hidden />
         </SurfacePressable>)}
       </View>

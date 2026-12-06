@@ -1,4 +1,5 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
+import { ModalBackdropPress } from '../../../../src/components/ui/SheetModal';
 import { Text } from '../../../../src/components/ui/Text';
 import { PagedContent } from '../../../../src/components/ui/PagedContent';
 import React, { useEffect, useState, useMemo } from 'react';
@@ -28,7 +29,9 @@ import Svg, { Rect, Circle, Line as SvgLine, Path, Text as SvgText, G } from 're
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { Card } from '../../../../src/components/common/Card';
-import { Screen, ErrorBanner } from '../../../../src/components/ui';
+import { Screen, ErrorBanner, AppHeader, SegmentedControl } from '../../../../src/components/ui';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { icsInk, icsTint, icsType } from '../../../../src/lib/ics-design';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
 import { getCachedData, setCachedData } from '../../../../src/lib/offline-storage';
 import {
@@ -72,6 +75,7 @@ export default function StudentGradesScreen() {
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
   const { headerPaddingTop } = useResponsive();
+  const { isIcsV2 } = useMobilePresentation();
 
   const [activeTab, setActiveTab] = useState<SubTab>('dashboard');
   const [selectedCourseId, setSelectedCourseId] = useState('all');
@@ -222,7 +226,13 @@ export default function StudentGradesScreen() {
   return (
     <Screen scrollable={false}>
       {/* ── Screen Header ── */}
-      <View
+      {isIcsV2 ? <>
+        <AppHeader title="Grades" />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+          <SegmentedControl accessibilityLabel="Grade views" value={activeTab} onChange={setActiveTab}
+            options={SUB_TABS.map(tab => ({ value: tab.key, label: tab.label }))} />
+        </View>
+      </> : <View
         style={[
           styles.topHeader,
           {
@@ -282,7 +292,7 @@ export default function StudentGradesScreen() {
             );
           })}
         </ScrollView>
-      </View>
+      </View>}
 
       {/* ── Content Area ── */}
       <ScrollView
@@ -308,7 +318,22 @@ export default function StudentGradesScreen() {
         )}
 
         {/* ── Shared "Subject" Selector (Task 3: Shared across all 3 sub-tabs) ── */}
-        {enrolledCourses.length > 0 && (
+        {enrolledCourses.length > 0 && isIcsV2 && (
+          <TouchableOpacity
+            onPress={() => setIsCoursePickerOpen(true)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Subject filter, currently ${selectedCourseLabel}`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 4, marginBottom: 8, minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: theme.colors.card }}
+          >
+            <View style={{ width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: icsTint(theme.isDark) }}>
+              <BookOpen size={16} color={icsInk(theme.isDark)} />
+            </View>
+            <Text numberOfLines={1} style={[icsType.body, { flex: 1, color: theme.colors.text, fontWeight: '600' }]}>{selectedCourseLabel}</Text>
+            <ChevronDown size={18} color={theme.colors.textMuted} />
+          </TouchableOpacity>
+        )}
+        {enrolledCourses.length > 0 && !isIcsV2 && (
           <TouchableOpacity
             style={[
               styles.sharedSubjectDropdown,
@@ -1156,6 +1181,7 @@ export default function StudentGradesScreen() {
         onRequestClose={() => setIsCoursePickerOpen(false)}
       >
         <View style={styles.modalBackdrop}>
+          <ModalBackdropPress onPress={() => setIsCoursePickerOpen(false)} />
           <View
             style={[
               styles.modalSheet,

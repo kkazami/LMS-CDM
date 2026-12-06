@@ -10,7 +10,9 @@ import type { CourseClassworkResponse } from '@lms/types';
 import { useAuthStore } from '../../../src/stores/auth-store';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { studentNotificationRoute } from '../../../src/lib/student-navigation';
-import { schoolDateKey, schoolTime } from '../../../src/lib/ics-calendar';
+import { schoolDateKey, schoolShortDateTime, schoolTime } from '../../../src/lib/ics-calendar';
+import { useMobilePresentation } from '../../../src/components/presentation/MobilePresentation';
+import { SegmentedControl } from '../../../src/components/ui/SegmentedControl';
 
 export default function AssignmentsScreen() {
   const theme = useTheme();
@@ -21,6 +23,7 @@ export default function AssignmentsScreen() {
 
   const institute = (user?.institute?.code || 'ics').toLowerCase();
   const isIcs = institute === 'ics';
+  const calm = useMobilePresentation().isIcsV2 && isIcs;
 
   const query = useQuery({
     queryKey: ['assignments-screen', user?.id, institute],
@@ -104,8 +107,14 @@ export default function AssignmentsScreen() {
 
   return (
     <Screen>
-      <AppHeader title="Assignments" subtitle="Pending coursework and deadlines" showBack />
+      <AppHeader title="Assignments" subtitle={calm ? undefined : 'Pending coursework and deadlines'} showBack />
       <View style={styles.responsiveContainer}>
+        {calm ? (
+          <View style={styles.filters}>
+            <SegmentedControl accessibilityLabel="Assignment filter" value={filter} onChange={setFilter} style={{ flex: 1 }}
+              options={['All', 'Overdue', 'Upcoming'].map(label => ({ value: label, label }))} />
+          </View>
+        ) : (
         <View style={styles.filters}>
           {['All', 'Overdue', 'Upcoming'].map(label => (
             <Pressable
@@ -127,6 +136,7 @@ export default function AssignmentsScreen() {
             </Pressable>
           ))}
         </View>
+        )}
 
         {query.isError && (
           <ErrorBanner
@@ -165,7 +175,7 @@ export default function AssignmentsScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Open assignment ${item.title}`}
-                style={[styles.item, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
+                style={[styles.item, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }, calm && styles.calmItem]}
                 onPress={() => handleItemPress(item)}
               >
                 <View style={{ flex: 1, gap: 6 }}>
@@ -185,7 +195,7 @@ export default function AssignmentsScreen() {
                     }}
                   >
                     {Date.parse(item.eventDate) < Date.now() ? 'Overdue · ' : 'Due · '}
-                    {schoolDateKey(item.eventDate)} · {schoolTime(item.eventDate)} GMT+8
+                    {calm ? schoolShortDateTime(item.eventDate) : `${schoolDateKey(item.eventDate)} · ${schoolTime(item.eventDate)} GMT+8`}
                   </Text>
                 </View>
                 <ChevronRight size={20} color={theme.colors.textSecondary} />
@@ -218,6 +228,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
+  calmItem: { borderWidth: 0, borderRadius: 16 },
   list: {
     padding: 16,
     paddingBottom: 40,

@@ -38,6 +38,9 @@ function createMobileFixture() {
         return response({ success: true, submission: grades[student.id]['work-1'] });
       }
       if (url.pathname.endsWith('/gradebook')) return response({ course, students: [student], assignments: [{ id: 'work-1', title: 'Practice 2', maxPoints: 100, type: 'ASSIGNMENT' }], grades });
+      if (/^\/api\/courses\/[^/]+\/people\/[^/]+$/.test(url.pathname)) {
+        return response({ phone: null, department: 'Computer Science', coverColor: null, progress: { level: 3, tier: 'Bronze', icon: '🔥', currentLevelProgress: 40, expToNextLevel: 100, progressPercent: 40, streak: 2, badgeCount: 1 } });
+      }
       if (url.pathname.endsWith('/people')) {
         const students = user.role === 'PROFESSOR' && url.pathname === `/api/courses/${course.id}/people` ? [
           { ...student, enrollmentId: 'fixture-enrollment-1' },

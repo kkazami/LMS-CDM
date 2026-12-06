@@ -24,6 +24,7 @@ import { useTheme } from '../../src/hooks/useTheme';
 import { Input } from '../../src/components/common/Input';
 import { Button } from '../../src/components/common/Button';
 import { API_BASE_URL } from '../../src/lib/constants';
+import { icsInk, icsTint } from '../../src/lib/ics-design';
 
 interface ProgramOption {
   code: string;
@@ -99,6 +100,9 @@ export default function RegisterScreen() {
   const goldAccent = theme.isDark ? '#FFAE19' : '#D97706';
   const goldBg = theme.isDark ? '#3D2A08' : '#FFFDF5';
   const goldBorder = theme.isDark ? '#6B4C0A' : '#FDE68A';
+  // ICS gets the calmer layout; ITE and IBE keep the original look.
+  const calm = process.env.EXPO_PUBLIC_ICS_UI_V2 === 'true' && instituteCode === 'ics';
+  const ink = icsInk(theme.isDark);
 
   function handleInstituteChange(nextCode: string) {
     setInstitute(nextCode);
@@ -204,16 +208,16 @@ export default function RegisterScreen() {
               style={{
                 flex: 1,
                 padding: 14,
-                borderRadius: 8,
                 borderWidth: 1,
+                borderRadius: calm ? 12 : 8,
                 borderColor:
-                  instituteCode === code
+                  calm && instituteCode === code ? 'transparent' : instituteCode === code
                     ? code === 'ibe'
                       ? goldAccent
                       : theme.colors.primary
                     : theme.colors.border,
                 backgroundColor:
-                  instituteCode === code
+                  calm && instituteCode === code ? icsTint(theme.isDark) : instituteCode === code
                     ? code === 'ibe'
                       ? goldBg
                       : theme.colors.primary
@@ -225,7 +229,7 @@ export default function RegisterScreen() {
                   textAlign: 'center',
                   fontWeight: '700',
                   color:
-                    instituteCode === code
+                    calm && instituteCode === code ? ink : instituteCode === code
                       ? code === 'ibe'
                         ? goldAccent
                         : getOnPrimaryColor(theme)
@@ -411,7 +415,7 @@ export default function RegisterScreen() {
           secureTextEntry
           editable={!busy}
         />
-        <Text style={{ color: theme.colors.textSecondary, marginBottom: 16 }}>
+        <Text style={{ color: theme.colors.textSecondary, marginBottom: 16, ...(calm ? { fontSize: 13, lineHeight: 18, marginTop: -6 } : null) }}>
           Use 8+ characters with uppercase, lowercase, and a number.
         </Text>
         <Input
@@ -422,30 +426,45 @@ export default function RegisterScreen() {
           secureTextEntry
           editable={!busy}
         />
-        <Button
-          title="Read Terms and Conditions"
-          variant="ghost"
-          onPress={() => {
-            void Linking.openURL(API_BASE_URL + '/terms');
-          }}
-        />
-        <Button
-          title="Read Privacy Policy"
-          variant="ghost"
-          onPress={() => {
-            void Linking.openURL(API_BASE_URL + '/privacy');
-          }}
-        />
-        <Button
-          title={
-            acceptedPolicies
-              ? '✓ I accept the Terms and Privacy Policy'
-              : 'Accept the Terms and Privacy Policy'
-          }
-          variant="outline"
-          disabled={busy}
-          onPress={() => setAccepted(!acceptedPolicies)}
-        />
+        {calm ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 4 }}>
+            <Pressable accessibilityRole="checkbox" accessibilityLabel="I agree to the Terms and Conditions and acknowledge the Privacy Policy" accessibilityState={{ checked: acceptedPolicies, disabled: busy }} disabled={busy} onPress={() => setAccepted(!acceptedPolicies)} style={{ width: 44, minHeight: 44, paddingTop: 2 }}>
+              <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: acceptedPolicies ? theme.colors.text : theme.colors.textSecondary, backgroundColor: acceptedPolicies ? theme.colors.text : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {acceptedPolicies && <Check size={14} color={theme.colors.background} strokeWidth={3} />}
+              </View>
+            </Pressable>
+            <Text style={{ flex: 1, color: theme.colors.textSecondary, fontSize: 14, lineHeight: 21 }}>
+              I agree to the <Text accessibilityRole="link" onPress={() => { void Linking.openURL(API_BASE_URL + '/terms'); }} style={{ color: theme.colors.text, fontWeight: '600' }}>Terms and Conditions</Text> and acknowledge the <Text accessibilityRole="link" onPress={() => { void Linking.openURL(API_BASE_URL + '/privacy'); }} style={{ color: theme.colors.text, fontWeight: '600' }}>Privacy Policy</Text>.
+            </Text>
+          </View>
+        ) : (
+          <>
+          <Button
+            title="Read Terms and Conditions"
+            variant="ghost"
+            onPress={() => {
+              void Linking.openURL(API_BASE_URL + '/terms');
+            }}
+          />
+          <Button
+            title="Read Privacy Policy"
+            variant="ghost"
+            onPress={() => {
+              void Linking.openURL(API_BASE_URL + '/privacy');
+            }}
+          />
+          <Button
+            title={
+              acceptedPolicies
+                ? '✓ I accept the Terms and Privacy Policy'
+                : 'Accept the Terms and Privacy Policy'
+            }
+            variant="outline"
+            disabled={busy}
+            onPress={() => setAccepted(!acceptedPolicies)}
+          />
+          </>
+        )}
         {error ? (
           <Text
             accessibilityRole="alert"
@@ -463,20 +482,36 @@ export default function RegisterScreen() {
           onPress={submit}
           loading={busy}
           disabled={busy}
-          style={{ marginTop: 20 }}
+          style={calm ? { marginTop: 20, borderRadius: 12, minHeight: 50 } : { marginTop: 20 }}
         />
-        <Button
-          title="Back to sign in"
-          variant="ghost"
-          onPress={() => router.replace('/(auth)/login')}
-        />
-        <Button
-          title="Register with Google in the web portal"
-          variant="ghost"
-          onPress={() => {
-            void Linking.openURL(API_BASE_URL + '/register?institute=' + instituteCode);
-          }}
-        />
+        {calm ? (
+          <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 12 }}>
+              <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>Already have an account?</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Back to sign in" onPress={() => router.replace('/(auth)/login')} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Text style={{ color: ink, fontSize: 14, fontWeight: '600' }}>Sign in</Text>
+              </Pressable>
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => { void Linking.openURL(API_BASE_URL + '/register?institute=' + instituteCode); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>Register with Google in the web portal</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+          <Button
+            title="Back to sign in"
+            variant="ghost"
+            onPress={() => router.replace('/(auth)/login')}
+          />
+          <Button
+            title="Register with Google in the web portal"
+            variant="ghost"
+            onPress={() => {
+              void Linking.openURL(API_BASE_URL + '/register?institute=' + instituteCode);
+            }}
+          />
+          </>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

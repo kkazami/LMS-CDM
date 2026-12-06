@@ -4,6 +4,11 @@ export interface Course {
   courseCode: string;
   title: string;
   section: string | null;
+  /** Program code (e.g. BSIT, BSCPE), when the class is assigned to one. */
+  programCode?: string | null;
+  programName?: string | null;
+  /** Year level of the students (1-5), when set. */
+  yearLevel?: number | null;
   subject: string | null;
   room: string | null;
   isArchived: boolean;

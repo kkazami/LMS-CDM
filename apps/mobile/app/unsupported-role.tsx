@@ -7,6 +7,8 @@ import { useTheme } from '../src/hooks/useTheme';
 import { Button } from '../src/components/common/Button';
 import { getWebBaseUrl } from '../src/lib/constants';
 import { openSafeUrl } from '../src/lib/open-link';
+import { isIcsUser } from '../src/lib/ite-eligibility';
+import { icsInk, icsTint } from '../src/lib/ics-design';
 
 export default function UnsupportedRoleScreen() {
   const router = useRouter();
@@ -24,6 +26,28 @@ export default function UnsupportedRoleScreen() {
     await logout();
     router.replace('/(auth)/login');
   };
+
+  if (process.env.EXPO_PUBLIC_ICS_UI_V2 === 'true' && isIcsUser(user)) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+        <View style={styles.container}>
+          <View style={[styles.calmIcon, { backgroundColor: icsTint(theme.isDark) }]}>
+            <Laptop size={30} color={icsInk(theme.isDark)} />
+          </View>
+          <Text accessibilityRole="header" style={[styles.calmTitle, { color: theme.colors.text }]}>Use a computer for admin tools</Text>
+          <Text style={[styles.calmBody, { color: theme.colors.textSecondary }]}>
+            Administrator tools aren’t available in the mobile app. Open the CdM LMS web portal or desktop app on a computer.
+          </Text>
+          {user && <Text style={[styles.calmSigned, { color: theme.colors.textSecondary }]}>Signed in as {user.name} · {user.email}</Text>}
+          <View style={styles.buttonContainer}>
+            <Button title="Open desktop help" onPress={openDesktopHelp} variant="secondary" style={[styles.actionButton, { borderRadius: 12, marginBottom: 8 }]} />
+            {linkError && <Text accessibilityRole="alert" style={[styles.infoText, { color: theme.colors.danger, marginBottom: 12, textAlign: 'center', flex: 0 }]}>{linkError}</Text>}
+            <Button title="Sign Out" onPress={handleLogout} variant="ghost" textColor={theme.colors.danger} style={styles.actionButton} />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
@@ -88,6 +112,10 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+  calmIcon: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+  calmTitle: { fontSize: 22, lineHeight: 28, fontWeight: '700', textAlign: 'center', marginBottom: 8 },
+  calmBody: { fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 16, maxWidth: 320 },
+  calmSigned: { fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: 28 },
   container: {
     flex: 1,
     paddingHorizontal: 24,

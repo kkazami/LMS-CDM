@@ -14,7 +14,15 @@ import {
   Layers,
   Plus,
   Play,
+  Pencil,
+  MoreHorizontal,
 } from 'lucide-react-native';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { isIcsUser } from '../../../../src/lib/ite-eligibility';
+import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
+import { SurfacePressable } from '../../../../src/components/motion/SurfacePressable';
+import { icsInk, icsTint } from '../../../../src/lib/ics-design';
 import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
@@ -42,6 +50,8 @@ export default function StudentFlashcardsListScreen() {
   const user = useAuthStore((s) => s.user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const { isIcsV2 } = useMobilePresentation();
+  const calm = isIcsV2 && isIcsUser(user);
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   const [decks, setDecks] = useState<FlashcardDeck[]>([]);
@@ -148,9 +158,13 @@ export default function StudentFlashcardsListScreen() {
     <Screen contentContainerStyle={styles.screenInner}>
       <AppHeader
         showBack
-        title="Study Flashcards"
-        subtitle="Active Recall & Spaced Repetition Decks"
-        rightAction={
+        title={calm ? 'Flashcards' : 'Study Flashcards'}
+        subtitle={calm ? undefined : 'Active Recall & Spaced Repetition Decks'}
+        rightAction={calm ? (
+          <HeaderIconButton onPress={() => setShowCreateModal(true)} accessibilityLabel="Create flashcard deck">
+            <Plus size={24} color={icsInk(theme.isDark)} />
+          </HeaderIconButton>
+        ) : (
           <HeaderIconButton
             onPress={() => setShowCreateModal(true)}
             accessibilityLabel="Create flashcard deck"
@@ -158,7 +172,7 @@ export default function StudentFlashcardsListScreen() {
           >
             <Plus size={s(18)} color="#FFFFFF" />
           </HeaderIconButton>
-        }
+        )}
       />
 
       <View style={styles.mainContainer}>
@@ -215,7 +229,10 @@ export default function StudentFlashcardsListScreen() {
                 colors={[theme.colors.primary]}
               />
             }
-            ListEmptyComponent={
+            ListEmptyComponent={calm ? (
+              <EmptyState icon={Layers} title="No decks yet" message="Make a deck and practise with active recall."
+                actionLabel="Create a deck" onAction={() => setShowCreateModal(true)} />
+            ) : (
               <Card
                 style={[
                   styles.emptyCard,
@@ -246,10 +263,41 @@ export default function StudentFlashcardsListScreen() {
                   Tap the plus button above to build your first active recall flashcard deck.
                 </Text>
               </Card>
-            }
+            )}
             renderItem={({ item }) => {
               const mastery =
                 item.cardCount > 0 ? Math.round(((item.correctCount || 0) / item.cardCount) * 100) : 0;
+              const practice = () => router.push({ pathname: '/student/flashcards/[deckId]' as any, params: { deckId: item.id, deckTitle: item.title } });
+              const edit = () => router.push({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId: item.id, deckTitle: item.title } });
+              if (calm) {
+                const tint = icsInk(theme.isDark);
+                return (
+                  <View style={[calmStyles.card, { backgroundColor: theme.colors.card }]}>
+                    <SurfacePressable accessibilityRole="button" onPress={practice} style={calmStyles.main}
+                      accessibilityLabel={`Open deck ${item.title}, ${item.cardCount || 0} cards, mastery ${mastery} percent`}>
+                      <View style={[calmStyles.tile, { backgroundColor: icsTint(theme.isDark) }]}><Layers size={20} color={tint} /></View>
+                      <View style={calmStyles.text}>
+                        <Text numberOfLines={2} style={[calmStyles.title, { color: theme.colors.text }]}>{item.title}</Text>
+                        {!!item.description && <Text numberOfLines={1} style={[calmStyles.meta, { color: theme.colors.textSecondary }]}>{item.description}</Text>}
+                        <Text style={[calmStyles.meta, { color: theme.colors.textSecondary }]}>
+                          {item.cardCount || 0} {item.cardCount === 1 ? 'card' : 'cards'}  ·  {mastery}% mastered
+                        </Text>
+                        <View style={[calmStyles.track, { backgroundColor: theme.colors.border }]}>
+                          <View style={[calmStyles.fill, { width: `${mastery}%`, backgroundColor: theme.colors.primary }]} />
+                        </View>
+                      </View>
+                    </SurfacePressable>
+                    <ActionMenu title={item.title} items={[
+                      { label: 'Practice', icon: Play, onPress: practice },
+                      { label: 'Edit Cards', icon: Pencil, onPress: edit },
+                    ]} trigger={open => (
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Actions for ${item.title}`} onPress={open} hitSlop={6} style={calmStyles.more}>
+                        <MoreHorizontal size={20} color={theme.colors.textSecondary} />
+                      </TouchableOpacity>
+                    )} />
+                  </View>
+                );
+              }
 
               return (
                 <TouchableOpacity
@@ -478,6 +526,18 @@ export default function StudentFlashcardsListScreen() {
     </Screen>
   );
 }
+
+const calmStyles = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, marginBottom: 12, paddingRight: 4 },
+  main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 16, paddingRight: 4 },
+  tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, minWidth: 0, gap: 3 },
+  title: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  meta: { fontSize: 13, lineHeight: 18 },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 6 },
+  fill: { height: 4, borderRadius: 2 },
+  more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+});
 
 const incumbentStyles = StyleSheet.create({
   screenInner: {

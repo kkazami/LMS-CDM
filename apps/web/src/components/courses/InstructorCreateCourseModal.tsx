@@ -129,7 +129,7 @@ export default function InstructorCreateCourseModal({
           />
         </div>
 
-        {open && <CourseProgramField instituteCode={instituteCode} onReady={setProgramReady} errors={state.errors?.programId} />}
+        {open && <CourseProgramField instituteCode={instituteCode} onReady={setProgramReady} errors={state.errors?.programId} yearErrors={state.errors?.yearLevel} />}
 
         <ClassScheduleFields errors={state.errors} />
 

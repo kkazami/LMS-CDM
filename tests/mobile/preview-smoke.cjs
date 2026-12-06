@@ -27,6 +27,9 @@ async function main() {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const errors = [], requests = [];
+  // App defects found by the smoke test: recorded so the remaining flow still runs, then fail the run at the end.
+  const appIssues = [];
+  function softCheck(ok, message) { if (!ok) { appIssues.push(message); process.stderr.write(`APP ISSUE: ${message}\n`); } }
   page.on('pageerror', error => errors.push(error.message));
   const fixture = require('./fixtures/ics-fixture.cjs').createMobileFixture();
   const { user, course, secondCourse, deadline, items } = fixture;
@@ -46,6 +49,14 @@ async function main() {
     } finally {
       await page.mouse.up();
     }
+  }
+  async function longPress(target) {
+    const bounds = await target.boundingBox();
+    assert.ok(bounds);
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
   }
   async function checkReferenceCourseCard() {
     const open = page.getByRole('button', { name: `Open course ${course.title}`, exact: true });
@@ -166,6 +177,11 @@ async function main() {
     await inboxTab.click();
     await page.getByText('No Unread Notifications', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'All Notifications', exact: true }).click();
+    if (v2) {
+      // Calm rows open on tap; delete lives in the long-press action sheet.
+      const row = page.getByRole('button', { name: 'New class announcement', exact: true });
+      await longPress(row);
+    }
     await page.getByRole('button', { name: 'Delete notification', exact: true }).click();
     await page.getByText('No Notifications Yet', { exact: true }).waitFor();
     await announcementsTab.click();
@@ -184,15 +200,23 @@ async function main() {
     assert.ok(closedBinding);
     const edgeTab = page.getByTestId('quick-notes-binding');
     const tabBounds = await edgeTab.boundingBox();
-    const taskLabelRight = await page.getByText('Study tasks', { exact: true }).evaluate(element => {
-      const text = document.createRange();
-      text.selectNodeContents(element);
-      return text.getBoundingClientRect().right;
-    });
     assert.ok(tabBounds);
     assert.ok(tabBounds.width === 27 && tabBounds.height === 224, 'The closed tab should match the web binding');
     assert.ok(Math.abs(page.viewportSize().width - tabBounds.x - tabBounds.width - 8) < 1, 'The tab should sit near the right edge');
-    assert.ok(tabBounds.x >= taskLabelRight, 'The closed tab should clear the dashboard labels');
+    if (v2) {
+      // The calm home has no "Study tasks" tile; its right-edge control beside the tab is "Edit order".
+      const editOrder = await page.getByRole('button', { name: 'Edit course order', exact: true }).boundingBox();
+      const overlaps = editOrder && editOrder.x + editOrder.width > tabBounds.x
+        && editOrder.y < tabBounds.y + tabBounds.height && editOrder.y + editOrder.height > tabBounds.y;
+      softCheck(!overlaps, 'The closed quick-notes tab covers the dashboard "Edit order" control');
+    } else {
+      const taskLabelRight = await page.getByText('Study tasks', { exact: true }).evaluate(element => {
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        return text.getBoundingClientRect().right;
+      });
+      assert.ok(tabBounds.x >= taskLabelRight, 'The closed tab should clear the dashboard labels');
+    }
     assert.equal(await edgeTab.textContent(), 'Notes');
     await page.screenshot({ path: path.join(output, 'quick-notes-closed-390.png') });
     await dragNotes(openNotes, -38);
@@ -233,9 +257,16 @@ async function main() {
     const savedQuickNote = page.getByRole('button', { name: 'Open note Untitled note', exact: true });
     await savedQuickNote.waitFor();
     assert.equal((await savedQuickNote.getByText(/Review A & B/).textContent()).trim(), 'Review A & B\nCheck x < y');
-    const showQuickNotes = page.getByRole('button', { name: 'Show Quick Notes', exact: true });
-    assert.equal(await showQuickNotes.count(), 0);
+    // V2 keeps a permanent "Quick Notes" row; its subtitle says whether the side tab is hidden.
+    const showQuickNotes = page.getByRole('button', { name: v2 ? 'Quick Notes' : 'Show Quick Notes', exact: true });
+    const quickNotesHiddenHint = page.getByText('Bring back the side tab', { exact: true });
+    if (v2) {
+      await showQuickNotes.waitFor();
+      assert.equal(await quickNotesHiddenHint.count(), 0);
+    } else assert.equal(await showQuickNotes.count(), 0);
     await page.goBack();
+    // The calm home dropped the Leaderboards tile; it lives under Community in the tools sheet.
+    if (v2) await page.getByRole('tab', { name: 'More tab', exact: true }).click();
     await page.getByRole('button', { name: 'Leaderboards', exact: true }).click();
     await page.waitForURL('**/student/leaderboard');
     await page.getByRole('button', { name: 'Open Leaderboards', exact: true }).waitFor();
@@ -254,7 +285,9 @@ async function main() {
     const more = page.getByRole('dialog');
     if (v2) {
       assert.deepEqual(await more.getByRole('heading').allTextContents(), ['Your learning space', 'Classes', 'Study tools', 'Community', 'Help']);
-      assert.equal(await more.getByRole('switch').count(), 0);
+      // The only toggle in the sheet is the appearance switch beside the profile row.
+      assert.equal(await more.getByRole('switch').count(), 1);
+      assert.equal(await more.getByRole('switch', { name: 'Dark appearance', exact: true }).count(), 1);
       for (const label of ['Calendar', 'Notes', 'Report a problem', 'Help center']) {
         await more.getByRole('button', { name: label, exact: true }).waitFor({ state: 'attached' });
       }
@@ -263,8 +296,16 @@ async function main() {
     await more.getByRole('button', { name: 'Notes', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/student/notes');
     await savedQuickNote.waitFor();
-    await showQuickNotes.click();
-    await showQuickNotes.waitFor({ state: 'hidden' });
+    if (v2) {
+      await quickNotesHiddenHint.waitFor();
+      // Restoring from the row also opens the dock so the student can write straight away.
+      await showQuickNotes.click();
+      await note.waitFor();
+      await quickNotesHiddenHint.waitFor({ state: 'hidden' });
+    } else {
+      await showQuickNotes.click();
+      await showQuickNotes.waitFor({ state: 'hidden' });
+    }
     await page.goBack();
     await openNotes.waitFor();
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();
@@ -291,7 +332,7 @@ async function main() {
     await page.getByLabel('Full Name *', { exact: true }).fill('Unsaved profile edit');
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByLabel('Full Name *', { exact: true }).waitFor({ state: 'hidden' });
-    if (v2) await page.getByRole('button', { name: 'Close tools menu', exact: true }).click();
+    if (v2) await page.getByTestId('ics-tools-sheet-v2').getByRole('button', { name: 'Close tools menu', exact: true }).click();
     await page.getByRole('tab', { name: 'Dashboard tab', exact: true }).click();
     for (const width of [320, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
@@ -370,7 +411,16 @@ async function main() {
     await page.getByRole('button', { name: 'Open task Updated study plan', exact: true }).waitFor();
     await page.screenshot({ path: path.join(output, 'planner-edited-390.png') });
     await page.goBack();
-    await page.getByRole('button', { name: 'Use dark appearance', exact: true }).click();
+    if (v2) {
+      // The More tab has no page of its own; appearance is a switch in the tools sheet.
+      await page.getByRole('tab', { name: 'More tab', exact: true }).click();
+      const darkSwitch = page.getByTestId('ics-tools-sheet-v2').getByRole('switch', { name: 'Dark appearance', exact: true });
+      assert.equal(await darkSwitch.isChecked(), false);
+      await darkSwitch.click();
+      await page.waitForFunction(() => document.querySelector('[data-testid="ics-tools-sheet-v2"] [role="switch"]')?.checked === true);
+      await page.getByTestId('ics-tools-sheet-v2').getByRole('button', { name: 'Close tools menu', exact: true }).click();
+      await page.getByTestId('ics-tools-sheet-v2').waitFor({ state: 'detached' });
+    } else await page.getByRole('button', { name: 'Use dark appearance', exact: true }).click();
     await page.getByRole('tab', { name: 'Dashboard tab', exact: true }).click();
     await page.screenshot({ path: path.join(output, 'home-dark-390.png') });
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();
@@ -387,12 +437,21 @@ async function main() {
     await page.goto(origin + '/student/courses');
     await checkReferenceCourseCard();
     const moveDown = page.getByRole('button', { name: `Move ${course.title} down`, exact: true });
+    // V2 hides the reorder arrows until "Edit order" is pressed.
+    if (v2) {
+      assert.equal(await moveDown.count(), 0);
+      await page.getByRole('button', { name: 'Edit course order', exact: true }).click();
+    }
     await Promise.all([
       page.waitForResponse(response => response.url().includes('/api/mobile/dashboard') && response.request().method() === 'PATCH'),
       moveDown.click({ timeout: 10000 }),
     ]);
     assert.equal(fixture.courses[1].id, course.id);
     await page.screenshot({ path: path.join(output, 'student-courses-390.png') });
+    if (v2) {
+      await page.getByRole('button', { name: 'Done reordering', exact: true }).click();
+      await moveDown.waitFor({ state: 'detached' });
+    }
     await page.getByRole('button', { name: `Open course ${course.title}`, exact: true }).click();
     await page.getByRole('button', { name: 'Join Google Meet', exact: true }).waitFor();
     await page.goto(origin + '/student/courses/course-1?tab=PEOPLE');
@@ -416,7 +475,9 @@ async function main() {
     const firstClasswork = await page.getByRole('button', { name: 'Classwork item Practice 1, QUIZ', exact: true }).boundingBox();
     assert.ok(firstClasswork && firstClasswork.y >= 0 && firstClasswork.y < 800, 'Original course navigation must leave classwork visible in the initial viewport');
     await page.screenshot({ path: path.join(output, 'course-390.png') });
-    await page.getByRole('button', { name: 'Filter Materials', exact: true }).click();
+    // V2 replaces the filter pills with one SegmentedControl ("Filter classwork" tablist).
+    if (v2) await page.getByRole('tablist', { name: 'Filter classwork', exact: true }).getByRole('tab', { name: 'Materials', exact: true }).click();
+    else await page.getByRole('button', { name: 'Filter Materials', exact: true }).click();
     const classworkEmptyTitle = page.getByText('No Classwork Found', { exact: true });
     await classworkEmptyTitle.waitFor();
     for (const width of [320, 390]) {
@@ -503,15 +564,23 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'To Grade', exact: true }).first().click();
     await page.getByRole('button', { name: `Open classwork for ${course.title}`, exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Close modal', exact: true }).click();
+    await page.getByRole('button', { name: 'Close modal', exact: true }).last().click();
     await page.getByRole('button', { name: 'Requests', exact: true }).first().click();
     await page.getByRole('button', { name: `Open enrollment requests for ${course.title}`, exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Close modal', exact: true }).click();
+    await page.getByRole('button', { name: 'Close modal', exact: true }).last().click();
     await page.getByRole('tab', { name: 'Classes tab', exact: true }).click();
     await page.goto(origin + '/teacher/courses');
     await checkReferenceCourseCard();
     await page.screenshot({ path: path.join(output, 'teacher-courses-390.png') });
     const editCover = page.getByRole('button', { name: `Customize cover for ${course.title}`, exact: true });
+    // V2 shows card edit controls (cover, reorder) only after "Edit order"; that state resets on reload.
+    async function revealCoverEditor() {
+      if (!v2) return editCover.waitFor();
+      await page.getByRole('button', { name: /^(Edit course order|Done reordering)$/ }).waitFor();
+      if (await page.getByRole('button', { name: 'Edit course order', exact: true }).count()) await page.getByRole('button', { name: 'Edit course order', exact: true }).click();
+      await editCover.waitFor();
+    }
+    await revealCoverEditor();
     await editCover.scrollIntoViewIfNeeded(); await editCover.click();
     await page.getByRole('tab', { name: 'Mobile thumbnail', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Save changes', exact: true }).isDisabled(), true);
@@ -574,7 +643,7 @@ async function main() {
     for (const mode of ['light', 'dark']) {
       await page.evaluate(value => localStorage.setItem('lumina_theme_pref', value), mode);
       await page.reload();
-      await editCover.waitFor(); await editCover.click();
+      await revealCoverEditor(); await editCover.click();
       for (const width of [320, 390, 768]) {
         await page.setViewportSize({ width, height: 844 });
         for (const target of ['Mobile thumbnail', 'Web cover']) {
@@ -590,7 +659,7 @@ async function main() {
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     }
     await page.evaluate(() => localStorage.setItem('lumina_theme_pref', 'light'));
-    await page.reload(); await editCover.waitFor();
+    await page.reload(); await revealCoverEditor();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: `Open course ${course.title}`, exact: true }).click();
     await page.getByText(course.title, { exact: true }).last().waitFor();
@@ -599,24 +668,38 @@ async function main() {
     await page.screenshot({ path: path.join(output, 'teacher-course-restored-390.png') });
     await page.getByRole('tab', { name: 'People tab', exact: true }).click();
     await page.getByRole('button', { name: "View Jamie Student's profile", exact: true }).click();
-    const closeStudentProfile = page.getByRole('button', { name: 'Close student profile', exact: true });
-    await page.getByText('Student ID SYNTHETIC-001', { exact: true }).waitFor();
-    await page.getByText('student@example.invalid', { exact: true }).waitFor();
+    // The mini profile card shows the bare student number beside the STUDENT pill, plus level details.
+    const closeStudentProfile = page.getByRole('button', { name: 'Close profile card', exact: true });
+    const jamieCard = page.getByLabel('Jamie Student mini profile', { exact: true });
+    await jamieCard.getByText('SYNTHETIC-001', { exact: true }).waitFor();
+    await jamieCard.getByText('student@example.invalid', { exact: true }).waitFor();
+    await jamieCard.getByText('Level 3 · BRONZE', { exact: true }).waitFor();
     await closeStudentProfile.click();
+    await jamieCard.waitFor({ state: 'detached' });
     await page.getByRole('button', { name: "View Morgan Learner's profile", exact: true }).click();
-    await closeStudentProfile.waitFor();
-    await page.getByText('Morgan Learner', { exact: true }).last().waitFor();
-    assert.equal(await page.getByText('Student ID N/A', { exact: true }).count(), 0);
-    assert.equal(await page.getByText('Student ID SYNTHETIC-001', { exact: true }).count(), 0);
+    const morganCard = page.getByLabel('Morgan Learner mini profile', { exact: true });
+    await morganCard.getByText('Morgan Learner', { exact: true }).waitFor();
+    assert.equal(await morganCard.getByText('N/A', { exact: true }).count(), 0);
+    assert.equal(await morganCard.getByText('SYNTHETIC-001', { exact: true }).count(), 0);
     await closeStudentProfile.click();
+    await morganCard.waitFor({ state: 'detached' });
     await page.getByRole('tab', { name: 'Gradebook tab', exact: true }).click();
-    await page.getByText('Gradebook is available in the web app only', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Open Gradebook in browser', exact: true }).waitFor();
-    // Editing stays on the web; mobile shows a read-only grade summary from the gradebook API.
-    await page.getByLabel('Students: 1', { exact: true }).waitFor();
+    // The course tab now renders the mobile gradebook (Students / Activities views) from the gradebook API,
+    // with a link out to the full web gradebook.
+    await page.getByRole('tablist', { name: 'Gradebook view', exact: true }).waitFor();
+    await page.getByRole('button', { name: /^Jamie Student\. / }).waitFor();
+    await page.getByRole('link', { name: 'Open the web gradebook', exact: true }).waitFor();
     assert.equal(requests.includes(`GET /api/courses/${course.id}/gradebook`), true);
+    await page.screenshot({ path: path.join(output, 'teacher-gradebook-390.png') });
     await page.getByRole('tab', { name: 'Classwork tab', exact: true }).click();
-    for (const name of ['Create Form Assessment', 'Add Task', 'Practical Labs']) await page.getByRole('button', { name, exact: true }).waitFor();
+    // V2 folds the three create buttons into one "Create classwork" row that opens an action sheet.
+    const createClasswork = page.getByRole('button', { name: 'Create classwork', exact: true });
+    if (v2) {
+      await createClasswork.click();
+      for (const name of ['Create Form Assessment', 'Add Task', 'Practical Labs']) await page.getByRole('button', { name, exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await page.getByRole('button', { name: 'Add Task', exact: true }).waitFor({ state: 'detached' });
+    } else for (const name of ['Create Form Assessment', 'Add Task', 'Practical Labs']) await page.getByRole('button', { name, exact: true }).waitFor();
     await page.getByRole('button', { name: 'Manage Practice 2', exact: true }).click();
     await page.getByRole('button', { name: 'View Submissions', exact: true }).click();
     await page.waitForURL(/action=submissions/);
@@ -630,17 +713,18 @@ async function main() {
     await page.waitForURL(/action=edit/);
     await page.getByRole('button', { name: 'Open Classwork', exact: true }).waitFor();
     await page.goBack();
+    if (v2) await createClasswork.click();
     await page.getByRole('button', { name: 'Create Form Assessment', exact: true }).click();
     await page.waitForURL(/action=form/);
     await page.goBack();
     await page.screenshot({ path: path.join(output, 'teacher-classwork-390.png') });
     await page.getByRole('tab', { name: 'Classes tab', exact: true }).click();
-    await editCover.waitFor();
+    await revealCoverEditor();
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();
     await page.getByText('Instructor tools', { exact: true }).waitFor();
     await page.screenshot({ path: path.join(output, 'teacher-more-390.png') });
     await page.getByRole('button', { name: 'CodeLab Analytics', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Close tools menu', exact: true }).click();
+    await page.getByTestId('ics-tools-sheet-v2').getByRole('button', { name: 'Close tools menu', exact: true }).click();
     await page.getByRole('tab', { name: 'Dashboard tab', exact: true }).click();
     await facultyGreeting.scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Add Class', exact: true }).last().click();
@@ -666,10 +750,11 @@ async function main() {
       assert.equal(await page.getByTestId('ics-tab-bar-v2').count(), 0);
     }
     assert.equal(errors.length, 0, JSON.stringify(errors));
+    assert.deepEqual(appIssues, [], 'App issues found during the smoke run');
     process.stdout.write(JSON.stringify({ result: 'passed', platform: 'Expo Web fixtures', roles: ['STUDENT', 'PROFESSOR'], viewports: [320, 390, 768], visibleTabs: 5, boundedCourseRows: 20, requests, screenshots: output }) + '\n');
   } catch (error) {
     await page.screenshot({ path: path.join(output, 'failure.png') }).catch(() => {});
-    process.stderr.write(JSON.stringify({ errors, url: page.url() }) + '\n');
+    process.stderr.write(JSON.stringify({ errors, appIssues, url: page.url() }) + '\n');
     throw error;
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 }

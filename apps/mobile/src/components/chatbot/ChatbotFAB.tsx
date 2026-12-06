@@ -17,6 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuthStore } from '../../stores/auth-store';
 import { useFloatingTabBarHeight, getOnPrimaryColor } from '../../lib/design-system';
+import { useChatbotStore } from '../../stores/chatbot-store';
+import { useMobilePresentation } from '../presentation/MobilePresentation';
 
 interface Message {
   id: string;
@@ -53,7 +55,10 @@ export function ChatbotFAB() {
   const insets = useSafeAreaInsets();
   const api = useAuthStore((s) => s.api);
   const user = useAuthStore((s) => s.user);
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useChatbotStore(s => s.isOpen);
+  const setIsOpen = useChatbotStore(s => s.setOpen);
+  // ICS opens the assistant from the Home header instead of a floating bubble.
+  const { isIcsV2 } = useMobilePresentation();
   const [messages, setMessages] = useState<Message[]>(() => [
     {
       id: 'init-msg-1',
@@ -168,7 +173,7 @@ export function ChatbotFAB() {
   return (
     <>
       {/* ── Circular Floating Action Button ── */}
-      {!isOpen && (
+      {!isOpen && !isIcsV2 && (
         <TouchableOpacity
           style={[
             styles.fabButton,

@@ -1,9 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Modal, Platform, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronRight, LogOut, UserRound, X, type LucideIcon } from 'lucide-react-native';
+import { ChevronRight, LogOut, Moon, UserRound, type LucideIcon } from 'lucide-react-native';
+import { GroupedSection, ListRow } from '../ui/GroupedList';
+import { icsInk, icsTint, icsType } from '../../lib/ics-design';
 import { Text } from '../ui/Text';
+import { SheetModal, SheetDragHandle } from '../ui/SheetModal';
 import { SurfacePressable } from '../motion/SurfacePressable';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { useTheme } from '../../hooks/useTheme';
@@ -33,70 +36,84 @@ export function IcsToolsMenu({ children, teacher, groups, context: Context }: {
   const title = useRef<Text>(null);
   const restoreFocus = useRef(true);
   const wasOpen = useRef(false);
-  const accent = theme.isDark ? '#FFAE79' : '#B84400';
-  const tint = theme.isDark ? '#382419' : '#FFF0E5';
+  const accent = icsInk(theme.isDark);
+  const tint = icsTint(theme.isDark);
+  const initials = (user?.name || '').split(/\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join('').toUpperCase();
   useEffect(() => {
     const closed = wasOpen.current && !isOpen;
     wasOpen.current = isOpen;
-    if (Platform.OS === 'ios' || !closed || !restoreFocus.current) return;
+    if (!closed || !restoreFocus.current || profile) return;
     const target = toolsReturnFocus.current;
     const timer = setTimeout(() => { if (restoreFocus.current && target === toolsReturnFocus.current) focus(target); }, reduced ? 0 : 240);
     return () => clearTimeout(timer);
-  }, [isOpen, reduced, toolsReturnFocus]);
-  function open() { restoreFocus.current = true; setOpen(true); }
-  function close() { setOpen(false); }
+  }, [isOpen, reduced, toolsReturnFocus, profile]);
+  // Stable so screens that open the menu from an effect (More tab) don't re-run it on every render.
+  const open = useCallback(() => { restoreFocus.current = true; setOpen(true); }, []);
+  const close = useCallback(() => setOpen(false), []);
   function navigate(route: string) { restoreFocus.current = false; close(); router.navigate(route as never); }
   function leave() { restoreFocus.current = false; close(); void logout(); router.replace('/(auth)/login'); }
   return <Context.Provider value={{ isOpen, openMenu: open, closeMenu: close, toggleMenu: () => { if (isOpen) close(); else open(); } }}>
     <View style={{ flex: 1 }} accessibilityElementsHidden={isOpen} importantForAccessibility={isOpen ? 'no-hide-descendants' : 'auto'}>{children}</View>
-    <Modal visible={isOpen} transparent animationType={reduced ? 'none' : 'slide'}
-      onRequestClose={close} onShow={() => focus(title.current)} onDismiss={() => { if (!profile && restoreFocus.current) focus(toolsReturnFocus.current); }}>
-      <View style={styles.overlay}>
-        <SurfacePressable aria-hidden onPress={close} style={StyleSheet.absoluteFill} />
+    <SheetModal visible={isOpen} onClose={close} onShow={() => focus(title.current)} closeAccessibilityLabel="Close tools menu">
         <View testID="ics-tools-sheet-v2" accessibilityViewIsModal onAccessibilityEscape={close}
-          style={[styles.sheet, { backgroundColor: theme.colors.card, maxHeight: height - insets.top - 20, paddingBottom: Math.max(insets.bottom, 16) }]}>
+          style={[styles.sheet, { backgroundColor: theme.colors.background, maxHeight: height - insets.top - 12, paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <SheetDragHandle>
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
-          <View style={styles.header}><Text ref={title} accessible accessibilityRole="header" style={[styles.heading, { color: theme.colors.text }]}>{teacher ? 'Instructor tools' : 'Your learning space'}</Text>
-            <SurfacePressable accessibilityRole="button" accessibilityLabel="Close tools menu" onPress={close} style={[styles.circle, { backgroundColor: theme.colors.cardSecondary }]}><X size={20} color={theme.colors.text} /></SurfacePressable></View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <View style={[styles.profile, { backgroundColor: theme.colors.cardSecondary }]}>
-              <SurfacePressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => setProfile(true)} style={styles.profileButton}>
-                <View style={[styles.avatar, { backgroundColor: tint }]}><UserRound size={22} color={accent} /></View>
-                <View style={{ flex: 1 }}><Text style={[styles.label, { color: theme.colors.text }]}>{user?.name}</Text><Text style={[styles.detail, { color: theme.colors.textSecondary }]}>{teacher ? 'Professor' : 'Student'} · ICS</Text></View>
-                {!teacher && <ChevronRight size={17} color={theme.colors.textSecondary} aria-hidden />}
+          <View style={styles.header}>
+            <Text ref={title} accessible accessibilityRole="header" style={[icsType.title, { color: theme.colors.text, flex: 1 }]}>{teacher ? 'Instructor tools' : 'Your learning space'}</Text>
+            <SurfacePressable accessibilityRole="button" accessibilityLabel="Close tools menu" onPress={close} hitSlop={10} style={styles.done}>
+              <Text style={[icsType.headline, { color: accent }]}>Done</Text>
+            </SurfacePressable>
+          </View>
+          </SheetDragHandle>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <GroupedSection>
+              <SurfacePressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => setProfile(true)}
+                style={({ pressed }) => [styles.profile, pressed && { backgroundColor: theme.colors.cardSecondary }]}>
+                <View style={[styles.avatar, { backgroundColor: tint }]}>
+                  {initials ? <Text style={[styles.initials, { color: accent }]}>{initials}</Text> : <UserRound size={24} color={accent} />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={[icsType.headline, { color: theme.colors.text }]}>{user?.name}</Text>
+                  <Text numberOfLines={1} style={[icsType.footnote, { color: theme.colors.textSecondary }]}>{teacher ? 'Instructor' : 'Student'} · Institute of Computing Studies</Text>
+                </View>
+                <ChevronRight size={18} color={theme.colors.textMuted} aria-hidden />
               </SurfacePressable>
-              {teacher && <Switch accessibilityLabel="Dark appearance" style={{ minHeight: 48, minWidth: 48 }} value={theme.isDark} onValueChange={() => { void toggleTheme(); }} trackColor={{ false: theme.colors.border, true: theme.colors.primary }} />}
-            </View>
-            {groups.map(group => <View key={group.title} style={[styles.group, { borderColor: theme.colors.border }]}><Text accessibilityRole="header" style={[styles.groupTitle, { color: theme.colors.textSecondary }]}>{group.title}</Text>
-              {group.items.map(item => <SurfacePressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} accessibilityHint={item.description} onPress={() => navigate(item.route)} style={styles.item}>
-                <item.icon color={accent} size={20} aria-hidden /><View style={{ flex: 1 }}><Text style={[styles.label, { color: theme.colors.text }]}>{item.title}</Text>{teacher && item.description && <Text style={[styles.detail, { color: theme.colors.textSecondary }]}>{item.description}</Text>}</View><ChevronRight size={17} color={theme.colors.textSecondary} aria-hidden />
-              </SurfacePressable>)}
-            </View>)}
-            <View style={[styles.account, { borderTopColor: theme.colors.border }]}>
-              <SurfacePressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={leave} style={[styles.item, { marginTop: 12, borderRadius: 16, backgroundColor: theme.colors.dangerBg }]}><LogOut size={20} color={theme.colors.danger} /><Text style={[styles.label, { color: theme.colors.danger }]}>Sign out</Text></SurfacePressable>
-            </View>
+              <ListRow
+                title="Dark appearance"
+                icon={Moon}
+                accessory={<Switch accessibilityLabel="Dark appearance" value={theme.isDark} onValueChange={() => { void toggleTheme(); }}
+                  trackColor={{ false: theme.colors.border, true: theme.colors.primary }} thumbColor="#FFFFFF" />}
+              />
+            </GroupedSection>
+            {groups.map(group => (
+              <GroupedSection key={group.title} title={group.title}>
+                {group.items.map(item => (
+                  <ListRow key={item.title} title={item.title} icon={item.icon} accessibilityHint={item.description} onPress={() => navigate(item.route)} />
+                ))}
+              </GroupedSection>
+            ))}
+            <GroupedSection>
+              <SurfacePressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={leave}
+                style={({ pressed }) => [styles.signOut, pressed && { backgroundColor: theme.colors.cardSecondary }]}>
+                <LogOut size={19} color={theme.colors.danger} aria-hidden />
+                <Text style={[icsType.body, { color: theme.colors.danger, fontWeight: '600' }]}>Sign out</Text>
+              </SurfacePressable>
+            </GroupedSection>
           </ScrollView>
         </View>
-      </View>
       <ProfileEditModal visible={profile} onClose={() => setProfile(false)} />
-    </Modal>
+    </SheetModal>
   </Context.Provider>;
 }
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#00000088', justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
-  handle: { width: 34, height: 4, borderRadius: 2, marginTop: 10, alignSelf: 'center' },
-  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heading: { fontSize: 21, lineHeight: 29, fontWeight: '700', flex: 1 },
-  circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 20, paddingBottom: 12 },
-  profile: { borderRadius: 20, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  profileButton: { flex: 1, minWidth: 160, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 14, lineHeight: 22, fontWeight: '600', flexShrink: 1 },
-  detail: { fontSize: 13, lineHeight: 20, marginTop: 2 },
-  group: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 12 },
-  groupTitle: { fontSize: 14, lineHeight: 22, fontWeight: '700', marginLeft: 8, marginBottom: 4 },
-  item: { paddingHorizontal: 8, paddingVertical: 10, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 10 },
-  account: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 24, paddingTop: 12 },
+  sheet: { width: '100%', flexShrink: 1, maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
+  handle: { width: 36, height: 5, borderRadius: 3, marginTop: 6, alignSelf: 'center' },
+  header: { paddingLeft: 20, paddingRight: 12, paddingTop: 10, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  done: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
+  content: { paddingHorizontal: 16, paddingBottom: 8 },
+  profile: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  initials: { fontSize: 18, fontWeight: '700' },
+  signOut: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

@@ -347,7 +347,7 @@ export default function PeopleClient({
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] truncate">
+                  <span className="text-[15px] sm:text-sm font-semibold sm:font-bold text-slate-900 dark:text-[#F0F2F8] truncate">
                     {instructor.name}
                   </span>
                   <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />
@@ -431,14 +431,14 @@ export default function PeopleClient({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleApprove(req.enrollmentId)}
-                    className="rounded-xl bg-green-600 p-2 text-white hover:bg-green-700 transition cursor-pointer shadow-xs"
+                    className="rounded-xl bg-green-600 p-3 sm:p-2 text-white hover:bg-green-700 transition cursor-pointer shadow-xs"
                     aria-label="Approve"
                   >
                     <Check className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => handleDecline(req.enrollmentId)}
-                    className="rounded-xl bg-red-500 p-2 text-white hover:bg-red-600 transition cursor-pointer shadow-xs"
+                    className="rounded-xl bg-red-500 p-3 sm:p-2 text-white hover:bg-red-600 transition cursor-pointer shadow-xs"
                     aria-label="Decline"
                   >
                     <X className="h-4 w-4" />
@@ -505,7 +505,7 @@ export default function PeopleClient({
                     }}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-[#F0F2F8] truncate">
+                    <p className="text-[15px] sm:text-sm font-semibold text-slate-900 dark:text-[#F0F2F8] truncate">
                       {student.name}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-[#8B92A5] truncate">{student.email}</p>
@@ -520,7 +520,7 @@ export default function PeopleClient({
                         e.stopPropagation();
                         openCommentDrawer(student);
                       }}
-                      className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/5 dark:hover:text-[#F0F2F8] transition cursor-pointer"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center sm:min-h-0 sm:min-w-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/5 dark:hover:text-[#F0F2F8] transition cursor-pointer"
                       aria-label={`Private message ${student.name}`}
                     >
                       <MessageSquare className="h-4 w-4" />
@@ -572,7 +572,7 @@ export default function PeopleClient({
           onClose={() => { if (!removing) setStudentToRemove(null); }}
         >
           {removalError && <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-300">{removalError}</p>}
-          <div className="flex flex-wrap justify-end gap-3">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
             <Button type="button" theme={theme} variant="secondary" disabled={removing} onClick={() => setStudentToRemove(null)}>
               Cancel
             </Button>
@@ -581,7 +581,7 @@ export default function PeopleClient({
               disabled={removing}
               aria-busy={removing}
               onClick={handleRemoveStudent}
-              className="min-h-11 cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-wait disabled:opacity-60"
+              className="min-h-11 w-full sm:w-auto cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-wait disabled:opacity-60"
             >
               {removing ? "Removing…" : "Remove student"}
             </button>
@@ -629,7 +629,7 @@ export default function PeopleClient({
                     </div>
                     <button
                       onClick={() => handleDeleteGroup(group.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400 transition cursor-pointer"
+                      className="rounded-lg p-3 sm:p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400 transition cursor-pointer"
                       aria-label={`Delete group ${group.groupName}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />

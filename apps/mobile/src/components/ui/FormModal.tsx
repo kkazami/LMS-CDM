@@ -17,6 +17,10 @@ import { radius, spacing } from '../../lib/theme';
 import { HeaderIconButton } from './AppHeader';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { useReducedMotion } from '../../lib/design-system';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TouchableOpacity } from 'react-native';
+import { icsInk, icsType } from '../../lib/ics-design';
+import { SheetModal, SheetDragHandle, ModalBackdropPress } from './SheetModal';
 
 export interface FormModalProps {
   visible: boolean;
@@ -54,6 +58,39 @@ export function FormModal({
   const { isIcsV2 } = useMobilePresentation();
   const reduced = useReducedMotion();
   const { s, font, maxFontSizeMultiplier, isLargePhone } = useResponsive();
+  const insets = useSafeAreaInsets();
+
+  if (isIcsV2) {
+    // iOS-style sheet: slides up from the bottom, grabber, centered title, "Close" text action.
+    return (
+      <SheetModal visible={visible} onClose={onClose} closeAccessibilityLabel={closeAccessibilityLabel}>
+            <View accessibilityViewIsModal style={[v2.sheet, { backgroundColor: theme.colors.card, paddingBottom: actions ? 0 : Math.max(insets.bottom, 12) }, isLargePhone && v2.sheetWide, style]}>
+              <SheetDragHandle>
+              <View style={[v2.grabber, { backgroundColor: theme.colors.border }]} />
+              <View style={v2.header}>
+                <View style={v2.headerSide} />
+                <View style={v2.headerCenter}>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[icsType.headline, { color: theme.colors.text, textAlign: 'center' }]}>{title}</Text>
+                  {Boolean(subtitle) && <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[icsType.caption, { color: theme.colors.textSecondary, textAlign: 'center', fontWeight: '400' }]}>{subtitle}</Text>}
+                </View>
+                <View style={[v2.headerSide, { alignItems: 'flex-end' }]}>
+                  <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={closeAccessibilityLabel} hitSlop={10} style={v2.close}>
+                    <Text style={[icsType.headline, { color: icsInk(theme.isDark), fontWeight: '500' }]}>Close</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              </SheetDragHandle>
+              <ScrollView style={styles.body} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 }, contentContainerStyle]}
+                keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                {children}
+              </ScrollView>
+              {Boolean(actions) && (
+                <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) }}>{actions}</View>
+              )}
+            </View>
+      </SheetModal>
+    );
+  }
 
   return (
     <Modal
@@ -63,7 +100,9 @@ export function FormModal({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
+        <ModalBackdropPress onPress={onClose} accessibilityLabel={closeAccessibilityLabel} />
         <KeyboardAvoidingView
+          pointerEvents="box-none"
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.keyboardAvoider}
         >
@@ -168,6 +207,18 @@ export function FormModal({
     </Modal>
   );
 }
+
+const v2 = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
+  avoider: { width: '100%', justifyContent: 'flex-end' },
+  sheet: { width: '100%', flexShrink: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden', alignSelf: 'center' },
+  sheetWide: { maxWidth: 620, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, marginBottom: 24 },
+  grabber: { width: 36, height: 5, borderRadius: 3, alignSelf: 'center', marginTop: 6 },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 12 },
+  headerSide: { flex: 1, flexBasis: 0 },
+  headerCenter: { flexShrink: 1, maxWidth: '60%', alignItems: 'center' },
+  close: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
+});
 
 const styles = StyleSheet.create({
   overlay: {

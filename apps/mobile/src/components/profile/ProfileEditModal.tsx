@@ -1,4 +1,5 @@
 import { useIcsStyles } from '../../hooks/useIcsStyles';
+import { ModalBackdropPress } from '../ui/SheetModal';
 import { Text } from '../ui/Text';
 import React, { useState, useEffect } from 'react';
 import {
@@ -103,6 +104,7 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
+        <ModalBackdropPress onPress={() => { if (!saving) onClose(); }} />
         <View style={[styles.modalCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border, paddingBottom: Math.max(16, insets.bottom) }]}>
           {/* Header */}
           <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>

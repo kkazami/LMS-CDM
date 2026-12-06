@@ -38,7 +38,7 @@ export default function CodeLabHeroHeader({ institute, showAnalyticsLink = false
   }, [reduced]);
 
   return (
-    <div ref={bannerRef} className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 shadow-xs transition-colors">
+    <div ref={bannerRef} className="relative overflow-hidden rounded-3xl p-4 sm:p-8 bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/5 shadow-xs transition-colors">
       {!reduced && (
         <div className={styles.wave} data-running={running} aria-hidden="true">
           <div className={styles.row}>
@@ -77,7 +77,7 @@ export default function CodeLabHeroHeader({ institute, showAnalyticsLink = false
         <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-[#F0F2F8]">
           <CodeLabTitle text="Choose Your Learning Track" />
         </h1>
-        <p className="text-slate-600 dark:text-[#8B92A5] text-xs sm:text-sm max-w-2xl leading-relaxed font-normal">
+        <p className="text-slate-600 dark:text-[#8B92A5] text-[15px] sm:text-sm max-w-2xl leading-relaxed font-normal">
           Step-by-step programming mastery inspired by W3Schools. 30 guided levels per track — from
           fundamental syntax to algorithmic thinking. Complete Level N to unlock Level N+1.
         </p>

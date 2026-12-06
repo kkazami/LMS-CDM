@@ -149,7 +149,7 @@ export default function InstructorEditCourseModal({
           />
         </div>
 
-        {open && <CourseProgramField instituteCode={instituteCode} courseId={course.id} onReady={setProgramReady} errors={state.errors?.programId} />}
+        {open && <CourseProgramField instituteCode={instituteCode} courseId={course.id} onReady={setProgramReady} errors={state.errors?.programId} yearErrors={state.errors?.yearLevel} />}
 
         <ClassScheduleFields key={course.id} schedule={course} errors={state.errors} />
 

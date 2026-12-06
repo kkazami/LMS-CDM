@@ -18,7 +18,16 @@ import {
   Trash2,
   Clock,
   Calendar,
+  Pencil,
+  MoreHorizontal,
 } from 'lucide-react-native';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { isIcsUser } from '../../../../src/lib/ite-eligibility';
+import { SegmentedControl } from '../../../../src/components/ui/SegmentedControl';
+import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
+import { icsInk } from '../../../../src/lib/ics-design';
+import { schoolShortDate } from '../../../../src/lib/ics-calendar';
 import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
@@ -48,6 +57,8 @@ export default function StudentTasksScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const isIte = isIteUser(user);
+  const { isIcsV2 } = useMobilePresentation();
+  const calm = isIcsV2 && !isIte && isIcsUser(user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
@@ -230,13 +241,18 @@ export default function StudentTasksScreen() {
       <AppHeader
         showBack
         title={isIte ? 'Tasks & Calendar' : 'Study Planner'}
-        subtitle={
+        subtitle={calm ? undefined :
           isIte
             ? 'Study tasks, class schedule & deadlines'
             : 'Personal Academic Tasks & Deadlines'
         }
         rightAction={
           !isIte || iteSection === 'TASKS' ? (
+            calm ? (
+              <HeaderIconButton onPress={() => openTask()} accessibilityLabel="Add new task">
+                <Plus size={24} color={icsInk(theme.isDark)} />
+              </HeaderIconButton>
+            ) : (
             <HeaderIconButton
               onPress={() => openTask()}
               accessibilityLabel="Add new task"
@@ -244,6 +260,7 @@ export default function StudentTasksScreen() {
             >
               <Plus size={s(18)} color="#FFFFFF" />
             </HeaderIconButton>
+            )
           ) : undefined
         }
       />
@@ -356,6 +373,19 @@ export default function StudentTasksScreen() {
       ) : (
         <>
           {/* Filter Segmented Bar */}
+          {calm ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+              <SegmentedControl
+                accessibilityLabel="Task filter"
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { value: 'PENDING', label: 'Pending', badge: tasks.filter((t) => !t.completed).length },
+                  { value: 'COMPLETED', label: 'Completed', badge: tasks.filter((t) => t.completed).length },
+                ]}
+              />
+            </View>
+          ) : (
           <View
             style={[
               styles.filterBar,
@@ -418,6 +448,7 @@ export default function StudentTasksScreen() {
               </Text>
             </TouchableOpacity>
           </View>
+          )}
 
           {/* Main List */}
           <View style={styles.mainContainer}>
@@ -472,7 +503,15 @@ export default function StudentTasksScreen() {
                 colors={[theme.colors.primary]}
               />
             }
-            ListEmptyComponent={
+            ListEmptyComponent={calm ? (
+              <EmptyState
+                icon={CheckSquare}
+                title={filter === 'PENDING' ? 'Nothing pending' : 'Nothing completed yet'}
+                message={filter === 'PENDING' ? 'Add a study task and it will show up here.' : 'Tasks you check off will appear here.'}
+                actionLabel={filter === 'PENDING' ? 'Add a task' : undefined}
+                onAction={filter === 'PENDING' ? () => openTask() : undefined}
+              />
+            ) : (
               <Card
                 style={[
                   styles.emptyCard,
@@ -505,8 +544,15 @@ export default function StudentTasksScreen() {
                     : 'Check off tasks as you finish them to track your productivity.'}
                 </Text>
               </Card>
-            }
-            renderItem={({ item }) => (
+            )}
+            renderItem={({ item }) => calm ? (
+              <CalmTaskRow
+                task={item}
+                onToggle={() => handleToggleTask(item)}
+                onOpen={() => openTask(item)}
+                onDelete={() => handleDeleteTask(item.id)}
+              />
+            ) : (
               <View
                 style={[
                   styles.taskCard,
@@ -706,6 +752,52 @@ export default function StudentTasksScreen() {
     </Screen>
   );
 }
+
+/** ICS: one calm row per task with a check, title, a quiet meta line and a "•••" menu. */
+function CalmTaskRow({ task, onToggle, onOpen, onDelete }: { task: TaskItem; onToggle: () => void; onOpen: () => void; onDelete: () => void }) {
+  const theme = useTheme();
+  const level = task.priority.toLowerCase();
+  const priorityColor = level === 'high' ? theme.colors.danger : level === 'medium' ? '#D97706' : theme.colors.textSecondary;
+  const priority = level.charAt(0).toUpperCase() + level.slice(1);
+  return (
+    <View style={[calmStyles.row, { backgroundColor: theme.colors.card }]}>
+      <TouchableOpacity onPress={onToggle} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: task.completed }}
+        accessibilityLabel={`Mark "${task.title}" as ${task.completed ? 'incomplete' : 'complete'}`} style={calmStyles.check}>
+        <View style={[calmStyles.circle, task.completed
+          ? { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary }
+          : { borderColor: theme.colors.border }]}>
+          {task.completed && <Text style={calmStyles.tick}>✓</Text>}
+        </View>
+      </TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open task ${task.title}`} onPress={onOpen} style={calmStyles.body}>
+        <Text numberOfLines={2} style={[calmStyles.title, { color: task.completed ? theme.colors.textSecondary : theme.colors.text, textDecorationLine: task.completed ? 'line-through' : 'none' }]}>{task.title}</Text>
+        {!!task.description && <Text numberOfLines={2} style={[calmStyles.meta, { color: theme.colors.textSecondary }]}>{task.description}</Text>}
+        <Text style={[calmStyles.meta, { color: theme.colors.textSecondary }]}>
+          <Text style={{ color: priorityColor, fontWeight: '600' }}>{priority}</Text>
+          {task.dueDate ? `  ·  Due ${schoolShortDate(task.dueDate)}` : ''}
+        </Text>
+      </TouchableOpacity>
+      <ActionMenu title={task.title} trigger={open => (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Actions for ${task.title}`} onPress={open} hitSlop={6} style={calmStyles.check}>
+          <MoreHorizontal size={20} color={theme.colors.textSecondary} />
+        </TouchableOpacity>
+      )} items={[
+        { label: 'Edit Task', icon: Pencil, onPress: onOpen },
+        { label: 'Delete Task', icon: Trash2, destructive: true, onPress: onDelete },
+      ]} />
+    </View>
+  );
+}
+
+const calmStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 16, paddingLeft: 6, paddingRight: 4, paddingVertical: 8, marginBottom: 10 },
+  check: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { color: '#FFFFFF', fontSize: 13, fontWeight: '800', lineHeight: 16 },
+  body: { flex: 1, minWidth: 0, gap: 3, paddingVertical: 4 },
+  title: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  meta: { fontSize: 13, lineHeight: 18 },
+});
 
 const incumbentStyles = StyleSheet.create({
   screenInner: {

@@ -19,7 +19,8 @@ async function loadDashboardCourses(user: { id: string; role: string; instituteI
     ...(student ? { enrollments: { some: { studentId: user.id, status: 'APPROVED' } } } : { instructorId: user.id }) };
   const courses = await db.course.findMany({ where: scope, orderBy: { createdAt: 'desc' }, select: {
     id: true, code: true, courseCode: true, title: true, description: true, section: true, subject: true,
-    room: true, coverImage: true, mobileCoverImage: true, instructor: { select: { name: true } },
+    room: true, coverImage: true, mobileCoverImage: true, yearLevel: true, instructor: { select: { name: true } },
+    program: { select: { code: true, name: true } },
     _count: { select: { enrollments: { where: { status: 'APPROVED' } } } },
     enrollments: student ? { where: { studentId: user.id, status: 'APPROVED' }, select: { displayOrderIndex: true } } : false,
     dashboardLayouts: student ? false : { where: { userId: user.id }, select: { displayOrderIndex: true } },
@@ -40,8 +41,8 @@ async function loadDashboardCourses(user: { id: string; role: string; instituteI
   const position = (course: typeof courses[number]) =>
     (student ? course.enrollments?.[0] : course.dashboardLayouts?.[0])?.displayOrderIndex ?? Number.MAX_SAFE_INTEGER;
   return {
-    courses: courses.sort((a, b) => position(a) - position(b)).map(({ _count, instructor, enrollments, dashboardLayouts, ...course }) => ({
-      ...course, isArchived: false,
+    courses: courses.sort((a, b) => position(a) - position(b)).map(({ _count, instructor, enrollments, dashboardLayouts, program, ...course }) => ({
+      ...course, isArchived: false, programCode: program?.code ?? null, programName: program?.name ?? null,
       instructorName: instructor?.name ?? null, enrolledCount: _count.enrollments, studentCount: _count.enrollments,
       pendingCount: pendingByCourse.get(course.id) ?? 0,
       pendingWorkCount: workByCourse.get(course.id) ?? 0,

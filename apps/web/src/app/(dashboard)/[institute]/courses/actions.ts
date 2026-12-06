@@ -30,7 +30,15 @@ const instructorCreateCourseSchema = z.object({
   description: z.string().optional().default(""),
   instituteCode: z.string(),
   programId: z.string().max(200).optional(),
+  // 1st to 5th year; null clears it, undefined leaves it unchanged.
+  yearLevel: z.coerce.number().int().min(1, "Choose a year level.").max(5, "Choose a year level.").nullable().optional(),
 }).and(classScheduleSchema);
+
+function yearLevelField(formData: FormData) {
+  if (!formData.has("yearLevel")) return undefined;
+  const value = String(formData.get("yearLevel") ?? "").trim();
+  return value ? value : null;
+}
 
 export async function instructorCreateCourse(
   prevState: { message: string; errors?: Record<string, string[]> },
@@ -50,6 +58,7 @@ export async function instructorCreateCourse(
     description: formData.get("description") || "",
     instituteCode: formData.get("instituteCode"),
     programId: formData.has("programId") ? formData.get("programId") : undefined,
+    yearLevel: yearLevelField(formData),
     scheduleDays: formData.getAll("scheduleDays").map(Number),
     scheduleStart: formData.get("scheduleStart"),
     scheduleEnd: formData.get("scheduleEnd"),
@@ -93,6 +102,7 @@ export async function instructorCreateCourse(
           scheduleStartDate: new Date(`${data.scheduleStartDate}T00:00:00Z`),
           scheduleEndDate: new Date(`${data.scheduleEndDate}T00:00:00Z`),
           description: data.description,
+          yearLevel: data.yearLevel ?? null,
           instructorId: user.id, // Automatically assign to the creator
           instituteId: institute.id,
         },
@@ -137,6 +147,7 @@ export async function instructorUpdateCourse(
     description: formData.get("description") || "",
     instituteCode: formData.get("instituteCode"),
     programId: formData.has("programId") ? formData.get("programId") : undefined,
+    yearLevel: yearLevelField(formData),
     scheduleDays: formData.getAll("scheduleDays").map(Number),
     scheduleStart: formData.get("scheduleStart"),
     scheduleEnd: formData.get("scheduleEnd"),
@@ -191,6 +202,7 @@ export async function instructorUpdateCourse(
           scheduleStartDate: new Date(`${data.scheduleStartDate}T00:00:00Z`),
           scheduleEndDate: new Date(`${data.scheduleEndDate}T00:00:00Z`),
           description: data.description,
+          ...(data.yearLevel !== undefined ? { yearLevel: data.yearLevel } : {}),
         },
       });
     });
@@ -214,7 +226,7 @@ export async function getClassPrograms(instituteCode: string, courseId?: string)
   if (!institute) throw new AccessError(403, "Forbidden institute.");
   const course = courseId ? await db.course.findFirst({
     where: { id: courseId, instituteId: institute.id, ...(canonicalRole(actor.role) === 'ADMIN' ? {} : { instructorId: actor.id }) },
-    select: { programId: true, program: { select: { id: true, code: true, name: true } } },
+    select: { programId: true, yearLevel: true, program: { select: { id: true, code: true, name: true } } },
   }) : null;
   if (courseId && !course) throw new AccessError(404, "Class not found.");
   let programs = await db.academicProgram.findMany({ where: { instituteId: institute.id, isActive: true }, select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } });
@@ -246,7 +258,7 @@ export async function getClassPrograms(instituteCode: string, courseId?: string)
     }
     programs = await db.academicProgram.findMany({ where: { instituteId: institute.id, isActive: true }, select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } });
   }
-  return { programs, currentProgram: course?.program ?? null };
+  return { programs, currentProgram: course?.program ?? null, currentYearLevel: course?.yearLevel ?? null };
 }
 
 async function ensureRole(allowedRoles: string[]) {

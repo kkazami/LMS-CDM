@@ -330,6 +330,7 @@ export default function KxPostDetail({
           <div className="flex items-center gap-2 flex-wrap">
             {/* Post Type Badge */}
             <span
+              data-kx-type
               className={`text-xs font-semibold px-2.5 py-1 rounded-md border ${
                 post.postType === "QUESTION"
                   ? "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20"

@@ -8,7 +8,7 @@ Scope: the four Android screenshots supplied by Kirby, plus the requested Ohmwar
 
 ## Implemented behavior
 
-- CodeLab exposes **Enter full screen / Exit full screen**. The same editor stays mounted, preserving code, selection and draft state. Fullscreen follows the visual viewport when the keyboard opens. Escape and Android Back exit fullscreen first; ordinary Back/Done retains the unsaved-work confirmation. The native header hides without remounting the WebView.
+- CodeLab levels no longer show Enter full screen or Reduce motion; the native page scrolls so the whole editor is reachable, and Reduce motion lives on the track list (the preference persists into levels).
 - Theme changes paint immediately. Removed the full-screen PNG capture, image-load wait and 600 ms JavaScript SVG reveal. Preference writes remain ordered during rapid toggles. Embedded workspaces synchronize theme context and skip web view-transition snapshots inside Expo.
 - Knowledge Exchange has a single aligned scrollable navigation row, contained filter scrolling, labeled sorting and selected filter states, horizontal detail voting, compact wrapping author actions, readable comment bubbles with reachable options, and responsive anonymous-post settings and editor footer. The embedded dashboard responds to the native-ready event to remove duplicate web chrome and floating widgets.
 - Removed Switch Account from the tools sheet and the combined legacy sign-out label. Sign out remains available, including its existing v2 confirmation.

@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { validateFormForPublish } from '@/lib/forms/form-validator';
-import MobileBlocker from "./MobileBlocker";
+import FormViewOnly from "./FormViewOnly";
 import QuestionCard from "./QuestionCard";
 import FormSettingsPanel from "./FormSettingsPanel";
 import QuestionBankDrawer from "./QuestionBankDrawer";
@@ -438,9 +438,12 @@ export default function FormBuilder({
   };
 
   return (
-    <div data-form-builder-ready={ready ? "true" : "false"} className="min-h-screen bg-slate-50/50 dark:bg-[#0B0E17] pb-32">
-      {/* Mobile creation blocker */}
-      <MobileBlocker theme={theme} />
+    <>
+    {/* Phones get a read-only view; editing needs the wider builder. */}
+    <div className="md:hidden">
+      <FormViewOnly form={form} questions={questions} backHref={`/${instituteCode}/courses/${courseId}/classwork`} />
+    </div>
+    <div data-form-builder-ready={ready ? "true" : "false"} className="min-h-screen bg-slate-50/50 dark:bg-[#0B0E17] pb-32 max-md:hidden">
 
       {/* Top Sticky Bar */}
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#12151E]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 py-3">
@@ -752,5 +755,6 @@ export default function FormBuilder({
         theme={theme}
       />
     </div>
+    </>
   );
 }

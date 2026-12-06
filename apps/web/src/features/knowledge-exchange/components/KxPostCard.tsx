@@ -106,6 +106,7 @@ export default function KxPostCard({
             <div className="flex items-center gap-2 flex-wrap">
               {/* Type Badge */}
               <span
+                data-kx-type
                 className={`font-semibold px-2 py-0.5 rounded text-[11px] border ${
                   isQuestion
                     ? "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20"

@@ -7,6 +7,10 @@ import { isIcsUser, isIteUser } from '../../../../../src/lib/ite-eligibility';
 import { getOnPrimaryColor } from '../../../../../src/lib/design-system';
 import { markUsefulContent, beginUsefulContent } from '../../../../../src/lib/performance';
 import { PagedContent } from '../../../../../src/components/ui/PagedContent';
+import { useMobilePresentation } from '../../../../../src/components/presentation/MobilePresentation';
+import { SegmentedControl } from '../../../../../src/components/ui/SegmentedControl';
+import { schoolShortDate, schoolShortDateTime } from '../../../../../src/lib/ics-calendar';
+import { IcsPostCard } from '../../../../../src/components/institute/IcsCoursePieces';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -19,6 +23,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Radio,
+  Megaphone,
   FileText,
   Users,
   Award,
@@ -80,6 +85,8 @@ export default function StudentCourseHubScreen() {
   const user = useAuthStore((s) => s.user);
   const isIte = isIteUser(user);
   const isIcs = isIcsUser(user);
+  const { isIcsV2 } = useMobilePresentation();
+  const calmPosts = isIcs && isIcsV2;
   const requestedAnnouncement = isIcs && typeof announcementId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(announcementId) ? announcementId : undefined;
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
@@ -458,14 +465,22 @@ export default function StudentCourseHubScreen() {
                 {/* Pinned Broadcast Alerts */}
                 {Boolean(stream?.broadcasts && stream.broadcasts.length > 0) && (
                   <View style={[styles.broadcastSection, { marginBottom: s(spacing.md) }]}>
-                    {<PagedContent items={stream!.broadcasts}>{(b) => (
+                    {<PagedContent items={stream!.broadcasts}>{(b) => calmPosts ? (
+                      <IcsPostCard key={b.id} icon={Megaphone} name={b.senderName || 'Course Instructor'}
+                        tag={(b.category || 'Notice').charAt(0) + (b.category || 'Notice').slice(1).toLowerCase()}
+                        tagColor={b.category === 'URGENT' || b.category === 'ALERT' ? theme.colors.danger : undefined}
+                        meta={schoolShortDateTime(b.createdAt)}>
+                        <Text selectable style={{ color: theme.colors.text, fontSize: 15, lineHeight: 22 }}>{b.message}</Text>
+                      </IcsPostCard>
+                    ) : (
                       <View
                         key={b.id}
                         style={[
                           styles.broadcastCard,
                           {
                             backgroundColor:
-                              b.category === 'URGENT' || b.category === 'ALERT'
+                              calmPosts ? theme.colors.card
+                              : b.category === 'URGENT' || b.category === 'ALERT'
                                 ? theme.colors.dangerBg
                                 : theme.colors.warningBg,
                             borderColor:
@@ -476,14 +491,17 @@ export default function StudentCourseHubScreen() {
                             padding: s(spacing.md),
                             marginBottom: s(spacing.sm),
                           },
+                          calmPosts && { borderWidth: 0, borderLeftWidth: 3, borderLeftColor: b.category === 'URGENT' || b.category === 'ALERT' ? theme.colors.danger : theme.colors.primary, borderRadius: 14 },
                         ]}
                       >
                         <View style={styles.broadcastCardTop}>
-                          <Badge
+                          {calmPosts ? <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.2, color: b.category === 'URGENT' || b.category === 'ALERT' ? theme.colors.danger : theme.isDark ? '#FFAE79' : '#B84400' }}>
+                            {(b.category || 'Notice').charAt(0) + (b.category || 'Notice').slice(1).toLowerCase()}
+                          </Text> : <Badge
                             label={b.category || 'NOTICE'}
                             variant={b.category === 'URGENT' || b.category === 'ALERT' ? 'danger' : 'warning'}
                             size="sm"
-                          />
+                          />}
                           <Text
                             style={[styles.broadcastTimestamp, { color: theme.colors.textSecondary, fontSize: font(11) }]}
                             maxFontSizeMultiplier={maxFontSizeMultiplier}
@@ -501,7 +519,7 @@ export default function StudentCourseHubScreen() {
                           style={[styles.broadcastSender, { color: theme.colors.textSecondary, fontSize: font(11) }]}
                           maxFontSizeMultiplier={maxFontSizeMultiplier}
                         >
-                          &bull; Broadcast by {b.senderName}
+                          {calmPosts ? `From ${b.senderName}` : <>&bull; Broadcast by {b.senderName}</>}
                         </Text>
                       </View>
                     )}</PagedContent>}
@@ -609,7 +627,7 @@ export default function StudentCourseHubScreen() {
                         {isIcs && <View style={styles.icsAuthorMeta}>
                           <Text style={[styles.authorName, { color: theme.colors.text, fontSize: 13 }]}>{ann.author?.name || 'Course Instructor'}</Text>
                           <View style={styles.icsTimestamp}><Clock size={12} color={theme.colors.textSecondary} />
-                            <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>{new Date(ann.createdAt).toLocaleDateString()}</Text>
+                            <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>{calmPosts ? schoolShortDateTime(ann.createdAt) : new Date(ann.createdAt).toLocaleDateString()}</Text>
                           </View>
                         </View>}
                         <Text
@@ -630,8 +648,14 @@ export default function StudentCourseHubScreen() {
             {/* ==================== TAB 2: CLASSWORK ==================== */}
             {activeTab === 'CLASSWORK' && (
               <View>
-                {/* Filter Pills */}
-                <ScrollView
+                {/* Filter Pills (ICS v2: one segmented control) */}
+                {calmPosts ? <SegmentedControl
+                  accessibilityLabel="Filter classwork"
+                  style={{ marginBottom: 16 }}
+                  value={classworkFilter as 'ALL' | 'ASSIGNMENT' | 'QUIZ' | 'MATERIAL'}
+                  onChange={setClassworkFilter}
+                  options={[{ value: 'ALL', label: 'All' }, { value: 'ASSIGNMENT', label: 'Assignments' }, { value: 'QUIZ', label: 'Quizzes' }, { value: 'MATERIAL', label: 'Materials' }]}
+                /> : <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   style={[styles.filterScrollView, { marginBottom: s(spacing.md) }]}
@@ -682,7 +706,7 @@ export default function StudentCourseHubScreen() {
                       </TouchableOpacity>
                     );
                   })}
-                </ScrollView>
+                </ScrollView>}
 
                 {filteredClassworkItems.length === 0 ? (
                   <SurfaceCard
@@ -753,11 +777,13 @@ export default function StudentCourseHubScreen() {
                         accessibilityLabel={`Classwork item ${item.title}, ${item.type}`}
                       >
                         <View style={[styles.classworkCardTop, { marginBottom: s(spacing.sm) }]}>
-                          <Badge
+                          {calmPosts ? <Text style={{ fontSize: 12, fontWeight: '600', color: theme.isDark ? '#FFAE79' : '#B84400' }}>
+                            {item.type.charAt(0) + item.type.slice(1).toLowerCase().replaceAll('_', ' ')}
+                          </Text> : <Badge
                             label={item.type}
                             variant={item.type === 'ASSIGNMENT' ? 'primary' : item.type === 'QUIZ' ? 'warning' : 'info'}
                             size="sm"
-                          />
+                          />}
 
                           {/* Status Badge */}
                           {isGraded ? (
@@ -772,7 +798,7 @@ export default function StudentCourseHubScreen() {
                             <Badge label="Missing" variant="danger" size="sm" />
                           ) : item.dueDate ? (
                             <Badge
-                              label={`Due ${new Date(item.dueDate).toLocaleDateString()}`}
+                              label={`Due ${calmPosts ? schoolShortDate(item.dueDate) : new Date(item.dueDate).toLocaleDateString()}`}
                               variant="default"
                               size="sm"
                             />
@@ -896,7 +922,7 @@ export default function StudentCourseHubScreen() {
                       {people?.instructor?.email || 'instructor@cdm.edu.ph'}
                     </Text>
                   </View>
-                  <Badge label="FACULTY" variant="primary" size="sm" />
+                  <Badge label={calmPosts ? 'Faculty' : 'FACULTY'} variant="primary" size="sm" />
                 </View>
                 {isIcs && course && !course.isArchived && people?.instructor && (
                   <Button
@@ -957,8 +983,8 @@ export default function StudentCourseHubScreen() {
                         styles.personCard,
                         {
                           backgroundColor: theme.colors.card,
-                          borderColor: theme.colors.border,
-                          borderRadius: radius.md,
+                          borderColor: calmPosts ? 'transparent' : theme.colors.border,
+                          borderRadius: calmPosts ? 16 : radius.md,
                           padding: s(spacing.md),
                           marginBottom: s(spacing.sm),
                         },
@@ -1012,8 +1038,8 @@ export default function StudentCourseHubScreen() {
                     styles.courseGradeSummaryCard,
                     {
                       backgroundColor: theme.colors.card,
-                      borderColor: theme.colors.border,
-                      borderRadius: radius.xl,
+                      borderColor: calmPosts ? 'transparent' : theme.colors.border,
+                      borderRadius: calmPosts ? 16 : radius.xl,
                       padding: s(spacing.xl),
                       marginBottom: s(spacing.xl),
                     },
@@ -1028,7 +1054,7 @@ export default function StudentCourseHubScreen() {
                         ]}
                         maxFontSizeMultiplier={maxFontSizeMultiplier}
                       >
-                        ESTIMATED COURSE STANDING
+                        {calmPosts ? 'Course standing' : 'ESTIMATED COURSE STANDING'}
                       </Text>
                       <Text
                         style={[
@@ -1200,8 +1226,8 @@ export default function StudentCourseHubScreen() {
                         styles.gradeItemCard,
                         {
                           backgroundColor: theme.colors.card,
-                          borderColor: theme.colors.border,
-                          borderRadius: radius.lg,
+                          borderColor: calmPosts ? 'transparent' : theme.colors.border,
+                          borderRadius: calmPosts ? 16 : radius.lg,
                           padding: s(spacing.md),
                           marginBottom: s(spacing.sm),
                         },
@@ -1219,11 +1245,13 @@ export default function StudentCourseHubScreen() {
                             style={[styles.gradeItemType, { color: theme.colors.textSecondary, fontSize: font(12), marginTop: 2 }]}
                             maxFontSizeMultiplier={maxFontSizeMultiplier}
                           >
-                            {item.type} {item.dueDate ? `• Due ${new Date(item.dueDate).toLocaleDateString()}` : ''}
+                            {calmPosts
+                              ? `${item.type.charAt(0)}${item.type.slice(1).toLowerCase()}${item.dueDate ? ` · Due ${schoolShortDate(item.dueDate)}` : ''}`
+                              : `${item.type} ${item.dueDate ? `• Due ${new Date(item.dueDate).toLocaleDateString()}` : ''}`}
                           </Text>
                         </View>
                         <Badge
-                          label={item.status}
+                          label={calmPosts ? item.status.charAt(0) + item.status.slice(1).toLowerCase() : item.status}
                           variant={item.status === 'GRADED' ? 'success' : item.status === 'MISSING' ? 'danger' : 'info'}
                           size="sm"
                         />
@@ -1262,7 +1290,7 @@ export default function StudentCourseHubScreen() {
         )}
       </View>
 
-      {activeTab === 'GRADES' && !!grades && <View style={{ padding: 20 }}><Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: 18, fontWeight: '700', marginBottom: 12 }}>Instructor feedback</Text>{grades.feedback.length ? <PagedContent items={grades.feedback}>{feedback => <View key={feedback.id} style={{ marginBottom: 20 }}><Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '600' }}>{feedback.senderName}</Text><Text style={{ color: theme.colors.textSecondary, fontSize: 14, lineHeight: 21 }}>{new Date(feedback.createdAt).toLocaleString()}</Text><Text style={{ color: theme.colors.text, fontSize: 16, lineHeight: 24, marginTop: 8 }}>{feedback.content}</Text></View>}</PagedContent> : <Text style={{ color: theme.colors.textSecondary, fontSize: 16, lineHeight: 24 }}>No private feedback has been posted yet. Check back after your instructor reviews your work.</Text>}</View>}
+      {activeTab === 'GRADES' && !!grades && <View style={{ padding: 20 }}><Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: 18, fontWeight: '700', marginBottom: 12 }}>Instructor feedback</Text>{grades.feedback.length ? <PagedContent items={grades.feedback}>{feedback => <View key={feedback.id} style={{ marginBottom: 20 }}><Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '600' }}>{feedback.senderName}</Text><Text style={{ color: theme.colors.textSecondary, fontSize: 14, lineHeight: 21 }}>{calmPosts ? schoolShortDateTime(feedback.createdAt) : new Date(feedback.createdAt).toLocaleString()}</Text><Text style={{ color: theme.colors.text, fontSize: 16, lineHeight: 24, marginTop: 8 }}>{feedback.content}</Text></View>}</PagedContent> : <Text style={{ color: theme.colors.textSecondary, fontSize: 16, lineHeight: 24 }}>No private feedback has been posted yet. Check back after your instructor reviews your work.</Text>}</View>}
     </Screen>
   );
   if (!isIcs) return content;

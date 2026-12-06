@@ -208,13 +208,13 @@ export default function LeaderboardsClient({
           <button
             type="button"
             onClick={() => { setActiveTab("global"); setSelectedActivityId(null); }}
-            className={`flex-1 sm:flex-initial px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex-1 sm:flex-initial min-h-10 sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-xl text-sm sm:text-xs font-bold transition-all cursor-pointer ${
               activeTab === "global"
                 ? "bg-white dark:bg-[#1E2235] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
                 : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center justify-center gap-1.5">
               <Trophy className="w-3.5 h-3.5 text-amber-500" />
               EXP
             </span>
@@ -223,13 +223,13 @@ export default function LeaderboardsClient({
           <button
             type="button"
             onClick={() => setActiveTab("course")}
-            className={`flex-1 sm:flex-initial px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`flex-1 sm:flex-initial min-h-10 sm:min-h-0 px-4 py-2 sm:py-1.5 rounded-xl text-sm sm:text-xs font-bold transition-all cursor-pointer ${
               activeTab === "course"
                 ? "bg-white dark:bg-[#1E2235] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
                 : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
             }`}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center justify-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5 text-blue-500" />
               Course
             </span>
@@ -242,7 +242,7 @@ export default function LeaderboardsClient({
             value={selectedCourseId}
             onChange={(e) => { setSelectedCourseId(e.target.value); setSelectedActivityId(null); setSearchQuery(""); }}
             aria-label="Class"
-            className="w-full cursor-pointer rounded-2xl border border-theme bg-surface px-3 py-2 text-xs font-bold text-primary-theme sm:w-56"
+            className="w-full min-h-11 sm:min-h-0 cursor-pointer rounded-2xl border border-theme bg-surface px-3 py-2 text-[15px] sm:text-xs font-semibold sm:font-bold text-primary-theme sm:w-56"
           >
             {enrolledCourses.map((c) => (
               <option key={c.id} value={c.id}>
@@ -260,7 +260,7 @@ export default function LeaderboardsClient({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search students..."
-            className={`w-full pl-9 pr-3 py-2 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141721] text-xs text-slate-900 dark:text-[#F0F2F8] placeholder:text-slate-400 outline-none transition-colors ${
+            className={`w-full min-h-11 sm:min-h-0 pl-9 pr-3 py-2 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141721] text-[15px] sm:text-xs text-slate-900 dark:text-[#F0F2F8] placeholder:text-slate-400 outline-none transition-colors ${
               isIte ? "focus:border-blue-600" : "focus:border-[#F97316]"
             }`}
           />
@@ -269,7 +269,7 @@ export default function LeaderboardsClient({
 
       {/* Your Rank Floating Snapshot Card (if logged in user has rank) */}
       {activeTab === "global" && selfRecord && (
-        <div className={`p-4 rounded-3xl border flex flex-col sm:flex-row items-center justify-between gap-4 ${
+        <div className={`p-4 rounded-3xl border flex flex-row items-center justify-between gap-4 ${
           isIte
             ? "border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/20"
             : "border-orange-500/30 bg-orange-500/5 dark:bg-orange-950/20"
@@ -293,9 +293,9 @@ export default function LeaderboardsClient({
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="text-xs text-slate-500 dark:text-[#8B92A5] block">Total Points</span>
-            <span className={`text-base font-black font-mono ${
+          <div className="shrink-0 text-right">
+            <span className="text-xs text-slate-500 dark:text-[#8B92A5] block whitespace-nowrap">Total Points</span>
+            <span className={`text-base font-black tabular-nums whitespace-nowrap ${
               isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"
             }`}>
               <CountUpNumber value={selfRecord.exp} /> EXP
@@ -315,12 +315,12 @@ export default function LeaderboardsClient({
 
           {/* Ranks 4–50 Table */}
           {(restRankings.length > 0 || displayedRankings.length === 0) && <div className="overflow-hidden rounded-xl border border-theme bg-surface">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#8B92A5]">
                 Rankings
               </h2>
-              <span className="text-xs text-slate-400 dark:text-[#555C72] font-mono">
-                {displayedRankings.length} Students Listed
+              <span className="text-xs text-slate-400 dark:text-[#555C72] tabular-nums">
+                {displayedRankings.length} <span className="sm:hidden">students</span><span className="hidden sm:inline">Students Listed</span>
               </span>
             </div>
 
@@ -341,7 +341,7 @@ export default function LeaderboardsClient({
                     >
                       {/* Left: Rank + Avatar + Name + Level Badge */}
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-6 text-center text-xs font-black font-mono text-slate-400 dark:text-[#555C72]">
+                        <span className="w-7 sm:w-6 shrink-0 text-center text-xs font-black tabular-nums text-slate-400 dark:text-[#555C72]">
                           #{student.rank}
                         </span>
 
@@ -355,7 +355,7 @@ export default function LeaderboardsClient({
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-[#F0F2F8] truncate">
+                            <span className="text-[15px] sm:text-xs font-semibold sm:font-bold text-slate-900 dark:text-[#F0F2F8] truncate">
                               {student.name}
                             </span>
                             {student.isSelf && (
@@ -369,7 +369,7 @@ export default function LeaderboardsClient({
                             )}
                             <LevelBadge exp={student.exp} size="sm" />
                           </div>
-                          <span className="text-[10px] text-slate-400 dark:text-[#555C72]">
+                          <span className="text-xs sm:text-[10px] text-slate-400 dark:text-[#555C72]">
                             {student.department}
                           </span>
                         </div>
@@ -388,7 +388,7 @@ export default function LeaderboardsClient({
                           </span>
                         </div>
 
-                        <div className={`text-xs font-black font-mono min-w-[70px] ${
+                        <div className={`shrink-0 whitespace-nowrap text-sm sm:text-xs font-bold sm:font-black tabular-nums sm:min-w-[70px] ${
                           isIte ? "text-blue-600 dark:text-blue-400" : "text-[#F97316]"
                         }`}>
                           <CountUpNumber value={student.exp} duration={800} /> EXP
@@ -418,7 +418,7 @@ export default function LeaderboardsClient({
                   <button
                     key={activity.id}
                     onClick={() => { setLoadingActivity(true); setSelectedActivityId(activity.id); }}
-                    className={`cursor-pointer text-left p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#141721] transition-colors shadow-xs ${
+                    className={`cursor-pointer text-left p-4 sm:p-5 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#141721] transition-colors shadow-xs ${
                       isIte ? "hover:border-blue-600/50" : "hover:border-[#F97316]/50"
                     }`}
                   >
@@ -427,12 +427,12 @@ export default function LeaderboardsClient({
                         {activity.type.replace('_', ' ')}
                       </span>
                       {activity.maxPoints && (
-                        <span className="text-[10px] font-mono text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] tabular-nums text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
                           {activity.maxPoints} pts
                         </span>
                       )}
                     </div>
-                    <h3 className="font-bold text-slate-900 dark:text-[#F0F2F8] text-sm mb-2">
+                    <h3 className="font-semibold sm:font-bold text-slate-900 dark:text-[#F0F2F8] text-base sm:text-sm leading-snug mb-2 line-clamp-2 sm:line-clamp-none">
                       {activity.title}
                     </h3>
                     {activity.leaderboardRewards && activity.leaderboardRewards.length > 0 && (
@@ -464,7 +464,7 @@ export default function LeaderboardsClient({
                   setActivityRewards([]);
                   setSearchQuery("");
                 }}
-                className="text-xs font-bold text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8] flex items-center gap-1.5 cursor-pointer"
+                className="min-h-11 sm:min-h-0 text-sm sm:text-xs font-semibold sm:font-bold text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8] flex items-center gap-1.5 cursor-pointer"
               >
                 ← Back to Activities
               </button>
@@ -475,12 +475,12 @@ export default function LeaderboardsClient({
                 <p role="alert" className="p-6 text-sm text-red-600">{activityError}</p>
               ) : (
                 <div className="rounded-3xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-[#141721] overflow-hidden shadow-xs">
-                  <div className="px-6 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-sm font-black text-slate-900 dark:text-[#F0F2F8]">
+                      <h2 className="text-base sm:text-sm font-bold sm:font-black leading-snug text-slate-900 dark:text-[#F0F2F8] line-clamp-2 sm:line-clamp-none">
                         {activityMeta?.title}
                       </h2>
-                      <p className="text-[10px] text-slate-500 dark:text-[#8B92A5]">
+                      <p className="text-xs sm:text-[10px] text-slate-500 dark:text-[#8B92A5]">
                         {activityMeta?.course.code} • {activityRankings.length} ranked students {activityMeta?.maxPoints != null ? `• Out of ${activityMeta.maxPoints} points` : ''}
                       </p>
                     </div>
@@ -509,7 +509,7 @@ export default function LeaderboardsClient({
                           className={`flex items-center justify-between gap-2 px-3 py-3.5 sm:px-6 ${student.isSelf ? "bg-canvas font-bold" : ""}`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-6 text-center text-xs font-black font-mono text-slate-400 dark:text-[#555C72]">
+                            <span className="w-7 sm:w-6 shrink-0 text-center text-xs font-black tabular-nums text-slate-400 dark:text-[#555C72]">
                               #{student.rank}
                             </span>
                             <UserAvatar
@@ -521,7 +521,7 @@ export default function LeaderboardsClient({
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-bold text-slate-900 dark:text-[#F0F2F8] truncate">{student.name}</span>
+                                <span className="text-[15px] sm:text-xs font-semibold sm:font-bold text-slate-900 dark:text-[#F0F2F8] truncate">{student.name}</span>
                                 {student.isSelf && (
                                   <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-bold ${
                                     isIte ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" : "bg-orange-500/15 text-orange-600"
@@ -546,7 +546,7 @@ export default function LeaderboardsClient({
                           </div>
                           <div className="flex items-center gap-4 text-right">
                             {student.score !== null && (
-                              <div className="text-xs font-bold text-slate-600 dark:text-[#8B92A5]">
+                              <div className="whitespace-nowrap text-sm sm:text-xs font-bold tabular-nums text-slate-600 dark:text-[#8B92A5]">
                                 {student.score} {activityMeta?.maxPoints != null ? `/ ${activityMeta.maxPoints}` : 'pts'}
                               </div>
                             )}

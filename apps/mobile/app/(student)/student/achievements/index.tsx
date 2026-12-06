@@ -41,6 +41,12 @@ import {
   Send,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../../../src/stores/auth-store';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { isIcsUser } from '../../../../src/lib/ite-eligibility';
+import { SegmentedControl } from '../../../../src/components/ui/SegmentedControl';
+import { IcsSectionTitle } from '../../../../src/components/institute/IcsCoursePieces';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
+import { schoolShortDate } from '../../../../src/lib/ics-calendar';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
 import {
@@ -72,8 +78,11 @@ export default function StudentAchievementsScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
+  const user = useAuthStore((s) => s.user);
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
+  const { isIcsV2 } = useMobilePresentation();
+  const calm = isIcsV2 && isIcsUser(user);
 
   const [badges, setBadges] = useState<StudentBadge[]>([]);
   const [loading, setLoading] = useState(true);
@@ -194,8 +203,8 @@ export default function StudentAchievementsScreen() {
           styles.overviewCard,
           {
             backgroundColor: theme.colors.card,
-            borderColor: theme.colors.border,
-            borderRadius: radius.lg,
+            borderColor: calm ? 'transparent' : theme.colors.border,
+            borderRadius: calm ? 16 : radius.lg,
             padding: s(spacing.lg),
             marginBottom: s(spacing.md),
           },
@@ -210,7 +219,7 @@ export default function StudentAchievementsScreen() {
               ]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             >
-              ACHIEVEMENT PROGRESS
+              {calm ? 'Your progress' : 'ACHIEVEMENT PROGRESS'}
             </Text>
             <Text
               style={[
@@ -275,6 +284,19 @@ export default function StudentAchievementsScreen() {
       </Card>
 
       {/* Status Filter Tabs (All / Unlocked / Locked) */}
+      {calm ? (
+        <SegmentedControl
+          accessibilityLabel="Badge status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          style={{ marginBottom: 12 }}
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'UNLOCKED', label: 'Unlocked', badge: unlockedCount },
+            { value: 'LOCKED', label: 'Locked', badge: totalCount - unlockedCount },
+          ]}
+        />
+      ) : (
       <View
         style={[
           styles.statusTabsRow,
@@ -322,6 +344,7 @@ export default function StudentAchievementsScreen() {
           );
         })}
       </View>
+      )}
 
       {/* Category Filter Pills */}
       <FlatList
@@ -336,7 +359,7 @@ export default function StudentAchievementsScreen() {
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={`Filter by ${item.label}`}
-              style={[
+              style={calm ? [calmStyles.chip, { backgroundColor: isSelected ? theme.colors.text : theme.colors.card }] : [
                 styles.categoryPill,
                 {
                   backgroundColor: isSelected ? theme.colors.primary : theme.colors.card,
@@ -350,7 +373,7 @@ export default function StudentAchievementsScreen() {
               activeOpacity={0.8}
             >
               <Text
-                style={[
+                style={calm ? [calmStyles.chipText, { color: isSelected ? theme.colors.background : theme.colors.text }] : [
                   styles.categoryPillText,
                   {
                     color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
@@ -368,17 +391,46 @@ export default function StudentAchievementsScreen() {
       />
 
       {/* Section Title */}
+      {calm ? (
+        <IcsSectionTitle title="Badges" trailing={<Text style={[calmStyles.count, { color: theme.colors.textSecondary }]}>{filteredBadges.length}</Text>} />
+      ) : (
       <SectionTitle
         title="BADGE GRID"
         subtitle={`${filteredBadges.length} ${filteredBadges.length === 1 ? 'badge' : 'badges'} found`}
         style={{ marginBottom: s(spacing.sm) }}
       />
+      )}
     </View>
   );
 
   const renderBadgeCard = ({ item }: { item: StudentBadge }) => {
     const isUnlocked = item.isUnlocked;
     const criteria = getBadgeCriteria(item.badgeRuleId || item.id, item.description);
+    if (calm) {
+      return (
+        <View accessible accessibilityLabel={`${item.title}, ${isUnlocked ? 'unlocked' : 'locked'}. ${item.description}`}
+          style={[calmStyles.row, { backgroundColor: theme.colors.card }]}>
+          <View style={[calmStyles.icon, { backgroundColor: isUnlocked ? `${theme.colors.primary}1A` : theme.colors.surfaceAlt }]}>
+            {renderBadgeIcon(item.icon, isUnlocked)}
+          </View>
+          <View style={calmStyles.body}>
+            <Text numberOfLines={1} style={[calmStyles.title, { color: isUnlocked ? theme.colors.text : theme.colors.textSecondary }]}>{item.title}</Text>
+            <Text numberOfLines={2} style={[calmStyles.meta, { color: theme.colors.textSecondary }]}>{item.description}</Text>
+            {isUnlocked ? (
+              <View style={calmStyles.status}>
+                <CheckCircle2 size={13} color={theme.colors.success} />
+                <Text style={[calmStyles.statusText, { color: theme.colors.success }]}>{item.earnedAt ? `Earned ${schoolShortDate(item.earnedAt)}` : 'Earned'}</Text>
+              </View>
+            ) : (
+              <View style={calmStyles.status}>
+                <Lock size={12} color={theme.colors.textMuted} />
+                <Text numberOfLines={2} style={[calmStyles.statusText, { color: theme.colors.textMuted, fontWeight: '500', flexShrink: 1 }]}>{criteria}</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      );
+    }
 
     return (
       <Card
@@ -516,6 +568,7 @@ export default function StudentAchievementsScreen() {
 
   const renderEmpty = () => {
     if (loading) return null;
+    if (calm) return <EmptyState icon={Award} title="No badges here" message="No badges match these filters." />;
     return (
       <View
         style={[
@@ -555,8 +608,8 @@ export default function StudentAchievementsScreen() {
   return (
     <Screen style={styles.screenRoot}>
       <AppHeader
-        title="Achievements & Badges"
-        subtitle="Track your academic milestones and honors"
+        title={calm ? 'Achievements' : 'Achievements & Badges'}
+        subtitle={calm ? undefined : 'Track your academic milestones and honors'}
         showBack={true}
         onBack={() => router.back()}
       />
@@ -600,6 +653,19 @@ export default function StudentAchievementsScreen() {
     </Screen>
   );
 }
+
+const calmStyles = StyleSheet.create({
+  chip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
+  chipText: { fontSize: 14, fontWeight: '600' },
+  count: { fontSize: 15, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderRadius: 16, padding: 14, marginBottom: 10 },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, minWidth: 0, gap: 3 },
+  title: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  meta: { fontSize: 13, lineHeight: 18 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
+  statusText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+});
 
 const incumbentStyles = StyleSheet.create({
   screenRoot: {

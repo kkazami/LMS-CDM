@@ -34,4 +34,12 @@ export function eventOnDay(event: LmsCalendarEvent, day: string) {
   return Date.parse(event.eventDate) < start + 86400000 &&
     (event.endDate ? Date.parse(event.endDate) > start : Date.parse(event.eventDate) >= start);
 }
+/** Short school-time date, e.g. "Oct 3" (adds the year when it is not this year). */
+export function schoolShortDate(value: string) {
+  const date = new Date(value);
+  const sameYear = schoolDateKey(date).slice(0, 4) === schoolDateKey(new Date()).slice(0, 4);
+  return date.toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+}
 export const schoolTime = (value: string) => new Date(value).toLocaleTimeString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+/** "Nov 24 · 10:01 PM" in school time. */
+export const schoolShortDateTime = (value: string) => `${schoolShortDate(value)} · ${schoolTime(value)}`;

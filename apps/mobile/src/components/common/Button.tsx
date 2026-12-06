@@ -5,6 +5,8 @@ import { useTheme } from '../../hooks/useTheme';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { LucideIcon } from 'lucide-react-native';
 import { getOnPrimaryColor } from '../../lib/design-system';
+import { SurfacePressable } from '../motion/SurfacePressable';
+import { icsFill, icsInk, icsRadius, tapHaptic } from '../../lib/ics-design';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
@@ -35,6 +37,16 @@ export function Button({
   const { isIcsV2 } = useMobilePresentation();
 
   const getContainerStyle = (): ViewStyle => {
+    if (isIcsV2) {
+      // Apple-style: filled primary, gray-filled secondary/outline, plain ghost. No outlines.
+      switch (variant) {
+        case 'primary': return { backgroundColor: theme.colors.primary, borderWidth: 0 };
+        case 'danger': return { backgroundColor: theme.colors.danger, borderWidth: 0 };
+        case 'secondary':
+        case 'outline': return { backgroundColor: icsFill(theme.isDark), borderWidth: 0 };
+        case 'ghost': return { backgroundColor: 'transparent', borderWidth: 0 };
+      }
+    }
     switch (variant) {
       case 'primary':
         return { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary, borderWidth: 1 };
@@ -52,6 +64,12 @@ export function Button({
   const getTextColor = (): string => {
     if (disabled) return '#9CA3AF';
     if (explicitTextColor) return explicitTextColor;
+    if (isIcsV2) {
+      if (variant === 'primary') return getOnPrimaryColor(theme.colors.primary);
+      if (variant === 'danger') return theme.isDark ? '#1C1C1E' : '#FFFFFF';
+      if (variant === 'secondary') return theme.colors.text;
+      return icsInk(theme.isDark);
+    }
     switch (variant) {
       case 'primary':
         return getOnPrimaryColor(theme.colors.primary);
@@ -67,12 +85,29 @@ export function Button({
   const containerStyle = [
     styles.container,
     getContainerStyle(),
-    isIcsV2 && { borderRadius: 999, paddingHorizontal: 20, minHeight: 48 },
+    isIcsV2 && { borderRadius: icsRadius.control + 2, paddingHorizontal: 18, minHeight: 50 },
+    isIcsV2 && variant === 'ghost' && { minHeight: 44, paddingHorizontal: 12 },
     disabled && styles.disabledContainer,
     style,
   ];
 
   const textColor = getTextColor();
+
+  if (isIcsV2) {
+    return (
+      <SurfacePressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ disabled: disabled || loading, busy: loading }}
+        style={({ pressed }) => [containerStyle, pressed && variant === 'ghost' && { opacity: 0.55 }]}
+        onPress={event => { if (variant === 'primary' || variant === 'danger') tapHaptic(); onPress(event); }}
+        disabled={disabled || loading}
+      >
+        {loading ? <ActivityIndicator color={textColor} style={styles.icon} /> : Icon && <Icon color={textColor} size={19} strokeWidth={2.1} style={styles.icon} />}
+        <Text style={[styles.text, { color: textColor, fontSize: 16, fontWeight: '600', letterSpacing: -0.2 }, textStyle]}>{title}</Text>
+      </SurfacePressable>
+    );
+  }
 
   return (
     <TouchableOpacity

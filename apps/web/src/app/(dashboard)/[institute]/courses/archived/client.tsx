@@ -75,7 +75,7 @@ export default function ArchivedCoursesClient({
           <p className="mt-1 text-xs text-slate-500 dark:text-[#8B92A5]">Archived courses will appear here.</p>
         </div>
       ) : (
-        <div className="mt-4 grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course, index) => {
             const bg = CARD_COLORS[index % CARD_COLORS.length];
             const hasCover = Boolean(course.coverImage);

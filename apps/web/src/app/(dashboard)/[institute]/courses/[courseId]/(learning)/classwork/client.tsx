@@ -584,7 +584,7 @@ export default function ClassworkClient({
                             updated[idx] = { ...updated[idx], placement: val };
                             setRewardTiers(updated);
                           }}
-                          className="w-10 text-center text-xs font-mono font-bold text-slate-900 dark:text-[#F0F2F8] bg-transparent outline-none"
+                          className="w-10 text-center text-xs sm:font-mono font-bold text-slate-900 dark:text-[#F0F2F8] bg-transparent outline-none"
                           title="Number of top participants who receive this reward"
                         />
                       </div>
@@ -608,7 +608,7 @@ export default function ClassworkClient({
                           setRewardTiers(updated);
                         }}
                         placeholder="EXP"
-                        className={`w-16 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1A1D27] text-xs font-mono outline-none placeholder:text-slate-400 ${
+                        className={`w-16 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1A1D27] text-xs sm:font-mono outline-none placeholder:text-slate-400 ${
                           isIte ? "text-blue-600" : "text-amber-600"
                         }`}
                       />

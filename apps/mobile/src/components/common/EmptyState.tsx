@@ -4,6 +4,8 @@ import { View, StyleSheet } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
 import { LucideIcon } from 'lucide-react-native';
 import { Button } from './Button';
+import { useMobilePresentation } from '../presentation/MobilePresentation';
+import { icsInk, icsTint } from '../../lib/ics-design';
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -15,6 +17,22 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, message, actionLabel, onAction }: EmptyStateProps) {
   const theme = useTheme();
+  const { isIcsV2 } = useMobilePresentation();
+
+  if (isIcsV2) {
+    return (
+      <View style={[styles.container, { paddingVertical: 40 }]}>
+        {Icon && (
+          <View style={[styles.iconContainer, { width: 64, height: 64, borderRadius: 32, marginBottom: 16, backgroundColor: icsTint(theme.isDark) }]}>
+            <Icon size={28} color={icsInk(theme.isDark)} strokeWidth={2} />
+          </View>
+        )}
+        <Text style={[styles.title, { color: theme.colors.text, fontSize: 20, fontWeight: '700', marginBottom: 6, letterSpacing: -0.3 }]}>{title}</Text>
+        <Text style={[styles.message, { color: theme.colors.textSecondary, fontSize: 15, lineHeight: 21, marginBottom: 16, maxWidth: 320 }]}>{message}</Text>
+        {actionLabel && onAction && <Button title={actionLabel} onPress={onAction} variant="ghost" />}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>

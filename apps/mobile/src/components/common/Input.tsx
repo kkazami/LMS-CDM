@@ -24,7 +24,7 @@ export function Input({ label, error, ringColor, theme: propTheme, ...props }: I
 
   return (
     <View style={styles.container}>
-      {label && <Text style={[styles.label, { color: theme.colors.text }]}>{label}</Text>}
+      {label && <Text style={[styles.label, { color: theme.colors.text }, isIcsV2 && { color: theme.colors.textSecondary, fontSize: 13, fontWeight: '600', marginLeft: 4 }]}>{label}</Text>}
       <TextInput
         accessibilityLabel={props.accessibilityLabel ?? label}
         accessibilityHint={error ?? props.accessibilityHint}
@@ -34,7 +34,12 @@ export function Input({ label, error, ringColor, theme: propTheme, ...props }: I
             borderColor: error ? '#EF4444' : isFocused ? activeBorder : theme.colors.border,
             color: theme.colors.text,
             backgroundColor: theme.isDark ? theme.colors.surfaceAlt : theme.colors.surface,
-            ...(isIcsV2 ? { borderRadius: 16, minHeight: 52, paddingHorizontal: 16, ...(fontsReady ? { fontFamily: 'Manrope-Regular' } : {}) } : {}),
+            ...(isIcsV2 ? {
+              borderRadius: 12, minHeight: 50, paddingHorizontal: 14,
+              backgroundColor: theme.colors.cardSecondary,
+              borderWidth: error || isFocused ? 1.5 : 0,
+              ...(fontsReady ? { fontFamily: 'Manrope-Regular' } : {}),
+            } : {}),
           },
         ]}
         placeholderTextColor={theme.colors.textSecondary}
@@ -42,7 +47,7 @@ export function Input({ label, error, ringColor, theme: propTheme, ...props }: I
         onBlur={() => setIsFocused(false)}
         {...props}
       />
-      {error && <Text accessibilityRole="alert" style={[styles.error, { color: theme.isDark ? '#FCA5A5' : '#B42318' }]}>{error}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={[styles.error, { color: theme.isDark ? '#FCA5A5' : '#B42318' }]}>{error}</Text>}
     </View>
   );
 }

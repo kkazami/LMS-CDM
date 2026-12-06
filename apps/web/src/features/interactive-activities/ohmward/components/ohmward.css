@@ -193,4 +193,14 @@ html[data-native-feature=true] .ohm-banner { padding-top: 0; padding-bottom: 20p
   .ohm-module-row { grid-template-columns: 32px minmax(0,1fr); }
   .ohmward :is(.ohm-surface, .ohm-field, .ohm-editor-fields > *, .ohm-sensor-layout > *) { min-width: 0; }
   .ohmward .ohm-button { max-width: 100%; white-space: normal; text-align: center; }
+  /* Phone: banner links become one equal-width row, primary actions span the column. */
+  .ohm-banner { width: 100%; }
+  .ohm-banner > .ohm-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px; width: 100%; }
+  .ohm-banner > .ohm-actions:not(:has(> a + a)) { grid-template-columns: minmax(0, 1fr) auto; }
+  .ohm-banner > .ohm-actions > .ohm-button { padding: 8px 4px; font-size: .875rem; line-height: 1.2; white-space: nowrap; }
+  .ohm-intro .ohm-button { width: 100%; }
+  .ohm-guide { padding: 16px; margin-block: 16px; }
+  .ohm-guide-heading { flex-direction: column; gap: 12px; }
+  .ohm-guide-heading > button { width: 100%; }
+  .ohm-status { font-size: .875rem; }
 }

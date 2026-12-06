@@ -1,4 +1,5 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
+import { ModalBackdropPress } from '../../../../src/components/ui/SheetModal';
 import { Text } from '../../../../src/components/ui/Text';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
@@ -45,6 +46,10 @@ import {
 import type { Course } from '@lms/types';
 import { ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
 import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { isIcsUser } from '../../../../src/lib/ite-eligibility';
+import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
+import { icsType } from '../../../../src/lib/ics-design';
 
 interface ImportPreviewData {
   courseTitle: string;
@@ -68,8 +73,13 @@ interface ImportPreviewData {
 }
 
 export default function TeacherAnalyticsScreen() {
-  const styles = useIcsStyles(incumbentStyles, icsStyles);
+  const icsBase = useIcsStyles(incumbentStyles, icsStyles);
   const user = useAuthStore((s) => s.user);
+  const { isIcsV2 } = useMobilePresentation();
+  const calm = isIcsV2 && isIcsUser(user);
+  const styles = useMemo(() => calm ? Object.fromEntries(Object.entries(icsBase).map(([key, value]) => [
+    key, { ...(value as object), ...(calmStyles as Record<string, object>)[key] },
+  ])) as typeof icsBase : icsBase, [calm, icsBase]);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
   const { width, s, font, maxFontSizeMultiplier, bottomClearance } = useResponsive();
@@ -403,6 +413,16 @@ export default function TeacherAnalyticsScreen() {
         {loadError && <ErrorBanner message={loadError} onRetry={onRefresh} retryAccessibilityLabel="Retry loading analytics" />}
         <SavedDataHint visible={staleData && !loadError} label="analytics" onRetry={onRefresh} />
         {/* Header with Title & Action Buttons */}
+        {calm ? (
+          <View style={[styles.header, { marginBottom: 12, alignItems: 'center' }]}>
+            <Text accessibilityRole="header" style={[icsType.largeTitle, { color: theme.colors.text, flex: 1 }]}>Analytics</Text>
+            {(isExporting || isImporting) && <ActivityIndicator color={theme.colors.textSecondary} style={{ marginRight: 8 }} />}
+            <ActionMenu accessibilityLabel="Analytics actions" items={[
+              { label: 'Export CSV', icon: Download, disabled: isExporting || loading || students.length === 0, onPress: () => { void handleExportCsv(); } },
+              { label: 'Import CSV', icon: Upload, disabled: isImporting, onPress: handleImportPress },
+            ]} />
+          </View>
+        ) : (
         <View style={[styles.header, compactHeader && styles.compactHeader, { marginBottom: s(12) }]}>
           <View style={!compactHeader && styles.headerLeft}>
             <Text
@@ -480,6 +500,7 @@ export default function TeacherAnalyticsScreen() {
             </TouchableOpacity>
           </View>
         </View>
+        )}
 
         {/* ── COURSE SELECTOR PILLS ── */}
         <View style={[styles.selectorContainer, { marginBottom: s(14) }]}>
@@ -497,9 +518,9 @@ export default function TeacherAnalyticsScreen() {
                 styles.coursePill,
                 {
                   backgroundColor:
-                    selectedCourseId === 'all' ? theme.colors.primary : theme.colors.card,
+                    selectedCourseId === 'all' ? (calm ? theme.colors.text : theme.colors.primary) : theme.colors.card,
                   borderColor:
-                    selectedCourseId === 'all' ? theme.colors.primary : theme.colors.border,
+                    calm ? 'transparent' : selectedCourseId === 'all' ? theme.colors.primary : theme.colors.border,
                 },
               ]}
               onPress={() => selectCourse('all')}
@@ -509,7 +530,7 @@ export default function TeacherAnalyticsScreen() {
                 style={[
                   styles.coursePillText,
                   {
-                    color: selectedCourseId === 'all' ? '#FFFFFF' : theme.colors.textSecondary,
+                    color: selectedCourseId === 'all' ? (calm ? theme.colors.background : '#FFFFFF') : calm ? theme.colors.text : theme.colors.textSecondary,
                     fontWeight: selectedCourseId === 'all' ? '700' : '500',
                     fontSize: font(12),
                   },
@@ -532,8 +553,8 @@ export default function TeacherAnalyticsScreen() {
                   style={[
                     styles.coursePill,
                     {
-                      backgroundColor: isSelected ? theme.colors.primary : theme.colors.card,
-                      borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                      backgroundColor: isSelected ? (calm ? theme.colors.text : theme.colors.primary) : theme.colors.card,
+                      borderColor: calm ? 'transparent' : isSelected ? theme.colors.primary : theme.colors.border,
                     },
                   ]}
                   onPress={() => selectCourse(c.id)}
@@ -543,9 +564,9 @@ export default function TeacherAnalyticsScreen() {
                     style={[
                       styles.coursePillText,
                       {
-                        color: isSelected ? '#FFFFFF' : theme.colors.textSecondary,
+                        color: isSelected ? (calm ? theme.colors.background : '#FFFFFF') : calm ? theme.colors.text : theme.colors.textSecondary,
                         fontWeight: isSelected ? '700' : '500',
-                        fontSize: font(12),
+                        fontSize: calm ? 14 : font(12),
                       },
                     ]}
                     maxFontSizeMultiplier={maxFontSizeMultiplier}
@@ -987,6 +1008,7 @@ export default function TeacherAnalyticsScreen() {
         onRequestClose={() => setIsCoursePickerOpen(false)}
       >
         <View style={styles.modalOverlay}>
+          <ModalBackdropPress onPress={() => setIsCoursePickerOpen(false)} />
           <View
             style={[
               styles.pickerContainer,
@@ -1077,6 +1099,7 @@ export default function TeacherAnalyticsScreen() {
         }}
       >
         <View style={styles.modalOverlay}>
+          <ModalBackdropPress onPress={() => { if (!isCommittingImport) setIsImportModalOpen(false); }} />
           <View
             style={[
               styles.reviewModalContainer,
@@ -1617,6 +1640,15 @@ const incumbentStyles = StyleSheet.create({
 });
 
 const styles = incumbentStyles;
+/** ICS v2 only: borderless 16-radius cards and calm pills, like the rest of ICS. */
+const calmStyles = StyleSheet.create({
+  kpiCard: { borderWidth: 0, borderRadius: 16, shadowOpacity: 0, elevation: 0 },
+  matrixCard: { borderWidth: 0, borderRadius: 16 },
+  distributionCard: { borderWidth: 0, borderRadius: 16 },
+  pickerContainer: { borderRadius: 16 },
+  coursePill: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
+});
+
 const icsStyles = StyleSheet.create({
   distributionCard: { borderRadius: 22 },
   kpiCard: { borderRadius: 22 },

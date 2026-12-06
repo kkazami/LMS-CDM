@@ -66,9 +66,11 @@ export interface ApiClientConfig {
 interface GradebookPayload {
   course: { id: string; title: string; code: string };
   students: Array<{ id: string; name: string; email: string; studentNumber?: string | null; avatarUrl?: string | null }>;
-  assignments: Array<{ id: string; title: string; maxPoints: number | null; type: string; dueDate?: string | null }>;
+  assignments: Array<{ id: string; title: string; maxPoints: number | null; type: string; dueDate?: string | null; gradingPeriod?: 'MIDTERM' | 'FINALS' | 'UNASSIGNED'; labAssignmentId?: string | null }>;
   grades: Record<string, Record<string, { submissionId: string | null; grade: number | null; status: string | null; isReturned: boolean; submittedAt: string | null; attachments: any[] }>>;
   gradingPolicy: any;
+  periodPolicy?: { midtermWeightPercentage: number; finalsWeightPercentage: number; categoryWeights: Partial<Record<'MIDTERM' | 'FINALS', Array<{ category: string; weightPercentage: number }>>> };
+  periodsAvailable?: boolean;
   pagination?: { page: number; totalPages: number };
 }
 

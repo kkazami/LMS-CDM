@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart2, BookOpen, CheckSquare, ClipboardCheck, ClipboardList, Code2, Compass, Flame, GraduationCap, Plus, Share2, Sparkles, Trophy, UserCheck, Users } from 'lucide-react-native';
+import { BarChart2, BookOpen, CheckSquare, ClipboardCheck, ClipboardList, Code2, Compass, Flame, GraduationCap, MessagesSquare, Plus, Share2, Sparkles, Trophy, UserCheck, Users } from 'lucide-react-native';
 import type { MobileDashboard } from '@lms/types';
 import { Screen, ErrorBanner, FormModal, SkeletonBlock } from '../components/ui';
 import { Button } from '../components/common/Button';
@@ -21,6 +21,14 @@ import { useFloatingTabBarHeight } from '../lib/design-system';
 import { getCachedData, setCachedData } from '../lib/offline-storage';
 import { markUsefulContent } from '../lib/performance';
 import { dashboardErrorMessage } from '../lib/dashboard-error';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { type ClassFilter, classFilterOptions, classCategory, filterClasses, groupClasses, yearLevelLabel } from '../lib/class-groups';
+import type { MobileCourse } from '@lms/types';
+
+/** Classes shown on Home before "See all". */
+const HOME_CLASS_LIMIT = 4;
+type ClassRow = MobileCourse | { kind: 'group'; title: string; count: number };
+const isGroupRow = (row: ClassRow): row is Extract<ClassRow, { kind: 'group' }> => 'kind' in row;
 
 export function IcsDashboardScreen({ teacher = false, coursesOnly = false }: { teacher?: boolean; coursesOnly?: boolean }) {
   const { isIcsV2 } = useMobilePresentation();
@@ -48,6 +56,31 @@ export function IcsDashboardScreen({ teacher = false, coursesOnly = false }: { t
   const [joining, setJoining] = useState(false), [code, setCode] = useState(''), [joinBusy, setJoinBusy] = useState(false), [joinError, setJoinError] = useState('');
   const [notice, setNotice] = useState(''), [orderError, setOrderError] = useState(''), [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const [editing, setEditing] = useState(false);
+  const [filter, setFilter] = useState<ClassFilter>({ program: 'ALL', year: 'ALL' });
+  // ICS v2 student Home uses the same calm layout as the instructor Home.
+  const v2Student = isIcsV2 && !teacher && !coursesOnly;
+  const calmHome = teacher || v2Student;
+  // Students: dated classwork per course, done vs. total (from the calendar and the open deadlines).
+  const progressFor = (courseId: string) => {
+    if (!data || teacher) return undefined;
+    const total = data.calendar.events.filter(event => event.source === 'classwork' && event.courseId === courseId).length;
+    const open = data.pendingAssignments.filter(event => event.courseId === courseId).length;
+    return { done: Math.max(0, total - open), total };
+  };
+  // ICS v2: Home shows a few classes and a "See all" button; the Classes tab
+  // groups every class by program and year level, with filters.
+  const { programs, years } = classFilterOptions(courses);
+  const grouped = isIcsV2 && coursesOnly && !editing;
+  const shownCourses = grouped ? filterClasses(courses, filter) : courses;
+  const groups = grouped ? groupClasses(shownCourses) : [];
+  const showGroupTitles = groups.length > 1 || (groups.length === 1 && groups[0].title !== 'Other classes');
+  const limitHome = isIcsV2 && !coursesOnly;
+  const rows: ClassRow[] = grouped
+    ? groups.flatMap(group => showGroupTitles ? [{ kind: 'group' as const, title: group.title, count: group.data.length }, ...group.data] : group.data)
+    : limitHome ? courses.slice(0, HOME_CLASS_LIMIT) : courses;
+  const hiddenCount = limitHome ? Math.max(0, courses.length - HOME_CLASS_LIMIT) : 0;
+  const allClassesPath = teacher ? '/teacher/(tabs)/courses' : '/student/(tabs)/courses';
   const accent = theme.isDark ? '#FFAE79' : '#B84400';
   const ink = { color: theme.colors.text }, muted = { color: theme.colors.textSecondary };
   const surface = { backgroundColor: theme.colors.card, borderColor: theme.colors.border };
@@ -90,10 +123,18 @@ export function IcsDashboardScreen({ teacher = false, coursesOnly = false }: { t
     { label: 'Join Class', description: 'Enter code', icon: Plus, press: () => { setJoinError(''); setJoining(true); }, badge: 0 },
     { label: 'Assignments', description: data?.overdue ? 'Overdue work' : 'Upcoming work', icon: ClipboardList, press: () => navigate('/student/assignments'), badge: data?.overdue || 0 },
     { label: 'Flashcards', description: 'Study decks', icon: Flame, press: () => navigate('/student/flashcards'), badge: 0 },
-    { label: 'Study tasks', description: 'Your task list', icon: CheckSquare, press: () => navigate('/student/tasks'), badge: 0 },
+    ...(isIcsV2 ? [] : [{ label: 'Study tasks', description: 'Your task list', icon: CheckSquare, press: () => navigate('/student/tasks'), badge: 0 }]),
     { label: 'CodeLab', description: 'Interactive labs', icon: Code2, press: () => navigate('/student/codelab'), badge: 0 },
-    { label: 'Leaderboards', description: 'Top rankings', icon: Trophy, press: () => navigate('/student/leaderboard'), badge: 0 },
+    ...(isIcsV2 ? [] : [{ label: 'Leaderboards', description: 'Top rankings', icon: Trophy, press: () => navigate('/student/leaderboard'), badge: 0 }]),
   ];
+  // ICS v2 teacher shortcuts: only the five the faculty use most.
+  const teacherShortcuts = isIcsV2 ? [
+    actions.find(item => item.label === 'Add Class')!,
+    { label: 'Knowledge Exchange', description: 'Ask and share', icon: MessagesSquare, press: () => navigate('/teacher/knowledge-exchange'), badge: 0 },
+    ohmwardAction,
+    { label: 'CodeLab', description: 'Lab workspace', icon: Code2, press: () => navigate('/teacher/codelab'), badge: 0 },
+    actions.find(item => item.label === 'Broadcast')!,
+  ] : actions;
   const joinClass = () => { setJoinError(''); setJoining(true); };
   const hour = new Date().getHours();
   const studentOverview = <>
@@ -119,31 +160,51 @@ export function IcsDashboardScreen({ teacher = false, coursesOnly = false }: { t
     <IcsHeader teacher={teacher} title={coursesOnly ? teacher ? 'Classes' : 'Courses' : undefined} />
     {teacher && coursesOnly && <Button title="Attendance helper assignments" variant="outline" onPress={() => router.push('/teacher/attendance')} style={{ marginHorizontal: 16, marginVertical: 8 }} />}
     {(isIcsV2 || !teacher) ? <FlatList
-      testID={isIcsV2 ? "ics-dashboard-v2" : undefined} data={courses} keyExtractor={course => course.id}
-      contentContainerStyle={{ paddingHorizontal: coursesOnly || teacher ? 20 : 14, paddingTop: 14, paddingBottom: contentPaddingBottom, width: '100%', maxWidth: 760, alignSelf: 'center' }}
+      testID={isIcsV2 ? "ics-dashboard-v2" : undefined} data={rows} keyExtractor={row => isGroupRow(row) ? `group:${row.title}` : row.id}
+      contentContainerStyle={{ paddingHorizontal: coursesOnly || calmHome ? 20 : 14, paddingTop: 14, paddingBottom: contentPaddingBottom, width: '100%', maxWidth: 760, alignSelf: 'center' }}
       initialNumToRender={4} maxToRenderPerBatch={6} windowSize={5}
       keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }} tintColor={theme.colors.primary} />}
       ListHeaderComponent={<>
         {notices}
-        {!coursesOnly && (teacher ? <IcsDashboardOverview teacher data={data} onQueue={setQueue} /> : studentOverview)}
+        {!coursesOnly && (calmHome ? <IcsDashboardOverview teacher={teacher} data={data} onQueue={setQueue} /> : studentOverview)}
         <View style={styles.courseHeading}>
-          {!teacher && !coursesOnly && <View style={[styles.headingIcon, { backgroundColor: theme.isDark ? '#382419' : '#FFF4ED' }]}><GraduationCap size={20} color={accent} /></View>}
-          <View style={{ flex: 1 }}><Text accessibilityRole="header" style={[styles.sectionTitle, ink]}>{teacher ? 'My Classes' : coursesOnly ? 'My Courses' : 'My Enrolled Classes'}</Text><Text style={[styles.copy, muted]}>{teacher ? 'Your assigned classes, in one place.' : coursesOnly ? 'Pick up where you left off.' : 'Courses you are currently participating in'}</Text></View>
-          {(teacher || coursesOnly) && <Text style={[styles.count, { color: accent, backgroundColor: theme.isDark ? '#382419' : '#FFF0E5' }]}>{data ? courses.length : '—'}</Text>}
+          {!calmHome && !coursesOnly && <View style={[styles.headingIcon, { backgroundColor: theme.isDark ? '#382419' : '#FFF4ED' }]}><GraduationCap size={20} color={accent} /></View>}
+          <View style={{ flex: 1 }}><Text accessibilityRole="header" style={[styles.sectionTitle, ink]}>{calmHome ? 'My Classes' : coursesOnly ? 'My Courses' : 'My Enrolled Classes'}</Text><Text style={[styles.copy, muted]}>{teacher ? 'Your assigned classes, in one place.' : v2Student ? 'Your enrolled classes, in one place.' : coursesOnly ? 'Pick up where you left off.' : 'Courses you are currently participating in'}</Text></View>
+          {(calmHome || coursesOnly) && <Text style={[styles.count, { color: accent, backgroundColor: theme.isDark ? '#382419' : '#FFF0E5' }]}>{data ? courses.length : '—'}</Text>}
         </View>
-        {!teacher && !coursesOnly && <View style={styles.courseActions}>
+        {!calmHome && !coursesOnly && <View style={styles.courseActions}>
           <Text style={[styles.count, { color: accent, backgroundColor: theme.isDark ? '#382419' : '#FFF0E5' }]}>{data ? `${courses.length} ${courses.length === 1 ? 'Class' : 'Classes'}` : '—'}</Text>
           <Button title="Join Class" icon={Plus} onPress={joinClass} textColor={theme.isDark ? '#0F172A' : '#FFFFFF'} style={{ borderRadius: 12, backgroundColor: theme.isDark ? '#F5C400' : '#0F1724', borderWidth: 0, minHeight: 44 }} textStyle={{ fontSize: 13 }} />
         </View>}
-        {courses.length > 1 && <Text accessibilityLiveRegion="polite" style={[styles.reorderHint, muted]}>{saving ? 'Saving course order…' : coursesOnly || teacher ? 'Arrange your courses with the arrow buttons.' : 'Use the arrow buttons to reorder · changes are saved automatically'}</Text>}
+        {grouped && (programs.length > 1 || years.length > 1) && <View style={styles.filters}>
+          {programs.length > 1 && <SegmentedControl accessibilityLabel="Program" value={filter.program}
+            onChange={program => setFilter(current => ({ ...current, program }))}
+            options={[{ value: 'ALL', label: 'All' }, ...programs.map(code => ({ value: code, label: code }))]} />}
+          {years.length > 1 && <SegmentedControl accessibilityLabel="Year level" value={String(filter.year)}
+            onChange={year => setFilter(current => ({ ...current, year: year === 'ALL' ? 'ALL' : Number(year) }))}
+            options={[{ value: 'ALL', label: 'All years' }, ...years.map(year => ({ value: String(year), label: yearLevelLabel(year).replace(' year', '') }))]} />}
+        </View>}
+        {courses.length > 1 && isIcsV2 && coursesOnly && <View style={styles.editRow}>
+          {editing && <Text accessibilityLiveRegion="polite" style={[styles.reorderHint, muted, { flex: 1, marginBottom: 0 }]}>{saving ? 'Saving course order…' : 'Use the arrows to reorder.'}</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel={editing ? 'Done reordering' : 'Edit course order'} onPress={() => setEditing(value => !value)} style={styles.editButton}>
+            <Text style={{ color: accent, fontSize: 14, fontWeight: '600' }}>{editing ? 'Done' : 'Edit order'}</Text>
+          </Pressable>
+        </View>}
+        {courses.length > 1 && !isIcsV2 && <Text accessibilityLiveRegion="polite" style={[styles.reorderHint, muted]}>{saving ? 'Saving course order…' : coursesOnly || teacher ? 'Arrange your courses with the arrow buttons.' : 'Use the arrow buttons to reorder · changes are saved automatically'}</Text>}
         {!!orderError && <ErrorBanner message={orderError} onDismiss={() => setOrderError('')} />}
       </>}
-      renderItem={({ item, index }) => <IcsCourseCard course={item} teacher={teacher} index={index} count={courses.length} saving={saving} onMove={(from, direction) => { void move(from, direction); }} />}
-      ListEmptyComponent={query.isPending ? <View style={{ gap: 16 }}><SkeletonBlock height={160} width="100%" /><SkeletonBlock height={160} width="100%" /></View> : !query.isError ? <View style={[styles.empty, surface]}><BookOpen size={30} color={accent} /><Text style={[styles.sectionTitle, ink]}>{teacher ? 'No classes assigned yet' : 'Your courses will appear here'}</Text><Text style={[styles.copy, muted]}>{teacher ? 'Create a class to start managing coursework.' : 'Join a class using the code from your instructor.'}</Text><Button title={teacher ? 'Add Class' : 'Join Class'} onPress={teacher ? () => navigate('/teacher/tools?tool=create-class') : joinClass} /></View> : undefined}
+      renderItem={({ item }) => isGroupRow(item)
+        ? <Text accessibilityRole="header" style={[styles.groupTitle, ink]}>{item.title}<Text style={muted}>{`  ${item.count}`}</Text></Text>
+        : <IcsCourseCard course={item} teacher={teacher} index={courses.indexOf(item)} count={courses.length} saving={saving} editing={editing} category={isIcsV2 && !(grouped && showGroupTitles) ? classCategory(item) : undefined} progress={progressFor(item.id)} onMove={(from, direction) => { void move(from, direction); }} />}
+      ListEmptyComponent={courses.length > 0 ? <View style={[styles.empty, surface]}><Text style={[styles.sectionTitle, ink]}>No matching classes</Text><Text style={[styles.copy, muted]}>No class has this program and year level.</Text><Button title="Show all classes" variant="ghost" onPress={() => setFilter({ program: 'ALL', year: 'ALL' })} /></View> : query.isPending ? <View style={{ gap: 16 }}><SkeletonBlock height={160} width="100%" /><SkeletonBlock height={160} width="100%" /></View> : !query.isError ? <View style={[styles.empty, surface]}><BookOpen size={30} color={accent} /><Text style={[styles.sectionTitle, ink]}>{teacher ? 'No classes assigned yet' : 'Your courses will appear here'}</Text><Text style={[styles.copy, muted]}>{teacher ? 'Create a class to start managing coursework.' : 'Join a class using the code from your instructor.'}</Text><Button title={teacher ? 'Add Class' : 'Join Class'} onPress={teacher ? () => navigate('/teacher/tools?tool=create-class') : joinClass} /></View> : undefined}
       ListFooterComponent={!coursesOnly ? <View>
-        {teacher && <Text accessibilityRole="header" style={[styles.sectionTitle, ink, { marginTop: 16, marginBottom: 16 }]}>Teaching shortcuts</Text>}
-        {teacher && <View style={styles.actionGrid}>{actions.map(item => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityHint={item.description} onPress={item.press} style={[styles.action, { backgroundColor: theme.colors.card, borderRadius: 20, borderWidth: 0, minHeight: 100 }]}>
+        {hiddenCount > 0 && <Pressable accessibilityRole="button" accessibilityLabel={`See all ${courses.length} ${teacher ? 'classes' : 'courses'}`} onPress={() => navigate(allClassesPath)} style={[styles.seeAll, { backgroundColor: theme.colors.card }]}>
+          <Text style={{ color: accent, fontSize: 16, fontWeight: '600' }}>{teacher ? 'See all classes' : 'See all courses'}</Text>
+          <Text style={[styles.copy, muted]}>{`${courses.length}`}</Text>
+        </Pressable>}
+        {calmHome && <Text accessibilityRole="header" style={[styles.sectionTitle, ink, { marginTop: 16, marginBottom: 16 }]}>{teacher ? 'Teaching shortcuts' : 'Shortcuts'}</Text>}
+        {calmHome && <View style={styles.actionGrid}>{(teacher ? teacherShortcuts : actions).map(item => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityHint={item.description} onPress={item.press} style={[styles.action, { backgroundColor: theme.colors.card, borderRadius: 20, borderWidth: 0, minHeight: 100 }]}>
           <item.icon size={21} strokeWidth={1.7} color={accent} aria-hidden />
           <Text style={[styles.actionLabel, ink, { marginTop: 10 }]}>{item.label}</Text>
           <Text style={[styles.copy, muted]}>{item.description}{item.badge > 0 ? ` · ${item.badge}` : ''}</Text>
@@ -217,6 +278,11 @@ const styles = StyleSheet.create({
   headingIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
   count: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, fontSize: 12 },
+  filters: { gap: 8, marginBottom: 12 },
+  groupTitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', marginTop: 10, marginBottom: 10 },
+  seeAll: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, borderRadius: 16, paddingHorizontal: 16, marginTop: 2, marginBottom: 8 },
+  editRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginBottom: 8 },
+  editButton: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 4 },
   reorderHint: { fontSize: 13, lineHeight: 19, marginBottom: 14 },
   empty: { borderRadius: 16, borderWidth: 1, padding: 24, alignItems: 'center', gap: 12 },
   queueItem: { paddingVertical: 16, borderBottomWidth: 1, gap: 6 },

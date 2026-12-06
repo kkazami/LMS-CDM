@@ -1,3 +1,8 @@
+import { AppHeader as V2Header, HeaderIconButton as V2IconButton, SegmentedControl } from '../../../../src/components/ui';
+import { ModalBackdropPress } from '../../../../src/components/ui/SheetModal';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { icsInk } from '../../../../src/lib/ics-design';
+import { SquarePen } from 'lucide-react-native';
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
 import { TextInput } from '../../../../src/components/ui/TextInput';
 import { Text } from '../../../../src/components/ui/Text';
@@ -84,6 +89,7 @@ export default function TeacherAlertsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [segment, setSegment] = useState<'inbox' | 'broadcasts'>('inbox');
+  const { isIcsV2 } = useMobilePresentation();
   const [inboxRefresh, setInboxRefresh] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [staleData, setStaleData] = useState(false);
@@ -425,6 +431,15 @@ export default function TeacherAlertsScreen() {
 
   return (
     <ScreenWrapper>
+      {isIcsV2 ? <>
+        <V2Header title={segment === 'inbox' ? 'Inbox' : 'Broadcasts'} rightAction={
+          <V2IconButton accessibilityLabel="Compose Broadcast" onPress={handleOpenCompose}><SquarePen size={22} color={icsInk(theme.isDark)} /></V2IconButton>
+        } />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          <SegmentedControl accessibilityLabel="Alert sections" value={segment} onChange={setSegment}
+            options={[{ value: 'inbox', label: 'Inbox', badge: unreadCount || undefined }, { value: 'broadcasts', label: 'Broadcasts' }]} />
+        </View>
+      </> : <>
       {/* Header Container with Safe Area Inset */}
       <ScreenHeaderContainer
         style={[
@@ -498,6 +513,7 @@ export default function TeacherAlertsScreen() {
           })}
         </View>
       </ScreenHeaderContainer>
+      </>}
 
       <ScrollView
         contentContainerStyle={[
@@ -715,6 +731,7 @@ export default function TeacherAlertsScreen() {
         onRequestClose={() => setShowBroadcastModal(false)}
       >
         <View style={styles.modalOverlay}>
+          <ModalBackdropPress onPress={() => setShowBroadcastModal(false)} />
           <View style={[styles.modalCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
             {/* Modal Header */}
             <View style={styles.modalHeader}>
@@ -983,6 +1000,7 @@ export default function TeacherAlertsScreen() {
         onRequestClose={() => setShowEditModal(false)}
       >
         <View style={styles.modalOverlay}>
+          <ModalBackdropPress onPress={() => setShowEditModal(false)} />
           <View style={[styles.modalCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
             {/* Modal Header */}
             <View style={styles.modalHeader}>

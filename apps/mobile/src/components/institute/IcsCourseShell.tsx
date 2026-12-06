@@ -11,6 +11,7 @@ import { IcsCourseTabBar } from '../navigation/IcsTabBar';
 import { MoreMenuDrawer } from '../navigation/MoreMenuDrawer';
 import { ChatbotFAB } from '../chatbot/ChatbotFAB';
 import { useTheme } from '../../hooks/useTheme';
+import { useMobilePresentation } from '../presentation/MobilePresentation';
 
 export function IcsCourseShell({ title, onBack, teacher = false, children }: {
   title: string; onBack: () => void; teacher?: boolean; children: React.ReactNode;
@@ -57,36 +58,56 @@ export function IcsCourseNavigation<T extends string>({ tabs, active, onSelect, 
   tabs: IcsCourseTab<T>[]; active: T; onSelect: (tab: T) => void; counts?: Partial<Record<T, number>>;
 }) {
   const theme = useTheme();
+  const { isIcsV2 } = useMobilePresentation();
   const { width } = useWindowDimensions();
   const [showLabels, setShowLabels] = useState(false);
+  // ICS v2: show soft edge fades + a chevron when more tabs are off-screen.
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const viewport = useRef(0), content = useRef(0), offset = useRef(0);
+  const updateEdges = () => {
+    const left = offset.current > 4;
+    const right = offset.current + viewport.current < content.current - 4;
+    setEdges(previous => previous.left === left && previous.right === right ? previous : { left, right });
+  };
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Partial<Record<T, number>>>({});
   const index = tabs.findIndex(tab => tab.id === active);
-  const canToggle = width < tabs.length * 112;
+  // ICS v2: always show labels and let the row scroll, like an iOS segmented strip.
+  const canToggle = !isIcsV2 && width < tabs.length * 112;
   const labeled = !canToggle || showLabels;
   const scrollWidth = width - (canToggle ? 44 : 0);
   useEffect(() => {
     const position = labeled ? positions.current[active] : index * 48;
     if (position !== undefined) scroller.current?.scrollTo({ x: Math.max(0, position - scrollWidth / 2 + 24), animated: false });
   }, [active, index, labeled, scrollWidth]);
-  return <View style={[styles.tabBar, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+  return <View style={[styles.tabBar, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }, isIcsV2 && { backgroundColor: theme.colors.background, borderBottomWidth: StyleSheet.hairlineWidth }]}>
     {canToggle && <SurfacePressable accessibilityRole="button" accessibilityLabel={labeled ? 'Show icons only' : 'Show tab labels'} accessibilityState={{ expanded: labeled }} onPress={() => setShowLabels(value => !value)} style={styles.labelToggle}>
       {labeled ? <ChevronLeft size={16} color={theme.colors.textSecondary} /> : <ChevronRight size={16} color={theme.colors.textSecondary} />}
     </SurfacePressable>}
-    <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ flexGrow: 1 }}
+      scrollEventThrottle={32}
+      onLayout={event => { viewport.current = event.nativeEvent.layout.width; updateEdges(); }}
+      onContentSizeChange={width => { content.current = width; updateEdges(); }}
+      onScroll={event => { offset.current = event.nativeEvent.contentOffset.x; updateEdges(); }}>
       {tabs.map(({ id, label, Icon, accessibilityLabel }) => {
         const selected = id === active;
         const count = counts?.[id] || 0;
         const color = selected ? theme.isDark ? '#FFAE79' : '#B84400' : theme.colors.textSecondary;
         return <SurfacePressable key={id} accessibilityRole="tab" accessibilityLabel={accessibilityLabel || `${label} tab`} accessibilityHint={count ? `${count} pending` : undefined} accessibilityState={{ selected }} onPress={() => onSelect(id)}
           onLayout={event => { positions.current[id] = event.nativeEvent.layout.x; }}
-          style={[styles.tab, labeled && styles.labeledTab, { borderBottomColor: selected ? theme.colors.primary : 'transparent' }]}>
-          <Icon size={18} color={color} />
-          {labeled && <Text style={{ color, fontSize: 13, fontWeight: selected ? '700' : '500' }}>{label}</Text>}
+          style={[styles.tab, labeled && styles.labeledTab, isIcsV2 && styles.tabV2, { borderBottomColor: selected ? theme.colors.primary : 'transparent' }]}>
+          {!isIcsV2 && <Icon size={18} color={color} />}
+          {labeled && <Text style={{ color: isIcsV2 && !selected ? theme.colors.textSecondary : color, fontSize: isIcsV2 ? 15 : 13, fontWeight: selected ? (isIcsV2 ? '600' : '700') : '500' }}>{label}</Text>}
           {count > 0 && <Text style={styles.pendingCount}>{count > 99 ? '99+' : count}</Text>}
         </SurfacePressable>;
       })}
     </ScrollView>
+    {isIcsV2 && edges.left && <LinearGradient pointerEvents="none" colors={[theme.colors.background, `${theme.colors.background}00`]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.edge, { left: 0 }]} />}
+    {isIcsV2 && edges.right && <SurfacePressable accessibilityRole="button" accessibilityLabel="Show more course sections"
+      onPress={() => scroller.current?.scrollTo({ x: offset.current + viewport.current * 0.7, animated: true })} style={styles.moreTabs}>
+      <LinearGradient pointerEvents="none" colors={[`${theme.colors.background}00`, theme.colors.background, theme.colors.background]} locations={[0, 0.5, 1]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      <View><ChevronRight size={18} strokeWidth={2.4} color={theme.isDark ? '#FFAE79' : '#B84400'} /></View>
+    </SurfacePressable>}
   </View>;
 }
 
@@ -103,5 +124,8 @@ const styles = StyleSheet.create({
   labelToggle: { width: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   labeledTab: { flexDirection: 'row', gap: 7, paddingHorizontal: 13 },
   pendingCount: { position: 'absolute', right: 1, top: 1, backgroundColor: '#B42318', borderRadius: 8, color: '#FFFFFF', paddingHorizontal: 3, fontSize: 10 },
+  edge: { position: 'absolute', top: 0, bottom: 1, width: 28 },
+  moreTabs: { position: 'absolute', right: 0, top: 0, bottom: 1, width: 52, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 8 },
+  tabV2: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 14, borderBottomWidth: 2.5 },
   tab: { minWidth: 48, minHeight: 48, flex: 1, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2 },
 });

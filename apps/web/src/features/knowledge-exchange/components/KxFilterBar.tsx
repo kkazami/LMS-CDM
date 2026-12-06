@@ -19,8 +19,8 @@ export default function KxFilterBar({
   activeSort,
   onSortChange,
 }: KxFilterBarProps) {
-  const tabs: { key: FilterTab; label: string }[] = [
-    { key: "all", label: "All Questions" },
+  const tabs: { key: FilterTab; label: string; short?: string }[] = [
+    { key: "all", label: "All Questions", short: "All" },
     { key: "unanswered", label: "Unanswered" },
     { key: "answered", label: "Answered" },
     { key: "discussions", label: "Discussions" },
@@ -42,7 +42,7 @@ export default function KxFilterBar({
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 border border-transparent"
             }`}
           >
-            {tab.label}
+            {tab.short ? <><span className="sm:hidden">{tab.short}</span><span className="max-sm:hidden">{tab.label}</span></> : tab.label}
           </button>
         ))}
       </div>

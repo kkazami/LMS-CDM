@@ -1,10 +1,15 @@
 import { Platform } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
 import { Directory, File, Paths } from 'expo-file-system';
-import { randomUUID } from 'expo-crypto';
 import * as Sharing from 'expo-sharing';
 import { API_BASE_URL } from './constants';
 import { scopeIsCurrent, studentScope } from './student-scope';
+
+// Only names a throwaway cache folder, so it does not need cryptographic randomness.
+// Avoids expo-crypto, whose native module is missing from some Expo Go / dev-client builds.
+function uniqueFolderName() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 const pdfDataPrefix = 'data:application/pdf;base64,';
 
@@ -80,7 +85,7 @@ export async function openClassworkFile(source: NonNullable<ReturnType<typeof cl
     return;
   }
 
-  const directory = new Directory(Paths.cache, 'classwork', randomUUID());
+  const directory = new Directory(Paths.cache, 'classwork', uniqueFolderName());
   directory.create({ intermediates: true });
   const file = new File(directory, fileName);
   try {

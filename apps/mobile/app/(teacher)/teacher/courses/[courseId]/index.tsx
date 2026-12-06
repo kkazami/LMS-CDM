@@ -6,9 +6,14 @@ import { useMobilePresentation } from '../../../../../src/components/presentatio
 import { TextInput } from '../../../../../src/components/ui/TextInput';
 import { Text } from '../../../../../src/components/ui/Text';
 import { FormModal } from '../../../../../src/components/ui/FormModal';
+import { SheetModal, ModalBackdropPress } from '../../../../../src/components/ui/SheetModal';
+import { StudentMiniCard } from '../../../../../src/components/profile/StudentMiniCard';
+import { IcsComposerRow, IcsInlineComposer, IcsPostCard, IcsSectionTitle, initialsOf } from '../../../../../src/components/institute/IcsCoursePieces';
+import { EmptyState } from '../../../../../src/components/common/EmptyState';
+import { schoolShortDateTime } from '../../../../../src/lib/ics-calendar';
+import { SegmentedControl } from '../../../../../src/components/ui/SegmentedControl';
 import { AttendancePanel } from '../../../../../src/components/attendance/AttendancePanel';
-import { GradebookWebNotice } from '../../../../../src/components/teacher/GradebookWebNotice';
-import { InstructorGradeSummary } from '../../../../../src/components/teacher/InstructorGradeSummary';
+import { MobileGradebook } from '../../../../../src/components/teacher/MobileGradebook';
 import { ErrorBanner, SavedDataHint } from '../../../../../src/components/ui';
 import { fetchWithCache, friendlyError } from '../../../../../src/lib/cached-load';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -103,6 +108,13 @@ const icsTabs: IcsCourseTab<TeacherTab>[] = [
 export default function TeacherCourseDetailScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
   const { isIcsV2 } = useMobilePresentation();
+  // In a v2 sheet the card must not cap its own height with a percentage (it would
+  // resolve against the content-sized sheet and leave a gap at the bottom).
+  const modalCardStyle = React.useMemo(() => {
+    if (!isIcsV2) return styles.modalCard;
+    const { maxHeight: _maxHeight, ...rest } = StyleSheet.flatten(styles.modalCard) ?? {};
+    return { ...rest, flexShrink: 1 };
+  }, [isIcsV2, styles.modalCard]);
   const { courseId, initialTab } = useLocalSearchParams<{ courseId: string; initialTab?: string }>();
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
@@ -871,7 +883,35 @@ export default function TeacherCourseDetailScreen() {
           <>
             {/* ==================== TAB 1: STREAM ==================== */}
             {activeTab === 'ATTENDANCE' && <AttendancePanel courseId={courseId} />}
-            {activeTab === 'STREAM' && (
+            {activeTab === 'STREAM' && isIcs && isIcsV2 && (
+              <View>
+                <IcsInlineComposer initials={initialsOf(user?.name)} placeholder="Share something with your class" accessibilityLabel="Announcement message"
+                  hint="Everyone in this class will see it" value={newAnnouncement} onChangeText={setNewAnnouncement}
+                  onSubmit={handlePostAnnouncement} loading={postingAnnouncement} />
+                <IcsSectionTitle title="Recent posts" />
+                {!stream ? (
+                  <Card style={styles.errorCard}>
+                    <Text accessibilityRole="alert" style={{ color: theme.colors.text }}>The class stream could not load.</Text>
+                    <Button title="Try again" variant="outline" onPress={onRefresh} />
+                  </Card>
+                ) : !stream.announcements?.length ? (
+                  <EmptyState icon={Radio} title="No posts yet" message="Share an update and it will appear here for your students." />
+                ) : stream.announcements.map((ann) => {
+                  const canManage = user?.role?.toUpperCase() === 'ADMIN' || user?.id === ann.author?.id
+                    || (course as any)?.instructor?.id === user?.id || (course as any)?.instructorId === user?.id;
+                  return <IcsPostCard key={ann.id} name={ann.author?.name || 'Course Instructor'} meta={schoolShortDateTime(ann.createdAt)}
+                    actionsLabel="Announcement actions"
+                    actions={canManage ? [
+                      { label: 'Edit Announcement', icon: Pencil, onPress: () => handleOpenEditAnnouncement(ann) },
+                      { label: 'Delete Announcement', icon: Trash2, destructive: true, onPress: () => handleDeleteAnnouncement(ann) },
+                    ] : undefined}>
+                    <Text selectable style={{ color: theme.colors.text, fontSize: 15, lineHeight: 22 }}>{ann.content}</Text>
+                    <CourseMeetingLinks content={ann.content} />
+                  </IcsPostCard>;
+                })}
+              </View>
+            )}
+            {activeTab === 'STREAM' && !(isIcs && isIcsV2) && (
               <View>
                 {/* Post Announcement Card */}
                 <View style={[styles.postCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
@@ -1090,10 +1130,7 @@ export default function TeacherCourseDetailScreen() {
             )}
 
             {activeTab === 'GRADEBOOK' && courseId && (
-              <View style={{ gap: 12 }}>
-                <InstructorGradeSummary courseId={courseId} />
-                <GradebookWebNotice courseId={courseId} />
-              </View>
+              <MobileGradebook courseId={courseId} />
             )}
 
             {/* ==================== TAB 4: PEOPLE & ENROLLMENTS ==================== */}
@@ -1194,7 +1231,26 @@ export default function TeacherCourseDetailScreen() {
             )}
 
             {/* ==================== TAB 5: BROADCAST ALERTS ==================== */}
-            {activeTab === 'BROADCAST' && (
+            {activeTab === 'BROADCAST' && isIcs && isIcsV2 && (
+              <View>
+                <IcsComposerRow icon={Megaphone} label="Send a broadcast to your class" accessibilityLabel="New broadcast" onPress={() => setBroadcastModalVisible(true)} />
+                <IcsSectionTitle title="Sent broadcasts" />
+                {loadingBroadcasts ? <ActivityIndicator style={{ marginTop: 24 }} color={theme.colors.textSecondary} />
+                  : broadcastError ? <ErrorBanner message={broadcastError} onRetry={fetchBroadcasts} />
+                  : !broadcasts.length ? <EmptyState icon={Megaphone} title="No broadcasts yet" message="Broadcasts reach every enrolled student as a notification." />
+                  : broadcasts.map(item => <IcsPostCard key={item.id} icon={Megaphone}
+                      name={item.senderName || 'Course Instructor'}
+                      tag={item.category.charAt(0) + item.category.slice(1).toLowerCase()}
+                      tagColor={item.category === 'URGENT' ? theme.colors.danger : undefined}
+                      meta={schoolShortDateTime(item.createdAt)}
+                      footer={item.scopeLabel ? `To ${item.scopeLabel}` : undefined}
+                      actionsLabel="Broadcast actions"
+                      actions={[{ label: 'Delete Broadcast', icon: Trash2, destructive: true, onPress: () => handleDeleteBroadcast(item.id) }]}>
+                      <Text selectable style={{ color: theme.colors.text, fontSize: 15, lineHeight: 22 }}>{item.message}</Text>
+                    </IcsPostCard>)}
+              </View>
+            )}
+            {activeTab === 'BROADCAST' && !(isIcs && isIcsV2) && (
               <View>
                 <View style={styles.tabHeaderRow}>
                   <View style={{ flex: 1, marginRight: 8 }}>
@@ -1585,14 +1641,8 @@ export default function TeacherCourseDetailScreen() {
       </ScrollView>
 
       {/* ==================== CREATE CLASSWORK MODAL ==================== */}
-      <Modal
-        visible={showCreateModal}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowCreateModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.colors.card }]}>
+      <CourseModal visible={showCreateModal} onClose={() => setShowCreateModal(false)}>
+          <View style={[modalCardStyle, { backgroundColor: theme.colors.card }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
                 New Classwork Module
@@ -1717,18 +1767,11 @@ export default function TeacherCourseDetailScreen() {
               />
             </View>
           </View>
-        </View>
-      </Modal>
+      </CourseModal>
 
       {/* ==================== EDIT ANNOUNCEMENT MODAL ==================== */}
-      <Modal
-        visible={editModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setEditModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <CourseModal visible={editModalVisible} onClose={() => setEditModalVisible(false)}>
+          <View style={[modalCardStyle, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
             <View style={styles.modalHeader}>
               <View>
                 <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
@@ -1778,17 +1821,44 @@ export default function TeacherCourseDetailScreen() {
               />
             </View>
           </View>
-        </View>
-      </Modal>
+      </CourseModal>
 
       {/* ==================== CREATE BROADCAST MODAL ==================== */}
-      <Modal
+      {isIcsV2 && <FormModal
         visible={broadcastModalVisible}
+        onClose={() => setBroadcastModalVisible(false)}
+        title="New Broadcast"
+        subtitle="Sent to every enrolled student"
+        closeAccessibilityLabel="Close broadcast"
+        actions={<Button title="Send Broadcast" onPress={handleCreateBroadcast} loading={sendingBroadcast} disabled={!broadcastMsgInput.trim()} icon={Send} />}
+      >
+        <Text style={{ fontSize: 13, fontWeight: '600', color: theme.colors.textSecondary, marginBottom: 8 }}>Category</Text>
+        <SegmentedControl
+          accessibilityLabel="Broadcast category"
+          value={broadcastCategoryInput}
+          onChange={setBroadcastCategoryInput}
+          options={[{ value: 'GENERAL', label: 'General' }, { value: 'URGENT', label: 'Urgent' }, { value: 'REMINDER', label: 'Reminder' }]}
+          style={{ marginBottom: 20 }}
+        />
+        <Text style={{ fontSize: 13, fontWeight: '600', color: theme.colors.textSecondary, marginBottom: 8 }}>Message</Text>
+        <TextInput
+          accessibilityLabel="Broadcast message"
+          style={{ minHeight: 120, borderRadius: 12, padding: 14, fontSize: 16, lineHeight: 22, textAlignVertical: 'top', backgroundColor: theme.colors.cardSecondary, color: theme.colors.text }}
+          multiline
+          placeholder="Write your message"
+          placeholderTextColor={theme.colors.textSecondary}
+          value={broadcastMsgInput}
+          onChangeText={setBroadcastMsgInput}
+        />
+      </FormModal>}
+      <Modal
+        visible={broadcastModalVisible && !isIcsV2}
         animationType="slide"
         transparent={true}
         onRequestClose={() => setBroadcastModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
+          <ModalBackdropPress onPress={() => setBroadcastModalVisible(false)} />
           <View style={[styles.modalCard, { backgroundColor: theme.colors.card }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, marginRight: 10 }}>
@@ -1877,14 +1947,8 @@ export default function TeacherCourseDetailScreen() {
       </Modal>
 
       {/* ==================== FORM RESPONSES MODAL (VIEW-ONLY) ==================== */}
-      <Modal
-        visible={responsesModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setResponsesModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: theme.colors.card }]}>
+      <CourseModal visible={responsesModalVisible} onClose={() => setResponsesModalVisible(false)}>
+          <View style={[modalCardStyle, { backgroundColor: theme.colors.card }]}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1, marginRight: 10 }}>
                 <Text style={[styles.modalTitle, { color: theme.colors.text }]}>
@@ -1980,29 +2044,9 @@ export default function TeacherCourseDetailScreen() {
               )}
             </ScrollView>
           </View>
-        </View>
-      </Modal>
-      {activeTab === 'PEOPLE' && selectedStudent && (
-        <FormModal
-          visible
-          title="Student profile"
-          onClose={() => setSelectedStudentId(null)}
-          closeAccessibilityLabel="Close student profile"
-        >
-          <View style={styles.studentProfile}>
-            <View style={[styles.studentProfileAvatar, { backgroundColor: theme.colors.primary }]} aria-hidden>
-              <Text style={styles.avatarLetter}>{getInitials(selectedStudent.name)}</Text>
-              {studentPhoto && <Image source={studentPhoto} contentFit="cover" style={StyleSheet.absoluteFill} />}
-            </View>
-            <Text style={[styles.studentProfileText, styles.studentProfileName, { color: theme.colors.text }]}>{selectedStudent.name}</Text>
-            {selectedStudent.studentNumber && selectedStudent.studentNumber !== 'N/A' && (
-              <Text style={[styles.studentProfileText, { color: theme.colors.textSecondary }]}>Student ID {selectedStudent.studentNumber}</Text>
-            )}
-            {selectedStudent.email && (
-              <Text selectable style={[styles.studentProfileText, { color: theme.colors.textSecondary }]}>{selectedStudent.email}</Text>
-            )}
-          </View>
-        </FormModal>
+      </CourseModal>
+      {activeTab === 'PEOPLE' && courseId && (
+        <StudentMiniCard courseId={courseId} student={selectedStudent} photo={studentPhoto} onClose={() => setSelectedStudentId(null)} />
       )}
     </ScreenWrapper>
   );
@@ -2011,6 +2055,20 @@ export default function TeacherCourseDetailScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/teacher/(tabs)/courses');
   }}>{content}</IcsCourseShell>;
+}
+
+
+/** Course page sheet: ICS v2 uses the animated full-screen sheet; others keep the slide-up modal. Both close on an outside tap. */
+function CourseModal({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  const { isIcsV2 } = useMobilePresentation();
+  const styles = useIcsStyles(incumbentStyles, icsStyles);
+  if (isIcsV2) return <SheetModal visible={visible} onClose={onClose}>{children}</SheetModal>;
+  return <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <View style={styles.modalOverlay}>
+      <ModalBackdropPress onPress={onClose} />
+      {children}
+    </View>
+  </Modal>;
 }
 
 const incumbentStyles = StyleSheet.create({

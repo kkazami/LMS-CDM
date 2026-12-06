@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { MoreMenuDrawer } from '../../../../src/components/navigation/MoreMenuDrawer';
 import { FloatingPillTabBar } from '../../../../src/components/navigation/FloatingPillTabBar';
 import { ChatbotFAB } from '../../../../src/components/chatbot/ChatbotFAB';
+import { QuickNotesDock } from '../../../../src/components/notes/QuickNotesDock';
 
 export default function TeacherTabsLayout() {
   return (
@@ -46,6 +47,8 @@ export default function TeacherTabsLayout() {
             }}
           />
         </Tabs>
+        {/* Renders only for ICS accounts; returns nothing elsewhere. */}
+        <QuickNotesDock />
         <ChatbotFAB />
       </View>
     </MoreMenuDrawer>

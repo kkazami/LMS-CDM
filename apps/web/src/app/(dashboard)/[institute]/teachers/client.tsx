@@ -30,6 +30,7 @@ import CourseCardMenu from "@/components/courses/CourseCardMenu";
 import CustomizeCourseModal from "@/components/courses/CustomizeCourseModal";
 import InstructorCreateCourseModal from "@/components/courses/InstructorCreateCourseModal";
 import InstructorEditCourseModal from "@/components/courses/InstructorEditCourseModal";
+import { yearLevelLabel } from "@/components/courses/CourseProgramField";
 import Button from "@/components/common/Button";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import CourseReorderButtons from "@/components/dashboard/CourseReorderButtons";
@@ -49,6 +50,8 @@ interface TaughtCourse {
   title: string;
   code: string;
   section: string;
+  programCode?: string | null;
+  yearLevel?: number | null;
   subject: string;
   room: string;
   scheduleDays: number[];
@@ -586,7 +589,7 @@ export default function TeacherDashboardClient({
                         {/* Top Badges & 3-dots Menu */}
                         <div className="relative z-20 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold font-mono tabular-nums tracking-wide bg-white/20 backdrop-blur-md text-white border border-white/30 shrink-0">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold sm:font-mono tabular-nums tracking-wide bg-white/20 backdrop-blur-md text-white border border-white/30 shrink-0">
                               {course.code}
                             </span>
                             {course.section && (
@@ -594,13 +597,18 @@ export default function TeacherDashboardClient({
                                 {course.section}
                               </span>
                             )}
+                            {(course.programCode || course.yearLevel) && (
+                              <span className="text-xs font-medium text-white/90 bg-black/30 backdrop-blur-md px-2 py-0.5 rounded truncate border border-white/20">
+                                {[course.programCode, course.yearLevel ? yearLevelLabel(course.yearLevel) : null].filter(Boolean).join(" · ")}
+                              </span>
+                            )}
                             {course.pendingCount > 0 && (
-                              <span className="text-[10px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full bg-amber-500 text-white shadow-xs shrink-0">
+                              <span className="text-[10px] font-bold sm:font-mono tabular-nums px-2 py-0.5 rounded-full bg-amber-500 text-white shadow-xs shrink-0">
                                 {course.pendingCount} req
                               </span>
                             )}
                             {(course.pendingWorkCount ?? 0) > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-xs shrink-0 border border-white/20">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold sm:font-mono tabular-nums px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-xs shrink-0 border border-white/20">
                                 <ClipboardCheck className="h-2.5 w-2.5" />
                                 {course.pendingWorkCount} to grade
                               </span>
@@ -761,7 +769,7 @@ export default function TeacherDashboardClient({
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-bold font-mono px-2 py-0.5 rounded bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-[#F1F5F9]">
+                            <span className="text-xs font-bold sm:font-mono px-2 py-0.5 rounded bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-[#F1F5F9]">
                               {item.courseCode}
                             </span>
                             {item.section && (
@@ -776,7 +784,7 @@ export default function TeacherDashboardClient({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs font-bold font-mono tabular-nums px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="text-xs font-bold sm:font-mono tabular-nums px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                             {item.pendingCount} to grade
                           </span>
                           <Link
@@ -858,10 +866,10 @@ export default function TeacherDashboardClient({
                       className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-white/5 bg-slate-50/70 dark:bg-white/3 hover:bg-slate-100/80 dark:hover:bg-white/6 transition-all gap-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-slate-900 dark:text-[#F1F5F9] truncate">
+                        <p className="text-[15px] sm:text-xs font-semibold sm:font-bold text-slate-900 dark:text-[#F1F5F9] truncate">
                           {req.studentName}
                         </p>
-                        <p className="text-[11px] text-slate-500 dark:text-[#94A3B8] truncate">
+                        <p className="text-[13px] sm:text-[11px] text-slate-500 dark:text-[#94A3B8] truncate">
                           {req.courseCode} {req.studentNumber ? `• ${req.studentNumber}` : ""}
                         </p>
                       </div>
@@ -871,7 +879,7 @@ export default function TeacherDashboardClient({
                           type="button"
                           onClick={() => handleApproveRequest(req.id, req.courseId)}
                           disabled={isPending}
-                          className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors disabled:opacity-50 cursor-pointer active:scale-95"
+                          className="p-3 sm:p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors disabled:opacity-50 cursor-pointer active:scale-95"
                           title="Approve student"
                           aria-label="Approve student"
                         >
@@ -881,7 +889,7 @@ export default function TeacherDashboardClient({
                           type="button"
                           onClick={() => handleDeclineRequest(req.id, req.courseId)}
                           disabled={isPending}
-                          className="p-1.5 rounded-lg bg-red-50 dark:bg-rose-950/30 text-red-600 dark:text-rose-400 hover:bg-red-100 dark:hover:bg-rose-900/40 transition-colors disabled:opacity-50 cursor-pointer active:scale-95"
+                          className="p-3 sm:p-1.5 rounded-lg bg-red-50 dark:bg-rose-950/30 text-red-600 dark:text-rose-400 hover:bg-red-100 dark:hover:bg-rose-900/40 transition-colors disabled:opacity-50 cursor-pointer active:scale-95"
                           title="Decline student"
                           aria-label="Decline student"
                         >

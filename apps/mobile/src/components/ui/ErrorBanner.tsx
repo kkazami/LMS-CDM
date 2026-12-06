@@ -52,7 +52,8 @@ export function ErrorBanner({
         {
           backgroundColor: theme.colors.dangerBg,
           borderColor: theme.colors.danger,
-          borderRadius: radius.md,
+          borderRadius: isIcsV2 ? 12 : radius.md,
+          borderWidth: isIcsV2 ? 0 : 1,
           paddingHorizontal: s(spacing.md),
           paddingVertical: s(spacing.sm),
         },
@@ -94,8 +95,9 @@ export function ErrorBanner({
             style={[
               styles.retryBtn,
               {
-                backgroundColor: theme.colors.card,
+                backgroundColor: isIcsV2 ? 'transparent' : theme.colors.card,
                 borderColor: theme.colors.danger,
+                borderWidth: isIcsV2 ? 0 : 1,
                 borderRadius: radius.sm,
               },
             ]}

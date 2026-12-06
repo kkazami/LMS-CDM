@@ -1,15 +1,21 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { NotebookPen, Pin, Plus, Search, Trash2 } from 'lucide-react-native';
+import { NotebookPen, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react-native';
 import type { NoteItem } from '@lms/types';
 import { AppHeader, ErrorBanner, HeaderIconButton, SavedDataHint, Screen } from '../components/ui';
 import { Text } from '../components/ui/Text';
 import { TextInput } from '../components/ui/TextInput';
 import { EmptyState } from '../components/common/EmptyState';
 import { SurfacePressable } from '../components/motion/SurfacePressable';
-import { RestoreQuickNotes } from '../components/notes/RestoreQuickNotes';
+import { QuickNotesDock } from '../components/notes/QuickNotesDock';
+import { Button } from '../components/common/Button';
+import { useQuickNotesShortcut } from '../hooks/useQuickNotesShortcut';
 import { useTheme } from '../hooks/useTheme';
+import { useMobilePresentation } from '../components/presentation/MobilePresentation';
+import { GroupedSection, ListRow } from '../components/ui/GroupedList';
+import { icsInk } from '../lib/ics-design';
+import { isIcsUser } from '../lib/ite-eligibility';
 import { useAuthStore } from '../stores/auth-store';
 import { fetchWithCache, friendlyError } from '../lib/cached-load';
 import { setCachedData } from '../lib/offline-storage';
@@ -37,6 +43,8 @@ function confirmDelete(title: string, onConfirm: () => void) {
 
 export function NotesListScreen({ base }: { base: '/student' | '/teacher' }) {
   const theme = useTheme();
+  const { isIcsV2: v2 } = useMobilePresentation();
+  const isIcsV2 = v2 && isIcsUser(useAuthStore(state => state.user));
   const router = useRouter();
   const api = useAuthStore(s => s.api);
   const instituteCode = useAuthStore(s => s.user?.institute?.code) || 'ics';
@@ -47,6 +55,15 @@ export function NotesListScreen({ base }: { base: '/student' | '/teacher' }) {
   const [stale, setStale] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
+  const quickNotes = useQuickNotesShortcut();
+  const [quickNotesSignal, setQuickNotesSignal] = useState(0);
+  // Quick Notes is an ICS shortcut (students and instructors). Show the button without waiting for the saved flag.
+  const canUseQuickNotes = quickNotes.available;
+
+  function openQuickNotes() {
+    if (quickNotes.hidden !== false) quickNotes.setHidden(false);
+    setQuickNotesSignal(value => value + 1);
+  }
 
   const load = useCallback(async (pull = false) => {
     const id = ++requestId.current;
@@ -95,15 +112,30 @@ export function NotesListScreen({ base }: { base: '/student' | '/teacher' }) {
     <Screen>
       <AppHeader
         title="My Notes"
-        subtitle="Saved to your account and synced with the web"
+        subtitle={isIcsV2 ? undefined : 'Saved to your account and synced with the web'}
         showBack
         rightAction={
           <HeaderIconButton accessibilityLabel="Create a note" onPress={() => open('new')}>
-            <Plus size={22} color={theme.colors.text} />
+            <Plus size={isIcsV2 ? 24 : 22} color={isIcsV2 ? icsInk(theme.isDark) : theme.colors.text} />
           </HeaderIconButton>
         }
       />
-      {base === '/student' && <RestoreQuickNotes />}
+      {canUseQuickNotes && isIcsV2 && (
+        <View style={styles.quickNotesRow}>
+          <GroupedSection>
+            <ListRow title="Quick Notes" subtitle={quickNotes.hidden ? 'Bring back the side tab' : 'Jot something down fast'} icon={StickyNote} onPress={openQuickNotes} />
+          </GroupedSection>
+        </View>
+      )}
+      {canUseQuickNotes && !isIcsV2 && (
+        <Button
+          title={quickNotes.hidden ? 'Show Quick Notes' : 'Open Quick Notes'}
+          variant="outline"
+          icon={StickyNote}
+          onPress={openQuickNotes}
+          style={styles.quickNotes}
+        />
+      )}
       <FlatList
         data={visible}
         keyExtractor={note => note.id}
@@ -156,11 +188,14 @@ export function NotesListScreen({ base }: { base: '/student' | '/teacher' }) {
           );
         }}
       />
+      {canUseQuickNotes && <QuickNotesDock openSignal={quickNotesSignal} onSaved={() => { void load(); }} />}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  quickNotes: { alignSelf: 'flex-start', marginHorizontal: 16, marginTop: 8 },
+  quickNotesRow: { paddingHorizontal: 16, paddingTop: 8 },
   list: { padding: 16, gap: 12, paddingBottom: 96 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, marginBottom: 4 },
   searchInput: { flex: 1, minHeight: 44, fontSize: 15 },

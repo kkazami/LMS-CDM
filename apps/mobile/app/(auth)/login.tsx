@@ -7,6 +7,7 @@ const PathComponent = Path as any;
 import { useRouter } from 'expo-router';
 import { LogIn, Mail, LockKeyhole, Eye, EyeOff, Check, Sun, Moon } from 'lucide-react-native';
 import * as Burnt from 'burnt';
+import * as Font from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../src/stores/auth-store';
 import { useThemeStore } from '../../src/stores/theme-store';
@@ -16,6 +17,16 @@ import { API_BASE_URL } from '../../src/lib/constants';
 import { getCachedData } from '../../src/lib/offline-storage';
 import { restoreStudentReturn } from '../../src/lib/student-navigation';
 import { startGoogleLogin } from '../../src/lib/google-login';
+
+// The heading uses the web login's typefaces: Manrope and DM Serif Display Italic.
+let headingFonts: Promise<void> | undefined;
+function loadHeadingFonts() {
+  headingFonts ??= Font.loadAsync({
+    'Manrope-Medium': require('../../assets/fonts/Manrope-Medium.ttf'),
+    'DMSerifDisplay-Italic': require('../../assets/fonts/DMSerifDisplay-Italic.ttf'),
+  }).catch(error => { headingFonts = undefined; throw error; });
+  return headingFonts;
+}
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -40,8 +51,20 @@ export default function LoginScreen() {
     initializeTheme();
   }, [initializeTheme]);
 
+  const icsV2 = process.env.EXPO_PUBLIC_ICS_UI_V2 === 'true';
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    if (!icsV2) return;
+    let current = true;
+    void loadHeadingFonts().then(() => { if (current) setFontsReady(true); }).catch(() => { /* System fonts still read fine. */ });
+    return () => { current = false; };
+  }, [icsV2]);
+
   // Dynamic theme based on selected institute and active theme mode (light/dark)
   const currentTheme = getInstituteTheme(selectedInstitute, isDark);
+  // ICS gets the calmer layout; ITE and IBE keep the original look.
+  const calm = process.env.EXPO_PUBLIC_ICS_UI_V2 === 'true' && selectedInstitute === 'ics';
+  const radius = calm ? 12 : 9;
   const [passwordVisible, setPasswordVisible] = useState(false);
   const canvas = isDark ? '#0F131C' : '#FAF9F5';
   const surface = isDark ? '#191F2A' : '#FFFFFF';
@@ -126,11 +149,13 @@ export default function LoginScreen() {
     } finally { setGoogleBusy(false); }
   };
 
+  const registerRow = <View style={[styles.register, calm && { marginTop: 14 }]}><Text style={[styles.helper, { color: secondary }]}>Need an account?</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/register')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[styles.helper, { color: ink, fontWeight: '600' }]}>Create student account</Text></TouchableOpacity></View>;
+
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: canvas }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.intro}>
-        <Text style={[styles.headline, { color: ink }]}>Your next chapter</Text>
-        <View><Text style={[styles.serif, { color: ink }]}>starts here.</Text><View style={styles.underline} /></View>
+        <Text style={[styles.headline, fontsReady && styles.headlineV2, { color: ink }]}>Your next chapter</Text>
+        <View><Text style={[styles.serif, fontsReady && styles.serifV2, { color: ink }]}>starts here.</Text><View style={styles.underline} /></View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Use ${isDark ? 'light' : 'dark'} appearance`} onPress={event => { void toggleTheme({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); }} style={styles.themeToggle}>
           {isDark ? <Sun size={19} color={secondary} /> : <Moon size={19} color={secondary} />}
         </TouchableOpacity>
@@ -152,25 +177,25 @@ export default function LoginScreen() {
         <View style={styles.instituteName}><View style={[styles.dot, { backgroundColor: currentTheme.colors.primary }]} /><Text style={[styles.helper, { color: secondary }]}>{currentTheme.name}</Text></View>
         {!!errorMessage && <Text accessibilityRole="alert" style={[styles.error, { color: isDark ? '#FDA4AF' : '#B42318' }]}>{errorMessage}</Text>}
         <Text style={[styles.label, { color: ink }]}>Email or student ID</Text>
-        <View style={[styles.field, { backgroundColor: field, borderColor: border }]}><Mail size={17} color={secondary} />
+        <View style={[styles.field, { backgroundColor: field, borderColor: border, borderRadius: radius }]}><Mail size={17} color={secondary} />
           <TextInput accessibilityLabel="Email or Student ID" value={email} onChangeText={setEmail} placeholder="Enter your email or student ID" placeholderTextColor={secondary} style={[styles.input, { color: ink }]} autoCapitalize="none" autoCorrect={false} autoComplete="username" editable={!busy} returnKeyType="next" />
         </View>
         <Text style={[styles.label, { color: ink, marginTop: 18 }]}>Password</Text>
-        <View style={[styles.field, { backgroundColor: field, borderColor: border }]}><LockKeyhole size={17} color={secondary} />
+        <View style={[styles.field, { backgroundColor: field, borderColor: border, borderRadius: radius }]}><LockKeyhole size={17} color={secondary} />
           <TextInput accessibilityLabel="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" placeholderTextColor={secondary} style={[styles.input, { color: ink }]} secureTextEntry={!passwordVisible} autoCapitalize="none" autoCorrect={false} autoComplete="current-password" editable={!busy} returnKeyType="go" onSubmitEditing={() => { if (!busy) void handleLogin(); }} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={passwordVisible ? 'Hide password' : 'Show password'} style={styles.eye} onPress={() => setPasswordVisible(value => !value)}>{passwordVisible ? <EyeOff size={17} color={secondary} /> : <Eye size={17} color={secondary} />}</TouchableOpacity>
         </View>
-        <TouchableOpacity accessibilityRole="button" style={styles.forgot} onPress={() => router.push('/(auth)/forgot-password')}><Text style={[styles.helper, { color: ink, textDecorationLine: 'underline' }]}>Forgot Password?</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={styles.forgot} onPress={() => router.push('/(auth)/forgot-password')}><Text style={[styles.helper, calm ? { color: ink, fontWeight: '600' } : { color: ink, textDecorationLine: 'underline' }]}>{calm ? 'Forgot password?' : 'Forgot Password?'}</Text></TouchableOpacity>
         <View style={styles.consent}>
           <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel="I agree to the Terms and Conditions and acknowledge the Privacy Policy" accessibilityState={{ checked: acceptedPolicies, disabled: busy }} disabled={busy} style={styles.checkTarget} onPress={() => setAcceptedPolicies(value => !value)}>
-            <View style={[styles.checkbox, { borderColor: secondary, backgroundColor: acceptedPolicies ? ink : 'transparent' }]}>{acceptedPolicies && <Check size={14} color={surface} />}</View>
+            <View style={[styles.checkbox, calm && styles.checkboxCalm, { borderColor: secondary, backgroundColor: acceptedPolicies ? ink : 'transparent' }]}>{acceptedPolicies && <Check size={14} color={surface} />}</View>
           </TouchableOpacity>
           <Text style={[styles.helper, { flex: 1, color: secondary }]}>I agree to the <Text accessibilityRole="link" onPress={() => openPolicy('/terms')} style={{ color: ink, textDecorationLine: 'underline' }}>Terms and Conditions</Text> and acknowledge the <Text accessibilityRole="link" onPress={() => openPolicy('/privacy')} style={{ color: ink, textDecorationLine: 'underline' }}>Privacy Policy</Text>.</Text>
         </View>
-        <View style={styles.register}><Text style={[styles.helper, { color: secondary }]}>Need an account?</Text><TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/register')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[styles.helper, { color: ink, fontWeight: '600' }]}>Create student account</Text></TouchableOpacity></View>
-        <Button title="Sign In" icon={LogIn} loading={loading} disabled={googleBusy} onPress={handleLogin} textColor="#FFFFFF" style={{ backgroundColor: isDark ? '#334A69' : '#101824', borderColor: 'transparent', borderRadius: 9, marginTop: 12, minHeight: 48 }} />
+        {!calm && registerRow}
+        <Button title="Sign In" icon={LogIn} loading={loading} disabled={googleBusy} onPress={handleLogin} textColor="#FFFFFF" style={{ backgroundColor: isDark ? '#334A69' : '#101824', borderColor: 'transparent', borderRadius: radius, marginTop: calm ? 16 : 12, minHeight: calm ? 50 : 48 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 14 }}><View style={{ flex: 1, height: 1, backgroundColor: border }} /><Text style={[styles.helper, { color: secondary }]}>or</Text><View style={{ flex: 1, height: 1, backgroundColor: border }} /></View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue with Google" accessibilityState={{ disabled: busy, busy: googleBusy }} disabled={busy} onPress={() => { void handleGoogle(); }} style={{ minHeight: 48, borderWidth: 1, borderColor: border, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12, opacity: busy ? 0.6 : 1 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue with Google" accessibilityState={{ disabled: busy, busy: googleBusy }} disabled={busy} onPress={() => { void handleGoogle(); }} style={{ minHeight: calm ? 50 : 48, borderWidth: 1, borderColor: border, borderRadius: radius, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 12, opacity: busy ? 0.6 : 1 }}>
           {googleBusy ? <ActivityIndicator size="small" color={ink} /> : <SvgComponent width={19} height={19} viewBox="0 0 48 48">
             <PathComponent fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.2h6.6c3.9-3.6 6.1-8.8 6.1-15.1Z" />
             <PathComponent fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.2c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20.4 20.4 0 0 0 24 44Z" />
@@ -179,6 +204,7 @@ export default function LoginScreen() {
           </SvgComponent>}
           <Text style={{ color: ink, fontSize: 14, fontWeight: '600' }}>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}</Text>
         </TouchableOpacity>
+        {calm && registerRow}
         <TouchableOpacity accessibilityRole="button" style={styles.support} onPress={() => { void Linking.openURL(`${API_BASE_URL}/support`).catch(() => setErrorMessage('Unable to open support. Please try again.')); }}><Text style={[styles.helper, { color: secondary }]}>Login help and support</Text></TouchableOpacity>
       </View>
     </ScrollView>
@@ -190,6 +216,8 @@ const styles = StyleSheet.create({
   intro: { alignItems: 'center', marginBottom: 28, width: '100%', maxWidth: 420, paddingTop: 4 },
   headline: { fontSize: 27, lineHeight: 34, fontWeight: '700', letterSpacing: -0.8, textAlign: 'center' },
   serif: { fontSize: 31, lineHeight: 38, fontStyle: 'italic', fontWeight: '600', fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', textAlign: 'center' },
+  headlineV2: { fontFamily: 'Manrope-Medium', fontWeight: '400', fontSize: 28, letterSpacing: -0.9 },
+  serifV2: { fontFamily: 'DMSerifDisplay-Italic', fontStyle: 'normal', fontWeight: '400', fontSize: 38, lineHeight: 44, letterSpacing: -0.8 },
   underline: { height: 4, backgroundColor: '#DDC46D', borderRadius: 4, marginTop: -1, transform: [{ rotate: '-2deg' }] },
   themeToggle: { position: 'absolute', right: -12, top: -10, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   card: { width: '100%', maxWidth: 380, borderRadius: 24, paddingHorizontal: 24, paddingTop: 24, paddingBottom: 12, shadowColor: '#172035', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 3 },
@@ -209,6 +237,7 @@ const styles = StyleSheet.create({
   consent: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 8 },
   checkTarget: { width: 44, minHeight: 44, alignItems: 'flex-start', paddingTop: 2 },
   checkbox: { width: 18, height: 18, borderWidth: 1, borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
+  checkboxCalm: { width: 20, height: 20, borderWidth: 1.5, borderRadius: 6 },
   register: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 4 },
   support: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
   error: { fontSize: 13, lineHeight: 20, marginBottom: 16 },

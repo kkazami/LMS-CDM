@@ -17,7 +17,12 @@ import { Bell, CheckCheck, BookOpen, Award, Info, AlertTriangle, Trash2 } from '
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { Card } from '../../../../src/components/common/Card';
-import { Screen, ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { Screen, ErrorBanner, SavedDataHint, AppHeader, ActionMenu, SegmentedControl } from '../../../../src/components/ui';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
+import { SurfacePressable } from '../../../../src/components/motion/SurfacePressable';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { useFloatingTabBarHeight } from '../../../../src/lib/design-system';
+import { icsInk, icsSeparator, icsTint, icsType } from '../../../../src/lib/ics-design';
 import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
 import { setCachedData } from '../../../../src/lib/offline-storage';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
@@ -42,6 +47,8 @@ export default function StudentAlertsScreen() {
   const theme = useTheme();
   const onPrimary = getOnPrimaryColor(theme);
   const { headerPaddingTop } = useResponsive();
+  const { isIcsV2 } = useMobilePresentation();
+  const { contentPaddingBottom } = useFloatingTabBarHeight();
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -162,6 +169,85 @@ export default function StudentAlertsScreen() {
         return <Info size={20} color={theme.colors.info} />;
     }
   };
+
+  const openNotification = (item: AppNotification) => {
+    if (!item.isRead) handleMarkRead(item.id);
+    const target = studentNotificationRoute(item.link?.split('#')[0], user?.institute.code ?? 'ics');
+    if (target) router.push(target as any);
+  };
+
+  if (isIcsV2) {
+    const ink = icsInk(theme.isDark);
+    const inboxSelected = !showAnnouncements;
+    const filterChip = (value: 'ALL' | 'UNREAD', label: string, count: number) => {
+      const selected = filter === value;
+      return <SurfacePressable accessibilityRole="button" accessibilityLabel={value === 'ALL' ? 'All Notifications' : 'Unread Notifications'} accessibilityState={{ selected }}
+        onPress={() => setFilter(value)} style={[v2.chip, { backgroundColor: selected ? theme.colors.text : theme.colors.card }]}>
+        <Text style={[icsType.subhead, { color: selected ? theme.colors.background : theme.colors.text, fontWeight: '600' }]}>{label}{count ? ` ${count}` : ''}</Text>
+      </SurfacePressable>;
+    };
+    return (
+      <Screen scrollable={false}>
+        <AppHeader title="Notifications" rightAction={inboxSelected && notifications.length > 0 ? <ActionMenu accessibilityLabel="Notification actions" items={[
+          ...(unreadCount > 0 ? [{ label: 'Mark all as read', icon: CheckCheck, onPress: () => { void handleMarkAllRead(); } }] : []),
+          { label: 'Clear all notifications', icon: Trash2, destructive: true, onPress: handleClearAll },
+        ]} /> : undefined} />
+        <View style={v2.controls}>
+          <SegmentedControl accessibilityLabel="Notification sections" value={inboxSelected ? 'inbox' : 'announcements'}
+            options={sections.map(({ value, label }) => ({ value, label, badge: value === 'inbox' && unreadCount ? unreadCount : undefined }))}
+            onChange={value => router.setParams({ section: value })} />
+        </View>
+        {showAnnouncements ? <StudentAnnouncementsScreen embedded /> : (
+          <FlatList
+            data={loading ? [] : filteredNotifications}
+            keyExtractor={item => item.id}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: contentPaddingBottom }}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.textSecondary} />}
+            ListHeaderComponent={<>
+              {errorMessage ? <ErrorBanner message={errorMessage} onRetry={loadNotifications} onDismiss={() => setErrorMessage(null)} />
+                : staleData ? <SavedDataHint visible label="notifications" onRetry={onRefresh} /> : null}
+              <View style={v2.filters}>{filterChip('ALL', 'All', 0)}{filterChip('UNREAD', 'Unread', unreadCount)}</View>
+            </>}
+            ListEmptyComponent={loading ? <ActivityIndicator style={{ marginTop: 40 }} color={theme.colors.textSecondary} /> : (
+              <EmptyState icon={Bell} title={filter === 'UNREAD' ? 'No Unread Notifications' : 'No Notifications Yet'} message="You're all caught up on campus alerts and course updates." />
+            )}
+            renderItem={({ item, index }) => {
+              const first = index === 0, last = index === filteredNotifications.length - 1;
+              return (
+                <ActionMenu title={item.title} items={[
+                  ...(!item.isRead ? [{ label: 'Mark as read', icon: CheckCheck, onPress: () => { void handleMarkRead(item.id); } }] : []),
+                  { label: 'Delete notification', icon: Trash2, destructive: true, onPress: () => { void handleDelete(item.id); } },
+                ]} trigger={open => (
+                  <SurfacePressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.isRead ? '' : 'Unread. '}${item.title}`}
+                    accessibilityHint="Opens the notification. Long press for more options."
+                    accessibilityActions={[{ name: 'delete', label: 'Delete notification' }]}
+                    onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'delete') void handleDelete(item.id); }}
+                    onPress={() => openNotification(item)}
+                    onLongPress={open}
+                    delayLongPress={350}
+                    style={({ pressed }) => [v2.row, { backgroundColor: pressed ? theme.colors.cardSecondary : theme.colors.card },
+                      first && v2.first, last && v2.last]}
+                  >
+                    <View style={[v2.dot, { backgroundColor: item.isRead ? 'transparent' : theme.colors.primary }]} />
+                    <View style={[v2.icon, { backgroundColor: icsTint(theme.isDark) }]}>{React.cloneElement(getNotificationIcon(item.type), { size: 17, color: ink })}</View>
+                    <View style={[v2.body, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: icsSeparator(theme.isDark) }]}>
+                      <View style={v2.titleLine}>
+                        <Text numberOfLines={1} style={[icsType.callout, { flex: 1, color: theme.colors.text, fontWeight: item.isRead ? '500' : '700' }]}>{item.title}</Text>
+                        <Text style={[icsType.footnote, { color: theme.colors.textMuted }]}>{relativeTime(item.createdAt)}</Text>
+                      </View>
+                      <Text numberOfLines={2} style={[icsType.subhead, { color: theme.colors.textSecondary }]}>{item.message}</Text>
+                    </View>
+                  </SurfacePressable>
+                )} />
+              );
+            }}
+          />
+        )}
+      </Screen>
+    );
+  }
 
   return (
     <Screen scrollable={false}>
@@ -376,6 +462,31 @@ export default function StudentAlertsScreen() {
     </Screen>
   );
 }
+
+function relativeTime(value: string) {
+  const diff = Date.now() - new Date(value).getTime();
+  const minutes = Math.round(diff / 60000);
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d`;
+  return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+const v2 = StyleSheet.create({
+  controls: { paddingHorizontal: 16, paddingBottom: 12 },
+  filters: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  chip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingLeft: 8 },
+  first: { borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  last: { borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 24, marginRight: 6 },
+  icon: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginTop: 12, marginRight: 12 },
+  body: { flex: 1, paddingVertical: 12, paddingRight: 14, gap: 2 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});
 
 const incumbentStyles = StyleSheet.create({
   safeArea: {

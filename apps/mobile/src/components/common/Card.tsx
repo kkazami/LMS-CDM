@@ -22,17 +22,17 @@ export function Card({ title, subtitle, children, onPress, style, themedBorder =
       style={[
         styles.card,
         { backgroundColor: theme.colors.card, borderColor: themedBorder ? theme.colors.primary : theme.colors.border },
-        isIcsV2 && { borderRadius: 22, borderWidth: 0, shadowOpacity: theme.isDark ? 0 : 0.035, shadowRadius: 10, elevation: 1 },
+        isIcsV2 && { borderRadius: 16, borderWidth: 0, shadowOpacity: 0, elevation: 0 },
         style,
       ]}
     >
       {(title || subtitle) && (
-        <View style={[styles.header, isIcsV2 && { padding: 20, borderBottomColor: theme.colors.border }]}>
-          {title && <Text style={[styles.title, { color: theme.colors.text }]}>{title}</Text>}
+        <View style={[styles.header, isIcsV2 && { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 0 }]}>
+          {title && <Text style={[styles.title, { color: theme.colors.text }, isIcsV2 && { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]}>{title}</Text>}
           {subtitle && <Text style={[styles.subtitle, { color: isIcsV2 ? theme.colors.textSecondary : theme.colors.sidebarMuted }]}>{subtitle}</Text>}
         </View>
       )}
-      <View style={[styles.content, isIcsV2 && { padding: 20 }]}>{children}</View>
+      <View style={[styles.content, isIcsV2 && { padding: 16, paddingTop: title || subtitle ? 4 : 16 }]}>{children}</View>
     </View>
   );
 

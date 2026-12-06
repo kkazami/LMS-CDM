@@ -125,11 +125,11 @@ export default function KxFeedPage({
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               Knowledge Exchange
             </h1>
-            <span className="text-xs uppercase font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 font-semibold border border-orange-500/20">
+            <span className="max-sm:hidden text-xs uppercase font-mono px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 font-semibold border border-orange-500/20">
               ICS Exclusive
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-[15px] leading-snug sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             Academic Q&A for students and instructors in CdM’s Information Technology
             and Computer Engineering programs.
           </p>
@@ -146,7 +146,7 @@ export default function KxFeedPage({
       </div>
 
       {/* Sub Navigation Bar */}
-      <nav aria-label="Knowledge Exchange sections" data-kx-navigation className="flex items-center justify-between flex-wrap gap-2 text-xs font-medium border-b border-slate-200/80 dark:border-white/5 pb-2">
+      <nav aria-label="Knowledge Exchange sections" data-kx-navigation className="flex items-center justify-between flex-wrap gap-2 text-[15px] sm:text-xs font-medium border-b border-slate-200/80 dark:border-white/5 pb-2">
         <div className="flex items-center gap-4 flex-wrap">
           <Link
             href={`/${instituteCode}/knowledge-exchange`}

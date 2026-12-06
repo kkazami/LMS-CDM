@@ -10,6 +10,8 @@ import { useQuickNotesShortcut } from '../../hooks/useQuickNotesShortcut';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuthStore } from '../../stores/auth-store';
 import { icsPresentation } from '../../lib/mobile-presentation';
+import { useFloatingTabBarHeight } from '../../lib/design-system';
+import { tapHaptic } from '../../lib/ics-design';
 import { Button } from '../common/Button';
 import { SurfacePressable } from '../motion/SurfacePressable';
 import { Text } from '../ui/Text';
@@ -18,16 +20,26 @@ import { TextInput } from '../ui/TextInput';
 // Give Android users room to start a pull clear of the system Back gesture.
 const bindingTouchWidth = Platform.OS === 'android' ? 76 : 44;
 const bindingWidth = 27;
+// Touch area of the closed tab: the visible binding plus a small margin.
+const closedTouchWidth = bindingWidth + 10;
 const releaseDistance = 0.38;
 const slide = { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
 
-export function QuickNotesDock() {
+type QuickNotesDockProps = {
+  /** Bump this number to slide the dock open, e.g. from a "Quick Notes" button. */
+  openSignal?: number;
+  /** Called after a quick note is saved, so a screen can refresh its list. */
+  onSaved?: () => void;
+};
+
+export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps = {}) {
   const api = useAuthStore(s => s.api);
-  const { hidden, setHidden } = useQuickNotesShortcut();
+  const { hidden, setHidden, notesRoute, ratio, setRatio } = useQuickNotesShortcut();
   const theme = useTheme();
   const router = useRouter();
   const viewport = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { totalClearance } = useFloatingTabBarHeight();
   const [bounds, setBounds] = useState<{ width: number; height: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -38,13 +50,29 @@ export function QuickNotesDock() {
   const targetOpen = useSharedValue(false);
   const dragStart = useSharedValue(0);
   const didDrag = useSharedValue(false);
+  // Dragging the closed tab up or down moves it along the edge (like the web dock).
+  const moving = useSharedValue(false);
+  const moveStart = useSharedValue(0);
   const rightGap = Math.max(8, insets.right);
   const { width, height } = bounds ?? { width: viewport.width - rightGap, height: viewport.height };
   const panelWidth = Math.max(1, Math.min(272, width - bindingTouchWidth));
   const topInset = Math.min(insets.top + 8, height / 4);
-  const bottomInset = height > 450 ? insets.bottom + 72 : 8;
+  // Stay clear of the tab bar (its real height, including large text and the home indicator).
+  const bottomInset = height > 450 ? totalClearance + 12 : 8;
   const panelHeight = Math.max(1, Math.min(224, height - topInset - bottomInset));
-  const top = Math.max(topInset, Math.min(height * 0.47 - panelHeight / 2, height - bottomInset - panelHeight));
+  const minTop = topInset;
+  const maxTop = Math.max(topInset, height - bottomInset - panelHeight);
+  const top = Math.max(minTop, Math.min(height * ratio - panelHeight / 2, maxTop));
+  const topValue = useSharedValue(top);
+  const limits = useSharedValue({ min: minTop, max: maxTop });
+  useEffect(() => {
+    limits.value = { min: minTop, max: maxTop };
+    if (!moving.value) topValue.value = top;
+  }, [top, minTop, maxTop, limits, moving, topValue]);
+
+  function saveTop(value: number) {
+    setRatio(height > 0 ? (value + panelHeight / 2) / height : ratio);
+  }
 
   function updateOpen(value: boolean) {
     setOpen(value);
@@ -59,21 +87,38 @@ export function QuickNotesDock() {
 
   const pan = usePanGesture({
     activeOffsetX: [-8, 8],
-    failOffsetY: [-14, 14],
+    activeOffsetY: [-8, 8],
     maxPointers: 1,
     cancelsJSResponder: true,
     onBegin() {
       didDrag.value = false;
+      moving.value = false;
     },
-    onActivate() {
+    onActivate({ translationX, translationY }) {
       didDrag.value = true;
+      if (!targetOpen.value && Math.abs(translationY) > Math.abs(translationX)) {
+        moving.value = true;
+        moveStart.value = topValue.value;
+        scheduleOnRN(tapHaptic, 'selection');
+        return;
+      }
       cancelAnimation(progress);
       dragStart.value = progress.value;
     },
-    onUpdate({ translationX }) {
+    onUpdate({ translationX, translationY }) {
+      if (moving.value) {
+        topValue.value = Math.max(limits.value.min, Math.min(moveStart.value + translationY, limits.value.max));
+        return;
+      }
       progress.value = Math.max(0, Math.min(1, dragStart.value - translationX / panelWidth));
     },
     onDeactivate({ canceled }) {
+      if (moving.value) {
+        moving.value = false;
+        if (canceled) topValue.value = withTiming(moveStart.value, slide);
+        else scheduleOnRN(saveTop, topValue.value);
+        return;
+      }
       const wasOpen = targetOpen.value;
       const next = canceled ? wasOpen : wasOpen
         ? progress.value > 1 - releaseDistance
@@ -83,7 +128,7 @@ export function QuickNotesDock() {
       if (next !== wasOpen) scheduleOnRN(updateOpen, next);
     },
   });
-  const track = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - progress.value) * panelWidth }] }));
+  const track = useAnimatedStyle(() => ({ top: topValue.value, transform: [{ translateX: (1 - progress.value) * panelWidth }] }));
 
   useEffect(() => {
     if (hidden !== false || !open || Platform.OS !== 'android') return;
@@ -95,6 +140,13 @@ export function QuickNotesDock() {
     });
     return () => subscription.remove();
   }, [hidden, open, progress, targetOpen]);
+
+  const handledSignal = useRef(openSignal);
+  useEffect(() => {
+    if (hidden !== false || openSignal === handledSignal.current) return;
+    handledSignal.current = openSignal;
+    setDockOpen(true);
+  }, [hidden, openSignal]);
 
   useEffect(() => {
     if (hidden !== true) return;
@@ -116,6 +168,7 @@ export function QuickNotesDock() {
       await api.workspace.createNote({ title: '', content: `<p>${html}</p>` });
       setDraft('');
       setFeedback({ text: 'Saved to Notes.', error: false });
+      onSaved?.();
     } catch {
       setFeedback({ text: 'Could not save the note. Check your connection and try again.', error: true });
     } finally {
@@ -126,7 +179,7 @@ export function QuickNotesDock() {
 
   function openBoard() {
     setDockOpen(false);
-    router.push('/student/notes');
+    router.push(notesRoute as never);
   }
 
   function hideShortcut() {
@@ -142,20 +195,24 @@ export function QuickNotesDock() {
         style={[styles.viewport, { marginRight: rightGap }]}
         onLayout={({ nativeEvent: { layout } }) => setBounds(current => current?.width === layout.width && current.height === layout.height ? current : { width: layout.width, height: layout.height })}
       >
-        <Animated.View pointerEvents="box-none" style={[styles.notebook, track, { top, height: panelHeight, width: panelWidth + bindingTouchWidth }]}>
+        <Animated.View pointerEvents="box-none" style={[styles.notebook, track, { height: panelHeight, width: panelWidth + bindingTouchWidth }]}>
           <View pointerEvents="none" style={[styles.paper, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]} />
+          {/* While closed, only the visible tab takes touches, so controls under the screen edge stay tappable. */}
+          <View pointerEvents="box-none" style={styles.binding}>
           <GestureDetector gesture={pan}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={open ? 'Push quick notes closed' : 'Open quick notes'}
-              accessibilityHint={open ? 'Swipe toward the screen edge or tap to close' : 'Swipe inward or tap to open'}
+              accessibilityHint={open ? 'Swipe toward the screen edge or tap to close' : 'Swipe inward or tap to open. Drag up or down to move it.'}
+              accessibilityActions={open ? undefined : [{ name: 'increment', label: 'Move up' }, { name: 'decrement', label: 'Move down' }]}
+              onAccessibilityAction={({ nativeEvent }) => setRatio(ratio + (nativeEvent.actionName === 'increment' ? -0.08 : 0.08))}
               accessibilityState={{ expanded: open }}
               onPress={({ nativeEvent }) => {
                 // The browser may emit a click after a drag ends over the moving tab.
                 if (Platform.OS === 'web' && 'detail' in nativeEvent && nativeEvent.detail !== 0 && didDrag.value) return;
                 setDockOpen(!open);
               }}
-              style={styles.binding}
+              style={[styles.bindingHit, { width: open ? bindingTouchWidth : closedTouchWidth }]}
             >
               <View pointerEvents="none" aria-hidden testID="quick-notes-binding" style={styles.bindingDetails}>
                 <View style={styles.rings}>
@@ -167,6 +224,7 @@ export function QuickNotesDock() {
               </View>
             </Pressable>
           </GestureDetector>
+          </View>
           <View
             pointerEvents={open ? 'auto' : 'none'}
             accessibilityElementsHidden={!open}
@@ -222,6 +280,7 @@ const styles = StyleSheet.create({
     shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 15, elevation: 4,
   },
   binding: { width: bindingTouchWidth },
+  bindingHit: { position: 'absolute', top: 0, bottom: 0, right: 0 },
   bindingDetails: { position: 'absolute', right: 0, top: 0, bottom: 0, width: bindingWidth, justifyContent: 'center' },
   rings: { position: 'absolute', top: 14, bottom: 14, left: 1, justifyContent: 'space-between' },
   ring: { width: 11, height: 7, borderWidth: 1, borderTopLeftRadius: 6, borderBottomLeftRadius: 6, borderTopRightRadius: 2, borderBottomRightRadius: 2, transform: [{ rotate: '-6deg' }] },

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   BookOpenText, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Clock,
-  FlaskConical, GraduationCap, Layers3, ListChecks, MessagesSquare, MoreHorizontal, Puzzle, type LucideIcon,
+  FlaskConical, GraduationCap, Layers3, ListChecks, MessagesSquare, MoreHorizontal, Plus, Puzzle, type LucideIcon,
 } from 'lucide-react-native';
 import type { ClassworkItem } from '@lms/types';
 import { useTheme } from '../../hooks/useTheme';
@@ -12,6 +12,9 @@ import { Text } from '../ui/Text';
 import { FormModal } from '../ui/FormModal';
 import { SurfacePressable } from '../motion/SurfacePressable';
 import { ClassworkDescription } from '../classwork/ClassworkAttachments';
+import { ActionMenu } from '../ui/ActionMenu';
+import { IcsComposerRow } from './IcsCoursePieces';
+import { useMobilePresentation } from '../presentation/MobilePresentation';
 
 const categories: Record<string, { label: string; Icon: LucideIcon; color: string }> = {
   ASSIGNMENT: { label: 'Assignments', Icon: ClipboardList, color: '#2563EB' },
@@ -25,6 +28,7 @@ const categories: Record<string, { label: string; Icon: LucideIcon; color: strin
 
 export function IcsInstructorClasswork({ courseId, items }: { courseId: string; items: ClassworkItem[] }) {
   const theme = useTheme(), router = useRouter();
+  const { isIcsV2 } = useMobilePresentation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<ClassworkItem | null>(null);
   const grouped = new Map<string, ClassworkItem[]>();
@@ -56,22 +60,28 @@ export function IcsInstructorClasswork({ courseId, items }: { courseId: string; 
   }
 
   return <View style={styles.list}>
-    <View style={styles.actions}>
+    {isIcsV2 ? <ActionMenu title="Create classwork" items={[
+      { label: 'Create Form Assessment', icon: ListChecks, onPress: () => workspace('form') },
+      { label: 'Add Task', icon: ClipboardList, onPress: () => workspace('add') },
+      { label: 'Practical Labs', icon: FlaskConical, onPress: () => labs() },
+    ]} trigger={open => <IcsComposerRow icon={Plus} label="Create classwork" accessibilityLabel="Create classwork" onPress={open} style={{ marginBottom: 6 }} />} /> : <View style={styles.actions}>
       <Button title="Create Form Assessment" onPress={() => workspace('form')} style={[styles.action, { flexGrow: 1.4 }]} textStyle={styles.actionText} />
       <Button title="Add Task" variant="outline" onPress={() => workspace('add')} style={[styles.action, { flexGrow: 0.8, backgroundColor: theme.colors.card }]} textStyle={styles.actionText} />
       <Button title="Practical Labs" variant="outline" onPress={() => labs()} style={[styles.action, { flexGrow: 1, borderColor: theme.isDark ? '#875035' : '#FED7AA' }]} textColor={accent} textStyle={styles.actionText} />
-    </View>
+    </View>}
     {!items.length && <View style={[styles.group, border, { backgroundColor: theme.colors.card, padding: 20, gap: 4 }]}>
       <Text style={[styles.label, ink]}>No classwork yet</Text>
       <Text style={muted}>Add assignments, quizzes, and materials for your students.</Text>
     </View>}
     {Array.from(grouped, ([type, group]) => {
-      const category = Object.hasOwn(categories, type) ? categories[type] : {
+      const known = Object.hasOwn(categories, type) ? categories[type] : {
         label: type.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()), Icon: Layers3, color: theme.colors.textSecondary,
       };
+      // ICS v2: one calm tint instead of a different color per type.
+      const category = isIcsV2 ? { ...known, color: accent } : known;
       const expanded = !collapsed[type];
       const Chevron = expanded ? ChevronDown : ChevronRight;
-      return <View key={type} style={[styles.group, border, { backgroundColor: theme.colors.card }]}>
+      return <View key={type} style={[styles.group, border, { backgroundColor: theme.colors.card }, isIcsV2 && { borderWidth: 0 }]}>
         <SurfacePressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setCollapsed(previous => ({ ...previous, [type]: expanded }))} style={styles.groupHeading}>
           <Chevron size={15} color={theme.colors.textSecondary} />
           <category.Icon size={18} color={category.color} />
@@ -95,7 +105,13 @@ export function IcsInstructorClasswork({ courseId, items }: { courseId: string; 
                 </View>
               </View>
             </SurfacePressable>
-            <SurfacePressable accessibilityRole="button" accessibilityLabel={`Manage ${item.title}`} onPress={() => setSelected(item)} style={styles.more}><MoreHorizontal size={18} color={theme.colors.textSecondary} /></SurfacePressable>
+            {isIcsV2 ? <ActionMenu title={item.title} items={[
+              ...(!item.labAssignmentId && !item.formId && item.type !== 'MATERIAL' ? [{ label: 'View Submissions', onPress: () => workspace('submissions', item.id) }] : []),
+              { label: 'Edit Classwork Item', onPress: () => workspace('edit', item.id) },
+              ...(!item.labAssignmentId && !item.formId && item.type !== 'MATERIAL' ? [{ label: 'Link Practical Lab', onPress: () => labs(undefined, item.id) }] : []),
+              { label: 'Delete Classwork Item', destructive: true, onPress: () => workspace('delete', item.id) },
+            ]} trigger={open => <SurfacePressable accessibilityRole="button" accessibilityLabel={`Manage ${item.title}`} onPress={open} style={styles.more}><MoreHorizontal size={18} color={theme.colors.textSecondary} /></SurfacePressable>} />
+              : <SurfacePressable accessibilityRole="button" accessibilityLabel={`Manage ${item.title}`} onPress={() => setSelected(item)} style={styles.more}><MoreHorizontal size={18} color={theme.colors.textSecondary} /></SurfacePressable>}
           </View>;
         })}
       </View>;

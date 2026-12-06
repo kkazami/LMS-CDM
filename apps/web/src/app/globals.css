@@ -1017,6 +1017,20 @@ html[data-native-feature="true"] [data-codelab-workspace] button { min-width: 48
   [data-knowledge-exchange] :is(input, textarea, select) { font-size: 16px; }
   html[data-native-feature="true"] [data-kx-feed] > :first-child h1 { display: none; }
   html[data-native-feature="true"] [data-kx-feed] > :first-child { padding-bottom: 16px; }
+  /* ICS phone look: one segmented control for the feed filters, quieter badges. */
+  [data-kx-feed] > :first-child { border-bottom: 0; }
+  [data-kx-filters] { border-bottom: 0; padding-bottom: 0; }
+  [data-kx-filters] > :first-child { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgb(118 118 128 / 0.12); overflow: hidden; }
+  [data-kx-filters] > :first-child > button { flex: 1 1 0; min-width: 0; min-height: 36px; padding-inline: 2px; border: 0; border-radius: 9px; font-size: 13px; color: rgb(15 23 42); background: transparent; }
+  [data-kx-filters] > :first-child > button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+  :is(.dark, [data-theme="dark"]) [data-kx-filters] > :first-child > button { color: #fff; }
+  :is(.dark, [data-theme="dark"]) [data-kx-filters] > :first-child > button[aria-pressed="true"] { background: #3a3a3c; }
+  html[data-native-feature="true"] [data-kx-filters] > :first-child > button { min-height: 36px; }
+  [data-kx-type] { display: inline-block; text-transform: lowercase; }
+  [data-kx-type]::first-letter { text-transform: uppercase; }
+  /* ICS pages inside the phone app: no shouting micro-labels, nothing below 12px. */
+  html[data-native-feature="true"] [data-institute="ics"] :is(.uppercase, .tracking-wider, .tracking-widest) { text-transform: none; letter-spacing: normal; }
+  html[data-native-feature="true"] [data-institute="ics"] :is(.text-\[9px\], .text-\[10px\]) { font-size: 12px; }
 }
 
 @media (width < 24rem) {

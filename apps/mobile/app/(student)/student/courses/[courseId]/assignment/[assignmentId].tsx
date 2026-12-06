@@ -41,12 +41,19 @@ import { TOUCH_TARGET } from '../../../../../../src/lib/typography';
 import { radius, spacing } from '../../../../../../src/lib/theme';
 import type { ClassworkItem } from '@lms/types';
 import { ClassworkAttachments, ClassworkDescription } from '../../../../../../src/components/classwork/ClassworkAttachments';
+import { useMobilePresentation } from '../../../../../../src/components/presentation/MobilePresentation';
+import { isIcsUser } from '../../../../../../src/lib/ite-eligibility';
+import { schoolShortDate, schoolTime } from '../../../../../../src/lib/ics-calendar';
 
 export default function StudentAssignmentDetailScreen() {
   const { courseId, assignmentId } = useLocalSearchParams<{ courseId: string; assignmentId: string }>();
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
   const instituteCode = useAuthStore((s) => s.user?.institute.code ?? 'ics');
+  const user = useAuthStore((s) => s.user);
+  const { isIcsV2 } = useMobilePresentation();
+  // ICS v2: fewer duplicate details on the assignment page.
+  const calm = isIcsV2 && isIcsUser(user);
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
@@ -330,7 +337,7 @@ export default function StudentAssignmentDetailScreen() {
                   />
                 ) : isSubmitted ? (
                   <Badge label="Submitted" variant="info" size="sm" />
-                ) : assignment.dueDate ? (
+                ) : assignment.dueDate && !calm ? (
                   <Badge
                     label={`Due ${new Date(assignment.dueDate).toLocaleDateString()}`}
                     variant="default"
@@ -368,7 +375,7 @@ export default function StudentAssignmentDetailScreen() {
                       style={[styles.metaText, { color: theme.colors.textSecondary, fontSize: font(13) }]}
                       maxFontSizeMultiplier={maxFontSizeMultiplier}
                     >
-                      {new Date(assignment.dueDate).toLocaleString()}
+                      {calm ? `Due ${schoolShortDate(assignment.dueDate)} · ${schoolTime(assignment.dueDate)}` : new Date(assignment.dueDate).toLocaleString()}
                     </Text>
                   </View>
                 )}
@@ -494,7 +501,7 @@ export default function StudentAssignmentDetailScreen() {
                   YOUR SUBMISSION FILES
                 </Text>
 
-                {localAttachments.length === 0 ? (
+                {localAttachments.length === 0 ? (calm ? null :
                   <View
                     style={[
                       styles.dropZone,

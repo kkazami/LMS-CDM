@@ -1,4 +1,6 @@
 import { Text } from '../components/ui/Text';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { icsInk } from '../lib/ics-design';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -46,6 +48,9 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
   const web = useRef<WebView<object>>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [editorFullscreen, setEditorFullscreen] = useState(false);
+  // Colour of an open web pop-up's backdrop, so the native header and bottom strip dim with it.
+  const [dim, setDim] = useState<string | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -123,6 +128,36 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
       try { localStorage.setItem('cdm-theme-mode', '${theme.isDark ? 'dark' : 'light'}'); } catch (_) {}
       document.documentElement.classList.toggle('dark', ${theme.isDark});
       document.documentElement.setAttribute('data-theme', '${theme.isDark ? 'dark' : 'light'}');
+      if (!window.__LMS_DIM_WATCH__) {
+        window.__LMS_DIM_WATCH__ = true;
+        var last = null, queued = false, canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        var paint = canvas.getContext('2d', { willReadFrequently: true });
+        var rgba = function(color) {
+          if (!paint || !color || color === 'transparent') return null;
+          paint.clearRect(0, 0, 1, 1); paint.fillStyle = '#000'; paint.fillStyle = color; paint.fillRect(0, 0, 1, 1);
+          var d = paint.getImageData(0, 0, 1, 1).data;
+          return d[3] > 38 && d[3] < 243 && (0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2]) < 128 ? 'rgba(' + d[0] + ',' + d[1] + ',' + d[2] + ',' + (d[3] / 255).toFixed(2) + ')' : null;
+        };
+        var check = function() {
+          queued = false;
+          var found = null, w = window.innerWidth, h = window.innerHeight;
+          var nodes = document.querySelectorAll('[class*="fixed"], [role="dialog"], [aria-modal="true"], dialog[open]');
+          for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i], cs = getComputedStyle(el);
+            if (el.tagName === 'DIALOG') { var b = rgba(getComputedStyle(el, '::backdrop').backgroundColor); if (b) found = b; continue; }
+            if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+            if (cs.pointerEvents === 'none' && parseFloat(cs.opacity) < 0.05) continue;
+            var r = el.getBoundingClientRect();
+            if (r.width < w * 0.9 || r.height < h * 0.9) continue;
+            var c = rgba(cs.backgroundColor); if (c) found = c;
+          }
+          if (found !== last) { last = found; window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'FEATURE_DIM', color: found })); }
+        };
+        var schedule = function() { if (queued) return; queued = true; requestAnimationFrame(check); setTimeout(check, 260); };
+        new MutationObserver(schedule).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'aria-hidden'] });
+        schedule();
+      }
       window.dispatchEvent(new Event('lms:native-ready'));
     })(); true;`;
   useEffect(() => { web.current?.injectJavaScript(setup); }, [setup]);
@@ -132,10 +167,10 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
   }
 
   return <Screen maxWidth={0}>
-    <View style={editorFullscreen && !error ? { display: 'none' } : undefined}><AppHeader title={title} titleNumberOfLines={2} showBack onBack={back} rightAction={
+    <View onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)} style={editorFullscreen && !error ? { display: 'none' } : undefined}><AppHeader title={title} titleNumberOfLines={2} showBack onBack={back} rightAction={
       feature === 'leaderboards'
-        ? <HeaderIconButton accessibilityLabel="Open Achievements" onPress={() => router.push('/student/achievements')}><Award size={20} color={theme.colors.text} /></HeaderIconButton>
-        : <HeaderIconButton accessibilityLabel="Close workspace" onPress={() => requestExit('close')}><Text style={{ color: theme.colors.text, fontWeight: '600' }}>Done</Text></HeaderIconButton>
+        ? <HeaderIconButton accessibilityLabel="Open Achievements" onPress={() => router.push('/student/achievements')}><Award size={22} color={icsInk(theme.isDark)} /></HeaderIconButton>
+        : <HeaderIconButton accessibilityLabel="Close workspace" onPress={() => requestExit('close')}><Text style={{ color: icsInk(theme.isDark), fontWeight: '600', fontSize: 17 }}>Done</Text></HeaderIconButton>
     } /></View>
     {feature === 'notes' && allowed && <RestoreQuickNotes />}
     {!allowed || !hybridReady || error || feature === 'assessment' && (process.env.EXPO_PUBLIC_ICS_ASSESSMENTS_ENABLED === 'false' || isOffline && !ready.current) ? <View style={styles.state}>
@@ -158,6 +193,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
           try {
             const message = JSON.parse(event.nativeEvent.data);
             if (message.type === 'FEATURE_EDITOR_FULLSCREEN' && feature === 'codelab' && typeof message.fullscreen === 'boolean') { setEditorFullscreen(message.fullscreen); return; }
+            if (message.type === 'FEATURE_DIM') { setDim(typeof message.color === 'string' && /^rgba\([\d.,]+\)$/.test(message.color) ? message.color : null); return; }
             if (message.type === 'FEATURE_AUTH_EXPIRED') { useAuthStore.getState().expireSession(); return; }
             if (message.type !== 'FEATURE_EXIT' || typeof message.safe !== 'boolean') return;
             const leave = () => { if (exitAction.current === 'back') web.current?.goBack(); else router.back(); };
@@ -168,7 +204,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
           } catch { /* Ignore messages outside the feature protocol. */ }
         }}
         onNavigationStateChange={state => {
-          if (state.url !== currentPage.current) setEditorFullscreen(false);
+          if (state.url !== currentPage.current) { setEditorFullscreen(false); setDim(null); }
           currentPage.current = state.url;
           // Hide the session bootstrap from native Back history.
           setCanGoBack(state.canGoBack && state.url !== source.uri && ready.current);
@@ -210,20 +246,26 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
         automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never"
         overScrollMode="never" bounces={false} nestedScrollEnabled
       />
-      {loading && <View style={[StyleSheet.absoluteFill, styles.state, { backgroundColor: theme.colors.background }]}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.textSecondary }]}>Opening {title}…</Text>
-      </View>}
+      {loading && <Animated.View exiting={reducedMotion ? undefined : FadeOut.duration(220)} style={[StyleSheet.absoluteFill, styles.state, { backgroundColor: theme.colors.background }]}>
+        <ActivityIndicator color={theme.colors.textSecondary} />
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.textSecondary, fontSize: 15 }]}>Opening {title}…</Text>
+      </Animated.View>}
       {feature === 'assessment' && isOffline && ready.current && <View style={[StyleSheet.absoluteFill, styles.state, { backgroundColor: theme.colors.background }]}>
         <Text accessibilityRole="alert" style={[styles.message, { color: theme.colors.text }]}>Connection lost. Reconnect to continue. Keep this screen open while your answers recover; the assessment deadline still applies.</Text>
       </View>}
+      {!!dim && !loading && !error && insets.bottom > 0 && <Animated.View pointerEvents="none" entering={reducedMotion ? undefined : FadeIn.duration(180)} exiting={reducedMotion ? undefined : FadeOut.duration(180)}
+        style={[styles.dimBottom, { height: insets.bottom, backgroundColor: dim }]} />}
     </View>}
+    {!!dim && !loading && !error && !editorFullscreen && headerHeight > 0 && <Animated.View pointerEvents="none" entering={reducedMotion ? undefined : FadeIn.duration(180)} exiting={reducedMotion ? undefined : FadeOut.duration(180)}
+      style={[styles.dimTop, { height: headerHeight, backgroundColor: dim }]} />}
     {feature === 'leaderboards' && <QuickNotesDock />}
   </Screen>;
 }
 
 const styles = StyleSheet.create({
   state: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  stateTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  dimTop: { position: 'absolute', top: 0, left: 0, right: 0 },
+  dimBottom: { position: 'absolute', bottom: 0, left: 0, right: 0 },
+  stateTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
   message: { fontSize: 16, lineHeight: 24, textAlign: 'center', maxWidth: 440 },
 });

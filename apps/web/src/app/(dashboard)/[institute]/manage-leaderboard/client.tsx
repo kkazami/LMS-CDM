@@ -456,7 +456,7 @@ export default function ManageLeaderboardClient({
               isIte
                 ? "bg-blue-600 hover:bg-blue-700 shadow-blue-500/20"
                 : "bg-[#F97316] hover:bg-[#EA580C] shadow-orange-500/20"
-            } text-white text-xs font-bold transition-all shadow-md cursor-pointer self-start sm:self-auto`}
+            } text-white text-xs font-bold transition-all shadow-md cursor-pointer w-full justify-center sm:w-auto sm:self-auto`}
           >
             <Plus className="w-4 h-4" />
             <span>Create Leaderboard</span>
@@ -465,24 +465,24 @@ export default function ManageLeaderboardClient({
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 w-full sm:w-fit max-w-full">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 w-full sm:flex sm:items-center sm:gap-1.5 sm:w-fit max-w-full">
         <button
           type="button"
           onClick={() => setActiveTab("leaderboards")}
-          className={`px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`min-w-0 px-1.5 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "leaderboards"
               ? "bg-white dark:bg-[#1E2235] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
               : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
           }`}
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-1.5">
             <Trophy className={`w-3.5 h-3.5 ${isIte ? "text-blue-500" : "text-amber-500"}`} />
-            Class Leaderboards
+            <span><span className="hidden sm:inline">Class </span>Leaderboards</span>
             <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
               isIte
                 ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                 : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-            } font-mono`}>
+            } tabular-nums`}>
               {totalActiveLeaderboards}
             </span>
           </span>
@@ -491,16 +491,16 @@ export default function ManageLeaderboardClient({
         <button
           type="button"
           onClick={() => setActiveTab("rules")}
-          className={`px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`min-w-0 px-1.5 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "rules"
               ? "bg-white dark:bg-[#1E2235] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
               : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
           }`}
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-1.5">
             <Award className="w-3.5 h-3.5 text-blue-500" />
             Grade Rules
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-mono">
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 tabular-nums">
               {rules.length}
             </span>
           </span>
@@ -509,13 +509,13 @@ export default function ManageLeaderboardClient({
         <button
           type="button"
           onClick={() => setActiveTab("commendations")}
-          className={`px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`min-w-0 px-1.5 sm:px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "commendations"
               ? "bg-white dark:bg-[#1E2235] text-slate-900 dark:text-[#F0F2F8] shadow-xs"
               : "text-slate-500 dark:text-[#8B92A5] hover:text-slate-900 dark:hover:text-[#F0F2F8]"
           }`}
         >
-          <span className="flex items-center gap-1.5">
+          <span className="flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-1.5">
             <Send className="w-3.5 h-3.5 text-emerald-500" />
             Quick Award
           </span>
@@ -526,9 +526,9 @@ export default function ManageLeaderboardClient({
       {activeTab === "leaderboards" && (
         <div className="space-y-6">
           {/* Controls: Course Filter & Search */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-bold text-slate-500 dark:text-[#8B92A5] shrink-0">Class:</span>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+            <label className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+              <span className="text-xs font-bold text-slate-500 dark:text-[#8B92A5] shrink-0">Class</span>
               <select
                 value={selectedCourseFilter}
                 onChange={(e) => setSelectedCourseFilter(e.target.value)}
@@ -541,7 +541,7 @@ export default function ManageLeaderboardClient({
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -572,24 +572,24 @@ export default function ManageLeaderboardClient({
               {activitiesByCourse.map(({ course, items }) => (
                 <div
                   key={course.id}
-                  className="rounded-3xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-[#141721] p-6 shadow-xs space-y-4"
+                  className="rounded-3xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-[#141721] p-4 sm:p-6 shadow-xs space-y-4"
                 >
                   {/* Course Header */}
-                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-3">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 dark:border-white/5 pb-3">
+                    <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                       <span className={`px-2.5 py-1 rounded-xl ${
                         isIte
                           ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                           : "bg-orange-500/10 text-orange-600 dark:text-orange-400"
-                      } font-black text-xs font-mono`}>
+                      } font-black text-xs shrink-0`}>
                         {course.code}
                       </span>
-                      <h3 className="text-sm font-black text-slate-900 dark:text-[#F0F2F8]">
+                      <h3 className="min-w-0 text-sm font-black leading-snug text-slate-900 dark:text-[#F0F2F8]">
                         {course.title}
                       </h3>
                     </div>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      {items.filter((i) => i.leaderboardEnabled).length} Active Leaderboards
+                    <span className="shrink-0 rounded-full bg-slate-100 dark:bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:text-[#8B92A5] tabular-nums">
+                      {items.filter((i) => i.leaderboardEnabled).length} active {items.filter((i) => i.leaderboardEnabled).length === 1 ? "leaderboard" : "leaderboards"}
                     </span>
                   </div>
 
@@ -598,7 +598,7 @@ export default function ManageLeaderboardClient({
                     {items.map((activity) => (
                       <div
                         key={activity.id}
-                        className={`p-4 rounded-2xl border transition-all space-y-3 ${
+                        className={`p-3.5 sm:p-4 rounded-2xl border transition-all space-y-3 ${
                           activity.leaderboardEnabled
                             ? "bg-slate-50/70 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/10"
                             : "bg-slate-100/40 dark:bg-white/[0.01] border-slate-200/40 dark:border-white/5 opacity-70"
@@ -612,16 +612,16 @@ export default function ManageLeaderboardClient({
                                 {activity.type.replace("_", " ")}
                               </span>
                               {activity.maxPoints && (
-                                <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+                                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
                                   {activity.maxPoints} pts
                                 </span>
                               )}
-                              <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                              <span className="text-[10px] text-slate-400 flex items-center gap-1 tabular-nums">
                                 <Users className="w-3 h-3" />
                                 {activity.participantCount} ranked
                               </span>
                             </div>
-                            <h4 className="text-xs font-black text-slate-900 dark:text-[#F0F2F8] truncate">
+                            <h4 className="text-xs font-black leading-snug text-slate-900 dark:text-[#F0F2F8] line-clamp-2 sm:truncate">
                               {activity.title}
                             </h4>
                           </div>
@@ -631,8 +631,10 @@ export default function ManageLeaderboardClient({
                             type="button"
                             onClick={() => handleToggleLeaderboard(activity)}
                             disabled={togglingId === activity.id}
-                            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0"
+                            className="-m-1.5 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer shrink-0"
                             title={activity.leaderboardEnabled ? "Disable Leaderboard" : "Enable Leaderboard"}
+                            aria-label={activity.leaderboardEnabled ? `Disable leaderboard for ${activity.title}` : `Enable leaderboard for ${activity.title}`}
+                            aria-pressed={activity.leaderboardEnabled}
                           >
                             {activity.leaderboardEnabled ? (
                               <ToggleRight className="w-6 h-6 text-emerald-500" />
@@ -674,7 +676,7 @@ export default function ManageLeaderboardClient({
                         </div>
 
                         {/* Bottom Actions */}
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/5">
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(activity)}
