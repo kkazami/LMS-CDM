@@ -30,6 +30,11 @@ overrides:
   'ip-address@10.7.0': 10.7.6
   'browserslist@4.28.1': 4.29.6
   'baseline-browser-mapping@2.10.8': 2.11.38
+  # December 2026 advisories. cross-spawn and ws stay within their parents' ranges.
+  'cross-spawn@7.0.6': 7.1.2
+  'ws@8.21.3': 8.23.1
+  # No tar 7.x release fixes the extraction advisories; electron-builder only calls tar.create/extract.
+  'tar@7.5.23': 8.1.3
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true

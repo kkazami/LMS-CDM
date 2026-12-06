@@ -17,9 +17,10 @@ async function load(f) {
     bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic',
     tsconfig: 'apps/web/tsconfig.json', nodePaths: [path.resolve('apps/web/node_modules')],
     plugins: [{ name: 'service-boundaries', setup(b) {
-      b.onResolve({ filter: /^next\/(server|navigation)$|^@\/lib\/(db|auth-session|api-auth|get-institute-theme|gamification\/login-rewards|super-user-v1\/legacy-entry-guard)$|^@\/components\/(layout\/DashboardLayout|super-user-v1\/SuperUserShell)$|^\.\/(client|db)$/ }, ({ path }) => ({ path, namespace: 'mock' }));
+      b.onResolve({ filter: /^next\/(server|navigation|headers)$|^@\/lib\/(db|auth-session|api-auth|get-institute-theme|gamification\/login-rewards|super-user-v1\/legacy-entry-guard)$|^@\/components\/(layout\/DashboardLayout|super-user-v1\/SuperUserShell)$|^\.\/(client|db)$/ }, ({ path }) => ({ path, namespace: 'mock' }));
       b.onLoad({ filter: /.*/, namespace: 'mock' }, ({ path: name }) => ({ contents:
         name === 'next/server' ? 'export const NextResponse=Response;' :
+        name === 'next/headers' ? 'export async function headers(){return new Headers({"user-agent":"Mozilla/5.0 ordinary browser"})}' :
         name === 'next/navigation' ? 'export function redirect(url){throw new Error("REDIRECT:"+url)} export function notFound(){throw new Error("NOT_FOUND")}' :
         name.endsWith('/db') ? 'export const db=globalThis.__navigationTest.db;' :
         name.endsWith('/auth-session') ? 'export async function getSession(){if(globalThis.__navigationTest.session)return globalThis.__navigationTest.session;throw new Error("DUPLICATE_AUTH_READ")}' :
