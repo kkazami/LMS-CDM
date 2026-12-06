@@ -16,7 +16,7 @@ export async function GET(request: Request) {
       where: { action: { in: ["REPORT_GENERATED", "REPORT_EXPORTED"] }, admin: { instituteId: session.user.instituteId } },
       select: { action: true, metadata: true, createdAt: true, admin: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
-      take: 15,
+      take: 50,
     });
     return NextResponse.json({
       reports: reportCatalog(),

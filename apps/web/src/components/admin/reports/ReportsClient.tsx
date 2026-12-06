@@ -8,6 +8,9 @@ import {
   BookOpen,
   CalendarCheck,
   CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  History,
   Download,
   FileSpreadsheet,
   FileText,
@@ -68,7 +71,11 @@ interface RecentEntry {
   at: string;
   report?: string;
   format?: string;
+  from?: string;
+  to?: string;
 }
+
+const PAST_OPEN_KEY = "lms.reports.pastOpen";
 
 const card = "rounded-2xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-[#141721] shadow-xs";
 const muted = "text-slate-500 dark:text-[#8B92A5]";
@@ -82,9 +89,15 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
   const initialPreset: Preset = defaultDays >= 365 ? "year" : defaultDays >= 182 ? "term" : "30d";
   const [preset, setPreset] = useState<Preset>(initialPreset);
   const [range, setRange] = useState(() => presetRange(initialPreset));
-  const [report, setReport] = useState<AdminReport | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // One result per report type: switching type never shows another type's report.
+  const [results, setResults] = useState<Partial<Record<ReportType, AdminReport>>>({});
+  const [errors, setErrors] = useState<Partial<Record<ReportType, string>>>({});
+  const [loadingType, setLoadingType] = useState<ReportType | null>(null);
+  const [pastOpen, setPastOpen] = useState(false);
+  const [pastScope, setPastScope] = useState<"type" | "all">("type");
+  const report = results[type] ?? null;
+  const error = errors[type] ?? null;
+  const loading = loadingType === type;
   const [exporting, setExporting] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -107,27 +120,55 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
   }, [loadCatalog]);
 
   useEffect(() => {
+    setPastOpen(localStorage.getItem(PAST_OPEN_KEY) === "1");
+  }, []);
+
+  const togglePast = () =>
+    setPastOpen((open) => {
+      localStorage.setItem(PAST_OPEN_KEY, open ? "0" : "1");
+      return !open;
+    });
+
+  useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 4500);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const generate = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/reports/${type}?${query}`, { cache: "no-store" });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.message ?? "The report could not be generated.");
-      setReport(body as AdminReport);
-      loadCatalog();
-    } catch (e) {
-      setReport(null);
-      setError(e instanceof Error ? e.message : "The report could not be generated.");
-    } finally {
-      setLoading(false);
-    }
-  }, [type, query, loadCatalog]);
+  const runReport = useCallback(
+    async (t: ReportType, period: { from: string; to: string }) => {
+      setLoadingType(t);
+      setErrors((e) => ({ ...e, [t]: undefined }));
+      try {
+        const qs = new URLSearchParams(period).toString();
+        const res = await fetch(`/api/admin/reports/${t}?${qs}`, { cache: "no-store" });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.message ?? "The report could not be generated.");
+        setResults((all) => ({ ...all, [t]: body as AdminReport }));
+        loadCatalog();
+      } catch (e) {
+        setResults((all) => ({ ...all, [t]: undefined }));
+        setErrors((all) => ({ ...all, [t]: e instanceof Error ? e.message : "The report could not be generated." }));
+      } finally {
+        setLoadingType((current) => (current === t ? null : current));
+      }
+    },
+    [loadCatalog],
+  );
+
+  const generate = useCallback(() => runReport(type, range), [runReport, type, range]);
+
+  /** Reopen a past report: same type and period, generated again from current data. */
+  const openPast = (entry: RecentEntry) => {
+    const t = entry.report as ReportType;
+    if (!catalog.some((c) => c.type === t) || !entry.from || !entry.to) return;
+    const period = { from: entry.from, to: entry.to };
+    setType(t);
+    setPreset("custom");
+    setRange(period);
+    void runReport(t, period);
+    document.getElementById("report-result")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const exportAs = async (format: "csv" | "pdf" | "json") => {
     setExporting(format);
@@ -143,7 +184,9 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
   };
 
   const selected = catalog.find((c) => c.type === type);
-  const stale = report && (report.type !== type || report.period.from !== range.from || report.period.to !== range.to);
+  const stale = report && (report.period.from !== range.from || report.period.to !== range.to);
+  const pastEntries = recent.filter((r) => r.report && (pastScope === "all" || r.report === type));
+  const titleOf = (t?: string) => catalog.find((c) => c.type === t)?.title ?? t ?? "Report";
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto page-enter print:max-w-none">
@@ -230,7 +273,7 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
               <button
                 type="button"
                 onClick={generate}
-                disabled={loading || !range.from || !range.to}
+                disabled={loadingType !== null || !range.from || !range.to}
                 className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ backgroundColor: primary }}
               >
@@ -246,6 +289,7 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
           </div>
 
           {/* Result */}
+          <div id="report-result" className="scroll-mt-24" />
           {error ? (
             <div role="alert" className={`${card} flex flex-col items-center gap-3 px-6 py-12 text-center`}>
               <AlertCircle className="h-8 w-8 text-red-500" aria-hidden />
@@ -268,8 +312,8 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
               <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ backgroundColor: `${primary}18`, color: primary }}>
                 <FileText className="h-6 w-6" aria-hidden />
               </span>
-              <p className={`text-sm font-semibold ${strong}`}>No report generated yet</p>
-              <p className={`max-w-sm text-xs ${muted}`}>Choose a report and a period, then select Generate report. You can export the result as PDF or CSV.</p>
+              <p className={`text-sm font-semibold ${strong}`}>{selected ? `No ${selected.title} generated yet` : "No report generated yet"}</p>
+              <p className={`max-w-sm text-xs ${muted}`}>Set the period, then select Generate report. You can export the result as PDF or CSV, or reopen earlier ones from Past reports.</p>
             </div>
           ) : (
             <article className={`${card} overflow-hidden print:border-0 print:shadow-none`} aria-labelledby="report-title">
@@ -286,7 +330,7 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
                     Period {report.period.from} to {report.period.to} · Generated{" "}
                     {new Date(report.generatedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })} by {report.generatedBy}
                   </p>
-                  {stale && <p className="mt-2 text-xs font-medium text-amber-600">Settings changed — generate again to refresh this report.</p>}
+                  {stale && <p className="mt-2 text-xs font-medium text-amber-600">The period changed. Generate again to update this report.</p>}
                 </div>
                 <div className="flex flex-wrap gap-2 print:hidden">
                   <ExportButton label="PDF" icon={FileText} busy={exporting === "pdf"} disabled={!!exporting || !!stale} onClick={() => exportAs("pdf")} />
@@ -325,24 +369,80 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
             </article>
           )}
 
-          {/* Recent activity */}
-          {recent.length > 0 && (
-            <div className={`${card} p-4 print:hidden`}>
-              <p className={`mb-2 text-xs font-semibold uppercase tracking-wide ${muted}`}>Recent report activity</p>
-              <ul className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
-                {recent.slice(0, 8).map((r, i) => (
-                  <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span className={strong}>
-                      {catalog.find((c) => c.type === r.report)?.title ?? r.report} · {r.action === "REPORT_EXPORTED" ? `exported (${(r.format ?? "").toUpperCase()})` : "generated"}
-                    </span>
-                    <span className={muted}>
-                      {r.by} · {new Date(r.at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {/* Past reports (collapsible) */}
+          <div className={`${card} print:hidden`}>
+            <button
+              type="button"
+              onClick={togglePast}
+              aria-expanded={pastOpen}
+              aria-controls="past-reports"
+              className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl p-4 text-left focus-visible:outline-none focus-visible:ring-2"
+            >
+              <span className="flex items-center gap-2">
+                <History className="h-4 w-4" style={{ color: primary }} aria-hidden />
+                <span className={`text-sm font-semibold ${strong}`}>Past reports</span>
+                <span className={`rounded-full bg-slate-100 dark:bg-white/5 px-2 py-0.5 text-[11px] font-semibold tabular-nums ${muted}`}>{recent.filter((r) => r.report).length}</span>
+              </span>
+              <span className={`flex items-center gap-1 text-xs font-medium ${muted}`}>
+                {pastOpen ? "Hide" : "Show"}
+                <ChevronDown className={`h-4 w-4 transition-transform ${pastOpen ? "rotate-180" : ""}`} aria-hidden />
+              </span>
+            </button>
+            {pastOpen && (
+              <div id="past-reports" className="border-t border-slate-100 dark:border-white/5 px-4 pb-4 pt-3">
+                <div role="radiogroup" aria-label="Which past reports to show" className="mb-3 inline-flex rounded-xl bg-slate-100 dark:bg-white/5 p-0.5 text-xs font-semibold">
+                  {(["type", "all"] as const).map((scope) => (
+                    <button
+                      key={scope}
+                      type="button"
+                      role="radio"
+                      aria-checked={pastScope === scope}
+                      onClick={() => setPastScope(scope)}
+                      className={`cursor-pointer rounded-lg px-3 py-1.5 ${pastScope === scope ? `bg-white dark:bg-[#1E2132] shadow-xs ${strong}` : muted}`}
+                    >
+                      {scope === "type" ? (selected?.title ?? "This report") : "All reports"}
+                    </button>
+                  ))}
+                </div>
+                {pastEntries.length === 0 ? (
+                  <p className={`py-3 text-xs ${muted}`}>
+                    {pastScope === "type" ? `No ${selected?.title ?? "report"} has been generated or exported yet.` : "No reports have been generated yet."}
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
+                    {pastEntries.map((r, i) => {
+                      const canOpen = !!(r.from && r.to && catalog.some((c) => c.type === r.report));
+                      return (
+                        <li key={`${r.at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                          <span className="min-w-0">
+                            <span className={`block font-semibold ${strong}`}>
+                              {titleOf(r.report)} · {r.action === "REPORT_EXPORTED" ? `exported (${(r.format ?? "").toUpperCase()})` : "generated"}
+                            </span>
+                            <span className={`block ${muted}`}>
+                              {r.from && r.to ? `Period ${r.from} to ${r.to} · ` : ""}
+                              {r.by} · {new Date(r.at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}
+                            </span>
+                          </span>
+                          {canOpen && (
+                            <button
+                              type="button"
+                              onClick={() => openPast(r)}
+                              disabled={loadingType !== null}
+                              aria-label={`Open ${titleOf(r.report)} for ${r.from} to ${r.to}`}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1 font-semibold transition-colors hover:bg-slate-50 dark:hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Open
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <p className={`mt-2 text-[11px] ${muted}`}>Opening a past report generates it again for the same period using current data.</p>
+              </div>
+            )}
+          </div>
         </section>
       </div>
 
