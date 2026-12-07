@@ -18,11 +18,14 @@ import NotesDock from "@/components/workspace/NotesDock";
 import { NotesProvider } from "@/components/workspace/NotesProvider";
 import notesStyles from "@/components/workspace/notes-dock.module.css";
 import { canUseNotesBoard } from "@/lib/workspace";
+import { canUseCompanionFor } from "@/lib/companions/access";
+import { CompanionProvider } from "@/features/companion/CompanionProvider";
 
 const ChatbotWidget = dynamic(() => import("@/components/common/ChatbotWidget"));
 const BadgeToastProvider = dynamic(() => import("@/components/common/BadgeToast"));
 const LoginRewardModal = dynamic(() => import("@/components/common/LoginRewardModal"));
 const FloatingStudyTimer = dynamic(() => import("@/components/common/FloatingStudyTimer"));
+const CompanionRoot = dynamic(() => import("@/features/companion/CompanionRoot"), { ssr: false });
 import FocusModeProvider from "@/components/focus/FocusModeProvider";
 import { DraftRecoveryProvider } from "@/features/interactive-activities/ohmward/components/DraftRecovery";
 
@@ -107,6 +110,8 @@ export default function DashboardLayout({
 
   const isStudent = userRole.toUpperCase() === "STUDENT";
   const canUseQuickNotes = canUseNotesBoard(instituteCode, userRole);
+  // ICS students and instructors get a companion + the LMS-aware assistant instead of the generic chatbot.
+  const hasCompanion = canUseCompanionFor(instituteCode, userRole) && !!userId;
 
   const layoutContent = (
     <div
@@ -207,8 +212,8 @@ export default function DashboardLayout({
         </>
       )}
 
-      {/* CdM Assistant Chatbot Widget (Students & Faculty) */}
-      {nativeFeature === false && <ChatbotWidget theme={theme} />}
+      {/* ICS companion + assistant; other institutes keep the CdM Assistant widget. */}
+      {nativeFeature === false && (hasCompanion ? <CompanionRoot /> : <ChatbotWidget theme={theme} />)}
     </div>
   );
 
@@ -218,10 +223,14 @@ export default function DashboardLayout({
     layoutContent
   );
 
+  const withNotes = canUseQuickNotes ? <NotesProvider key={userId} userId={userId}>{wrappedContent}</NotesProvider> : wrappedContent;
+
   return (
     <ThemeProvider>
       <ChatbotProvider userName={userName} userRole={userRole}>
-        {canUseQuickNotes ? <NotesProvider key={userId} userId={userId}>{wrappedContent}</NotesProvider> : wrappedContent}
+        {hasCompanion && userId
+          ? <CompanionProvider key={userId} institute={instituteCode.toLowerCase()} userId={userId} userName={userName}>{withNotes}</CompanionProvider>
+          : withNotes}
       </ChatbotProvider>
     </ThemeProvider>
   );

@@ -30,6 +30,12 @@ export interface UserPreferences {
   notif_admin_system_errors?: boolean;
   notif_admin_announcements?: boolean;
 
+  // ICS companion
+  companion_id?: string;
+  companion_hidden?: boolean;
+  /** Highest student level whose unlocks have been celebrated. */
+  companion_seen_level?: number;
+
   // Class specific overrides (dynamic string keys mapped to boolean)
   [key: `notif_class_${string}`]: boolean | undefined;
 }

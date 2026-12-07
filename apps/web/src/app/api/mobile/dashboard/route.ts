@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/api-auth';
 import { denyLegacyApi } from '@/lib/super-user-v1/legacy-entry-guard';
 import { getDashboardCalendar } from '@/lib/student-calendar-data';
+import { getCompanionState } from '@/lib/companions/state';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,9 +58,10 @@ export async function GET(request: Request) {
   const user = await actor(request);
   if (!user) return NextResponse.json({ message: 'Sign in with an ICS student or faculty account.' }, { status: 403 });
   try {
-    const [{ courses, submissions }, calendar] = await Promise.all([
+    const [{ courses, submissions }, calendar, companion] = await Promise.all([
       loadDashboardCourses(user),
       getDashboardCalendar(user, 'ics'),
+      getCompanionState(user, user.role === 'STUDENT' ? 'STUDENT' : 'INSTRUCTOR', { nudges: false }).catch(() => null),
     ]);
     const submitted = new Set(submissions.map(item => `syllabus_${item.syllabusItemId}`));
     const deadlines = calendar.events.filter(event => event.source === 'classwork' && !submitted.has(event.id));
@@ -67,6 +69,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       courses,
       calendar,
+      companion,
       pendingAssignments: deadlines,
       overdue: deadlines.filter(event => Date.parse(event.eventDate) < now).length,
       dueSoon: deadlines.filter(event => Date.parse(event.eventDate) >= now && Date.parse(event.eventDate) <= nextWeek).length,

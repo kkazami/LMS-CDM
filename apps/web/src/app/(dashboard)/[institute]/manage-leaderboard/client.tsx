@@ -439,6 +439,18 @@ export default function ManageLeaderboardClient({
           </p>
         </div>
 
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <Link
+          href={`/${instituteCode}/leaderboards${selectedCourseFilter !== "all" ? `?courseId=${encodeURIComponent(selectedCourseFilter)}` : ""}`}
+          className={`inline-flex flex-[1.4] sm:flex-none items-center justify-center gap-1.5 px-3.5 py-2 max-sm:py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-colors ${
+            isIte
+              ? "bg-blue-500/10 text-blue-700 hover:bg-blue-500/15 dark:text-blue-300"
+              : "bg-orange-500/10 text-[#B84400] hover:bg-orange-500/15 dark:text-[#FFAE79]"
+          }`}
+        >
+          <Trophy className="w-4 h-4" />
+          <span>View Leaderboard</span>
+        </Link>
         {activeTab === "leaderboards" && (
           <button
             type="button"
@@ -456,12 +468,14 @@ export default function ManageLeaderboardClient({
               isIte
                 ? "bg-blue-600 hover:bg-blue-700 shadow-blue-500/20"
                 : "bg-[#F97316] hover:bg-[#EA580C] shadow-orange-500/20"
-            } text-white text-xs font-bold transition-all shadow-md cursor-pointer w-full justify-center sm:w-auto sm:self-auto`}
+            } text-white text-xs font-bold whitespace-nowrap transition-all shadow-md cursor-pointer flex-1 justify-center max-sm:py-2.5 sm:flex-none`}
           >
             <Plus className="w-4 h-4" />
-            <span>Create Leaderboard</span>
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">Create Leaderboard</span>
           </button>
         )}
+        </div>
       </div>
 
       {/* Navigation Tabs */}

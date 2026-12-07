@@ -28,6 +28,7 @@ import { runHtmlTests, runCssTests } from "../utils/html-css-runner";
 import { useActivityStore } from "../../shared/stores/activity-store";
 import { toast } from "@/components/common/Toast";
 import { triggerNativeHaptic } from "@/lib/mobile-bridge";
+import { notifyCompanionXp } from "@/features/companion/events";
 import { useNativeDraftOwner } from '@/hooks/useNativeDraftOwner';
 import {
   Terminal,
@@ -573,6 +574,7 @@ export default function CodeLabScene({
           data.leveledUp ? `Reached level ${data.newLevel}` : "",
         ].filter(Boolean).join(" · "));
         void import("@/lib/confetti").then(({ fireLevelUpConfetti }) => fireLevelUpConfetti()).catch(() => {});
+        if (data.grantedExp) notifyCompanionXp();
       } else {
         triggerNativeHaptic("error");
         incrementFailedRun();

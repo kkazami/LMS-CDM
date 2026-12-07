@@ -19,6 +19,7 @@ import { useAuthStore } from '../../stores/auth-store';
 import { useFloatingTabBarHeight, getOnPrimaryColor } from '../../lib/design-system';
 import { useChatbotStore } from '../../stores/chatbot-store';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
+import { CompanionLayer, isCompanionUser } from '../companion/CompanionLayer';
 
 interface Message {
   id: string;
@@ -51,6 +52,14 @@ export function getChatbotGreeting(userName?: string | null, userRole?: string |
 }
 
 export function ChatbotFAB() {
+  const user = useAuthStore((s) => s.user);
+  const { isIcsV2 } = useMobilePresentation();
+  // ICS students and instructors get their companion and the LMS-aware assistant instead.
+  if (isIcsV2 && isCompanionUser(user)) return <CompanionLayer />;
+  return <ClassicChatbot />;
+}
+
+function ClassicChatbot() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const api = useAuthStore((s) => s.api);

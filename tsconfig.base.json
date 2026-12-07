@@ -9,6 +9,12 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
+      "@lms/companions": [
+        "packages/companions/src/index.ts"
+      ],
+      "@lms/companions/*": [
+        "packages/companions/src/*"
+      ],
       "@lms/types": [
         "packages/types/src/index.ts"
       ],

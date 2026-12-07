@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "test:ohmward": "node --import tsx --test tests/ohmward/*.test.ts",
+    "test:companions": "pnpm --filter web exec tsx --test ../../tests/companions/*.test.ts",
     "test:ohmward:integration": "node --import tsx tests/ohmward/integration.mjs",
     "ohmward:dump-content": "tsx scripts/ohmward/dump-content.ts",
     "ohmward:check-db": "node scripts/ohmward/check-database.mjs",

@@ -8,6 +8,8 @@ export const authenticatedRateLimits = {
   codeLabRun: { prefix: 'codelab', requests: 30, windowMs: 5 * 60_000 },
   supportReport: { prefix: 'support-report', requests: 10, windowMs: 60 * 60_000 },
   helpQuestion: { prefix: 'student-help', requests: 10, windowMs: 60_000 },
+  assistantMessage: { prefix: 'ics-assistant', requests: 12, windowMs: 60_000 },
+  assistantHourly: { prefix: 'ics-assistant-hour', requests: 120, windowMs: 60 * 60_000 },
 } as const;
 
 let nextCleanup = 0;

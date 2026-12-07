@@ -18,6 +18,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@google/genai": "^2.27.0",
+    "@lms/companions": "workspace:*",
     "@lms/types": "workspace:*",
     "@monaco-editor/react": "^4.7.0",
     "@node-rs/argon2": "2.2.2",

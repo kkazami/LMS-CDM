@@ -1,5 +1,6 @@
 import type { Course } from './course';
 import type { CalendarEvent } from './calendar-event';
+import type { CompanionState } from './assistant';
 
 export interface ClassSchedule {
   id: string;
@@ -23,6 +24,8 @@ export interface MobileCourse extends Course {
 export interface MobileDashboard {
   courses: MobileCourse[];
   calendar: { events: CalendarEvent[]; schedules: ClassSchedule[] };
+  /** ICS companion summary (null if it couldn't be loaded). */
+  companion?: CompanionState | null;
   overdue: number;
   dueSoon: number;
   pendingAssignments: CalendarEvent[];

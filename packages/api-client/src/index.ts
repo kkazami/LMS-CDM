@@ -34,6 +34,10 @@ import type {
   CourseMaterialsGroup,
   AppNotification,
   RegisterPushTokenInput,
+  AssistantConversationSummary,
+  AssistantMessageDTO,
+  AssistantStreamEvent,
+  CompanionState,
 } from '@lms/types';
 
 export interface CourseGradeSummary {
@@ -123,7 +127,7 @@ export function createApiClient(config: ApiClientConfig) {
               bodyData = json;
               if (json.reply) message = json.reply;
               else if (json.message) message = json.message;
-              else if (json.error) message = typeof json.error === 'string' ? json.error : JSON.stringify(json.error);
+              else if (json.error) message = typeof json.error === 'string' ? json.error : typeof json.error?.message === 'string' ? json.error.message : JSON.stringify(json.error);
               if (json.errors) errors = json.errors;
             }
           } catch {
@@ -640,6 +644,82 @@ export function createApiClient(config: ApiClientConfig) {
           method: 'POST',
           body: JSON.stringify(data),
         }),
+    },
+
+    companion: {
+      get: (options?: { nudges?: boolean }) =>
+        request<CompanionState>(`/api/companion${options?.nudges === false ? '?nudges=0' : ''}`),
+      update: (data: { companionId?: string; hidden?: boolean }) =>
+        request<CompanionState>('/api/companion', { method: 'PATCH', body: JSON.stringify(data) }),
+      markSeen: () => request<{ ok: true }>('/api/companion/seen', { method: 'POST', body: '{}' }),
+    },
+
+    assistant: {
+      listConversations: () =>
+        request<{ conversations: AssistantConversationSummary[] }>('/api/assistant/conversations'),
+      getConversation: (id: string) =>
+        request<{ id: string; title: string; messages: AssistantMessageDTO[] }>(`/api/assistant/conversations/${encodeURIComponent(id)}`),
+      deleteConversation: (id: string) =>
+        request<{ ok: true }>(`/api/assistant/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      clearHistory: () => request<{ ok: true }>('/api/assistant/conversations', { method: 'DELETE' }),
+      /**
+       * Streams a reply. `fetchImpl` lets React Native pass a streaming fetch
+       * (expo/fetch); without a readable body the whole reply arrives at once.
+       */
+      chat: async (
+        body: { message: string; conversationId?: string; companionId?: string },
+        onEvent: (event: AssistantStreamEvent) => void,
+        options: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {},
+      ) => {
+        const token = getToken ? await getToken() : null;
+        const doFetch = options.fetchImpl ?? fetch;
+        let response: Response;
+        try {
+          response = await doFetch(`${baseUrl}/api/assistant/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            credentials: token ? 'omit' : 'include',
+            body: JSON.stringify(body),
+            signal: options.signal,
+          });
+        } catch (error) {
+          if (options.signal?.aborted) throw error;
+          throw new ApiClientError(0, 'Cannot reach the LMS server. Check your connection and try again.');
+        }
+        if (response.status === 401 && token) config.onUnauthorized?.(token);
+        if (!response.ok) {
+          let message = 'The assistant could not answer right now.';
+          try {
+            const json = await response.json();
+            message = typeof json?.error?.message === 'string' ? json.error.message : typeof json?.message === 'string' ? json.message : message;
+          } catch { /* keep default */ }
+          throw new ApiClientError(response.status, message);
+        }
+        const emit = (chunk: string) => {
+          for (const line of chunk.split('\n')) {
+            if (!line.startsWith('data:')) continue;
+            try { onEvent(JSON.parse(line.slice(5).trim()) as AssistantStreamEvent); } catch { /* ignore malformed */ }
+          }
+        };
+        const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader?.();
+        if (!reader) {
+          (await response.text()).split('\n\n').forEach(emit);
+          return;
+        }
+        const decoder = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let index: number;
+          while ((index = buffer.indexOf('\n\n')) >= 0) {
+            emit(buffer.slice(0, index));
+            buffer = buffer.slice(index + 2);
+          }
+        }
+        if (buffer.trim()) emit(buffer);
+      },
     },
 
     chatbot: {

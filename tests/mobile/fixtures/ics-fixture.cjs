@@ -24,6 +24,13 @@ function createMobileFixture() {
   const grades = { [student.id]: { 'work-1': { submissionId: 'submission-1', grade: null, status: 'SUBMITTED', isReturned: false, submittedAt: '2026-11-01T04:00:00Z', attachments: [] } } };
   const receipts = new Map();
   for (const item of items) Object.assign(item, { maxPoints: 100, dueDate: '2026-12-01T08:00:00Z' });
+  // ICS companion + assistant (synthetic).
+  const companion = {
+    role: 'STUDENT', level: 6, exp: 1290, progressPercent: 45, expToNextLevel: 210, selectedId: 'pompom',
+    unlockedIds: ['pompom', 'mochino', 'sproutty'], nextUnlock: { id: 'nyanko', name: 'Nyanko', level: 7 }, newlyUnlocked: [], hidden: false,
+    nudges: [{ id: 'due-work-1', text: 'Programming practice is due soon. Want to take a look?', action: { kind: 'assignment', label: 'Open Programming practice', courseId: course.id, itemId: 'work-1' } }],
+  };
+  const conversations = [];
 
   function handle(method, pathname, payload = {}, headers = {}) {
     const url = new URL(pathname, 'http://synthetic.invalid');
@@ -156,12 +163,57 @@ function createMobileFixture() {
           body = { success: true };
         } else body = { notifications, unreadCount: notifications.filter(item => !item.isRead).length };
       }
+      else if (url.pathname === '/api/companion') {
+        if (method === 'PATCH') {
+          if (typeof payload.companionId === 'string') {
+            if (!companion.unlockedIds.includes(payload.companionId)) return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: { code: 'forbidden', message: 'Locked' } }) });
+            companion.selectedId = payload.companionId;
+          }
+          if (typeof payload.hidden === 'boolean') companion.hidden = payload.hidden;
+        }
+        body = companion;
+      }
+      else if (url.pathname === '/api/companion/seen') { companion.newlyUnlocked = []; body = { ok: true }; }
+      else if (url.pathname === '/api/assistant/conversations') {
+        if (method === 'DELETE') conversations.length = 0;
+        body = method === 'DELETE' ? { ok: true } : { conversations: conversations.map(({ messages, ...c }) => ({ ...c, preview: messages[messages.length - 1]?.content.slice(0, 90) ?? '' })) };
+      }
+      else if (url.pathname.startsWith('/api/assistant/conversations/')) {
+        const id = decodeURIComponent(url.pathname.split('/').pop());
+        const found = conversations.find(c => c.id === id);
+        if (!found) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 'not_found', message: 'Conversation not found.' } }) });
+        if (method === 'DELETE') { conversations.splice(conversations.indexOf(found), 1); body = { ok: true }; }
+        else body = found;
+      }
+      else if (url.pathname === '/api/assistant/chat' && method === 'POST') {
+        let conversation = conversations.find(c => c.id === payload.conversationId);
+        if (!conversation) { conversation = { id: `conv-${conversations.length + 1}`, title: String(payload.message).slice(0, 60), updatedAt: '2026-12-07T04:00:00Z', messages: [] }; conversations.unshift(conversation); }
+        const reply = `Here's what's coming up:
+
+- **Programming practice** is due soon in ${course.code}.
+- You're **210 XP** from level 7, where **Nyanko** unlocks.
+
+Want a quick plan for tonight?`;
+        const actions = [{ kind: 'assignment', label: 'Open Programming practice', courseId: course.id, itemId: 'work-1' }, { kind: 'companions', label: 'See companions' }];
+        conversation.messages.push({ id: `m-${Date.now()}-u`, role: 'user', content: payload.message, createdAt: '2026-12-07T04:00:00Z' });
+        conversation.messages.push({ id: `m-${Date.now()}-a`, role: 'assistant', content: reply, createdAt: '2026-12-07T04:00:01Z', meta: { sources: ['deadlines', 'level'], actions } });
+        const events = [
+          { type: 'start', conversationId: conversation.id, userMessageId: 'u1' },
+          { type: 'sources', sources: ['deadlines', 'level'] },
+          ...reply.match(/[\s\S]{1,24}/g).map(text => ({ type: 'delta', text })),
+          { type: 'actions', actions },
+          { type: 'done', messageId: 'a1', title: conversation.title },
+        ];
+        return route.fulfill({ status: 200, contentType: 'text/event-stream', body: events.map(e => `data: ${JSON.stringify(e)}
+
+`).join('') });
+      }
       else if (url.pathname.includes('/knowledge-exchange/posts')) body = { posts: [] };
       else if (url.pathname.endsWith('/profile')) body = { user, mobileCapabilities: { studentReceipts: 1, hybridDrafts: 1, agenda: 1 } };
       else return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'No synthetic fixture for this route' }) });
       return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) });
 
   }
-  return { user, course, secondCourse, deadline, items, tasks, requests, handle, get courses() { return courses; } };
+  return { user, course, secondCourse, deadline, items, tasks, requests, handle, companion, conversations, get courses() { return courses; } };
 }
 module.exports = { createMobileFixture };

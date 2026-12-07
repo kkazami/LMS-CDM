@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import CompanionsSection from "@/features/companion/CompanionsSection";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -210,6 +211,8 @@ export default function AchievementsClient({
           </div>
         </div>
       </div>
+
+      <CompanionsSection />
 
       {/* ── Tier Progression Roadmap ── */}
       <div className="rounded-3xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-[#141721] p-6 shadow-xs space-y-5">

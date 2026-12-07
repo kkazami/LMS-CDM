@@ -17,6 +17,7 @@
     "@expo/metro-runtime": "~58.0.17",
     "@lms/api-client": "workspace:*",
     "@lms/config": "workspace:*",
+    "@lms/companions": "workspace:*",
     "@lms/types": "workspace:*",
     "@react-native-community/netinfo": "12.0.1",
     "@sentry/react-native": "~8.28.0",

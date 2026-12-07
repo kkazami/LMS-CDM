@@ -45,6 +45,7 @@ import { useMobilePresentation } from '../../../../src/components/presentation/M
 import { isIcsUser } from '../../../../src/lib/ite-eligibility';
 import { SegmentedControl } from '../../../../src/components/ui/SegmentedControl';
 import { IcsSectionTitle } from '../../../../src/components/institute/IcsCoursePieces';
+import { CompanionsCard } from '../../../../src/components/companion/CompanionsCard';
 import { EmptyState } from '../../../../src/components/common/EmptyState';
 import { schoolShortDate } from '../../../../src/lib/ics-calendar';
 import { useTheme } from '../../../../src/hooks/useTheme';
@@ -389,6 +390,8 @@ export default function StudentAchievementsScreen() {
           );
         }}
       />
+
+      {calm ? <CompanionsCard /> : null}
 
       {/* Section Title */}
       {calm ? (
