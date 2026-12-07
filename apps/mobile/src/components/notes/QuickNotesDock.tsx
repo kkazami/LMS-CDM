@@ -107,6 +107,8 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
       // Opening direction: toward the middle of the screen.
       const inward = g.left ? 1 : -1;
       if (mode.value === 0) {
+        // The first update can arrive before the finger has moved: wait for a direction.
+        if (Math.max(Math.abs(translationX), Math.abs(translationY)) < 4) return;
         if (!targetOpen.value && Math.abs(translationY) > Math.abs(translationX)) {
           mode.value = 2;
           moveStart.value = topValue.value;

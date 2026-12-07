@@ -29,8 +29,8 @@ export function IcsMoreMenu({ children, role, context: Context }: { children: Re
   const items = teacher ? [
     ohmward,
     notes,
-    { icon: Code2, title: 'CodeLab', description: 'Coding practice', route: `${base}/codelab` },
-    { icon: BarChart2, title: 'CodeLab Analytics', description: 'Submissions and coding progress', route: `${base}/codelab?view=instructor` },
+    // Instructors land on CodeLab's instructor view, which has its own "Open CodeLab" button.
+    { icon: Code2, title: 'CodeLab', description: 'Submissions, progress and coding practice', route: `${base}/codelab?view=instructor` },
     { icon: MessageSquare, title: 'Knowledge Exchange', description: 'Questions & discussions', route: `${base}/knowledge-exchange` },
     { icon: Archive, title: 'Archived Classes', description: 'Review previous classes', route: `${base}/tools?tool=archives` },
     { icon: Network, title: 'Organizational Chart', description: 'Program faculty & classes', route: `${base}/tools?tool=organization` },
@@ -51,10 +51,23 @@ export function IcsMoreMenu({ children, role, context: Context }: { children: Re
   ];
   function navigate(route: string) { setOpen(false); router.push(route as never); }
   if (isIcsV2) {
-    const management = ['Archived Classes', 'Organizational Chart', 'Leaderboard Manager'];
+    const pick = (...titles: string[]) => titles.map(title => items.find(item => item.title === title)!).filter(Boolean);
+    // Same grouping as the web sidebar.
     const groups = teacher ? [
-      { title: 'Teaching tools', items: items.filter(item => !management.includes(item.title)) },
-      { title: 'Class management', items: items.filter(item => management.includes(item.title)) },
+      { title: 'Classes', items: [
+        { icon: BookOpen, title: 'My Classes', route: '/teacher/(tabs)/courses' },
+        ...pick('Archived Classes'),
+      ] },
+      { title: 'Teaching tools', items: [
+        ...pick('Organizational Chart', 'Student Analytics'),
+        { icon: Trophy, title: 'Manage Leaderboard', route: `${base}/tools?tool=seasons` },
+        ...pick('Ohmward', 'CodeLab', 'Practical Labs', 'Notes'),
+      ] },
+      { title: 'Community', items: pick('Knowledge Exchange') },
+      { title: 'Help', items: [
+        { icon: MessageCircleWarning, title: 'Report a problem', route: '/teacher/tools?tool=report-a-problem' },
+        { icon: LifeBuoy, title: 'Help center', route: '/teacher/tools?tool=help' },
+      ] },
     ] : [
       { title: 'Classes', items: [
         { icon: Layers, title: 'Learning Materials', route: '/student/learning-materials' },

@@ -62,7 +62,7 @@ export default function AnimatedBar({
         />
       </div>
       {showLabel && (
-        <span className="text-xs text-slate-500 dark:text-[#8B92A5] font-mono shrink-0">
+        <span className="text-xs text-slate-500 dark:text-[#8B92A5] tabular-nums shrink-0">
           {percent}%
         </span>
       )}

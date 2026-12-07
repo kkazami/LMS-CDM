@@ -318,10 +318,10 @@ export function CodeLabInstructorClient({
   // Tab 2: Time to First Run Distribution
   const timeToFirstRunBuckets = useMemo(() => {
     const buckets = [
-      { label: "Under 30 seconds", count: 0, color: "bg-emerald-500" },
-      { label: "30 seconds to 2 minutes", count: 0, color: "bg-blue-500" },
-      { label: "2 to 5 minutes", count: 0, color: "bg-amber-500" },
-      { label: "Over 5 minutes", count: 0, color: "bg-rose-500" },
+      { label: "Under 30 seconds", count: 0, color: "bg-[var(--institute-accent,#FF7517)]" },
+      { label: "30 seconds to 2 minutes", count: 0, color: "bg-[var(--institute-accent,#FF7517)]" },
+      { label: "2 to 5 minutes", count: 0, color: "bg-[var(--institute-accent,#FF7517)]" },
+      { label: "Over 5 minutes", count: 0, color: "bg-[var(--institute-accent,#FF7517)]" },
     ];
 
     records.forEach((s) => {
@@ -538,7 +538,7 @@ export function CodeLabInstructorClient({
         selectedSub &&
         createPortal(
           <div data-codelab-motion-surface className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-            <div className="bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/10 max-h-[calc(100dvh-2rem)] w-full max-w-lg min-w-0 space-y-4 overflow-y-auto wrap-anywhere rounded-3xl p-4 sm:space-y-6 sm:p-7 shadow-2xl text-slate-800 dark:text-[#F0F2F8] animate-in zoom-in-95 duration-150">
+            <div className="bg-white dark:bg-[#141721] border border-slate-200/80 dark:border-white/10 max-h-[calc(100dvh-2rem)] w-full max-w-lg min-w-0 space-y-4 overflow-y-auto wrap-anywhere rounded-2xl p-4 sm:space-y-6 sm:p-7 shadow-2xl text-slate-800 dark:text-[#F0F2F8] animate-in zoom-in-95 duration-150">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-2xl bg-rose-500/10 text-rose-500 border border-rose-500/20">
@@ -581,7 +581,7 @@ export function CodeLabInstructorClient({
                 ) : (
                   <div className="text-slate-500 dark:text-[#8B92A5]">No pasted code or unusually fast typing was recorded.</div>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2 border-t border-slate-200/60 dark:border-white/5 text-[11px] text-slate-500 dark:text-[#8B92A5]">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2 border-t border-slate-200/60 dark:border-white/5 text-xs text-slate-500 dark:text-[#8B92A5]">
                   <span>Times code was pasted: {selectedSub.pasteCount}</span>
                   <span>Typing speed: {selectedSub.typingVelocityCpm} characters per minute</span>
                   <span>Score: {selectedSub.score}%</span>
@@ -712,7 +712,7 @@ export function CodeLabInstructorClient({
       {/* ──── Header ──── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#F0F2F8] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] tracking-tight [html[data-native-feature=true]_&]:hidden">
             CodeLab Analytics
           </h1>
           <p className="text-[15px] sm:text-sm text-slate-500 dark:text-[#8B92A5] mt-1 sm:mt-0.5">
@@ -763,23 +763,23 @@ export function CodeLabInstructorClient({
       {activeAnalyticsTab === "cohort" && (
         <div className="space-y-8 animate-in fade-in duration-200">
           {/* 5 Metric Overview Cards with CountUpNumber */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
-                <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 [&>*:last-child]:max-sm:col-span-2">
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-[#8B92A5]">
                   <Users className="w-3.5 h-3.5" />
                 </div>
                 <span>Submissions</span>
               </div>
               <CountUpNumber
                 value={totalAttempts}
-                className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#F0F2F8] block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
             </div>
 
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
-                <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500">
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-[#8B92A5]">
                   <Award className="w-3.5 h-3.5" />
                 </div>
                 <span>Average score</span>
@@ -787,13 +787,13 @@ export function CodeLabInstructorClient({
               <CountUpNumber
                 value={avgScore}
                 suffix="%"
-                className="text-2xl sm:text-3xl font-black text-emerald-500 block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
             </div>
 
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
-                <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-[#8B92A5]">
                   <TrendingUp className="w-3.5 h-3.5" />
                 </div>
                 <span>Pass Rate</span>
@@ -801,33 +801,33 @@ export function CodeLabInstructorClient({
               <CountUpNumber
                 value={passRate}
                 suffix="%"
-                className="text-2xl sm:text-3xl font-black text-amber-500 block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
             </div>
 
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
-                <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500">
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-[#8B92A5]">
                   <ShieldAlert className="w-3.5 h-3.5" />
                 </div>
                 <span>Needs review</span>
               </div>
               <CountUpNumber
                 value={flaggedCount}
-                className="text-2xl sm:text-3xl font-black text-rose-500 block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
             </div>
 
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
-                <div className="p-1.5 rounded-lg bg-red-500/10 text-red-500">
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
+                <div className="p-1.5 rounded-lg bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-[#8B92A5]">
                   <Ban className="w-3.5 h-3.5" />
                 </div>
                 <span>Rejected</span>
               </div>
               <CountUpNumber
                 value={rejectedCount}
-                className="text-2xl sm:text-3xl font-black text-red-500 block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
             </div>
           </div>
@@ -837,9 +837,9 @@ export function CodeLabInstructorClient({
             <FunnelChart submissions={filteredSubmissions} />
 
             {/* Median Time per Level Bar Chart */}
-            <div className="p-4 sm:p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-4 shadow-xs flex flex-col justify-between">
+            <div className="p-4 sm:p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-4 shadow-xs flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
                   Average time by level group
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">
@@ -871,13 +871,13 @@ export function CodeLabInstructorClient({
                     <div key={stage} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-700 dark:text-[#F0F2F8]">{stage}</span>
-                        <span className="sm:font-mono text-slate-500 dark:text-[#8B92A5] font-bold">
+                        <span className="tabular-nums text-slate-500 dark:text-[#8B92A5] font-bold">
                           {Math.floor(median / 60)}m {median % 60}s average
                         </span>
                       </div>
                       <AnimatedBar
                         percent={pct}
-                        colorClass={median <= 120 ? "bg-emerald-500" : median <= 240 ? "bg-amber-500" : "bg-rose-500"}
+                        colorClass="bg-[var(--institute-accent,#FF7517)]"
                         heightClass="h-2.5"
                       />
                     </div>
@@ -885,9 +885,9 @@ export function CodeLabInstructorClient({
                 })}
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 text-[11px] text-slate-500 dark:text-[#8B92A5] flex items-center justify-between">
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 text-xs text-slate-500 dark:text-[#8B92A5] flex items-center justify-between">
                 <span>Typical class time (middle value):</span>
-                <span className="sm:font-mono font-bold text-slate-800 dark:text-[#F0F2F8]">
+                <span className="tabular-nums font-bold text-slate-800 dark:text-[#F0F2F8]">
                   {Math.floor(classMedianTimeSec / 60)}m {classMedianTimeSec % 60}s per level
                 </span>
               </div>
@@ -917,7 +917,7 @@ export function CodeLabInstructorClient({
             <select
               value={selectedMasteryLang}
               onChange={(e) => setSelectedMasteryLang(e.target.value)}
-              className="bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-[#F0F2F8] cursor-pointer focus:outline-none shadow-xs"
+              className="bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-[#F0F2F8] cursor-pointer focus:outline-none shadow-xs"
             >
               <option value="all">All languages</option>
               <option value="python">Python</option>
@@ -934,9 +934,9 @@ export function CodeLabInstructorClient({
           {/* Row 1: Error Archetypes Donut & Skill Pillars */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Error Donut */}
-            <div className="lg:col-span-5 p-4 sm:p-8 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-5 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-5 p-4 sm:p-8 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-5 shadow-xs flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
                   Types of coding errors
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">
@@ -954,16 +954,16 @@ export function CodeLabInstructorClient({
                 />
               </div>
 
-              <div className="text-[11px] text-slate-500 dark:text-[#8B92A5] p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5">
+              <div className="text-xs text-slate-500 dark:text-[#8B92A5] p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5">
                 Wrong results mean the output did not match the expected answer. Review the student’s code to see what went wrong.
               </div>
             </div>
 
             {/* Skill Pillar Breakdown */}
-            <div className="lg:col-span-7 p-4 sm:p-8 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-4 shadow-xs">
+            <div className="lg:col-span-7 p-4 sm:p-8 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] pb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
                     Scores by level group
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">
@@ -987,7 +987,7 @@ export function CodeLabInstructorClient({
                     <AnimatedBar
                       percent={avgScore}
                       colorClass={
-                        avgScore >= 80 ? "bg-emerald-500" : avgScore >= 50 ? "bg-amber-500" : "bg-rose-500"
+                        avgScore >= 50 ? "bg-[var(--institute-accent,#FF7517)]" : "bg-rose-400"
                       }
                       heightClass="h-3"
                     />
@@ -1001,63 +1001,63 @@ export function CodeLabInstructorClient({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* 4 Behavioral Metric Cards */}
             <div className="lg:col-span-6 grid grid-cols-2 gap-3.5">
-              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
+              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+                <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
                   <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
                   <span>Hints used</span>
                 </div>
                 <CountUpNumber
                   value={behavioralStats.hintRate}
                   suffix="%"
-                  className="text-2xl font-black text-amber-500 block"
+                  className="text-2xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
                 />
-                <p className="text-[10px] text-slate-400 dark:text-[#555C72]">Submissions where a hint was shown</p>
+                <p className="text-xs text-slate-400 dark:text-[#555C72]">Submissions where a hint was shown</p>
               </div>
 
-              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
+              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+                <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
                   <Activity className="w-3.5 h-3.5 text-blue-500" />
                   <span>Runs per submission</span>
                 </div>
                 <CountUpNumber
                   value={behavioralStats.avgChurn}
                   decimals={1}
-                  className="text-2xl font-black text-blue-500 block"
+                  className="text-2xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
                 />
-                <p className="text-[10px] text-slate-400 dark:text-[#555C72]">Average recorded runs for each submission</p>
+                <p className="text-xs text-slate-400 dark:text-[#555C72]">Average recorded runs for each submission</p>
               </div>
 
-              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
+              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+                <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
                   <Clock className="w-3.5 h-3.5 text-emerald-500" />
                   <span>Time before first run</span>
                 </div>
                 <CountUpNumber
                   value={behavioralStats.avgFirstRunSec}
                   suffix="s"
-                  className="text-2xl font-black text-emerald-500 block"
+                  className="text-2xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
                 />
-                <p className="text-[10px] text-slate-400 dark:text-[#555C72]">Average delay before running code; estimated when not recorded</p>
+                <p className="text-xs text-slate-400 dark:text-[#555C72]">Average delay before running code; estimated when not recorded</p>
               </div>
 
-              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#8B92A5] uppercase tracking-wider">
+              <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+                <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-[#8B92A5]">
                   <Zap className="w-3.5 h-3.5 text-rose-500" />
                   <span>Pasted code</span>
                 </div>
                 <CountUpNumber
                   value={behavioralStats.pasteRate}
                   suffix="%"
-                  className="text-2xl font-black text-rose-500 block"
+                  className="text-2xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
                 />
-                <p className="text-[10px] text-slate-400 dark:text-[#555C72]">Share of submissions with at least one paste</p>
+                <p className="text-xs text-slate-400 dark:text-[#555C72]">Share of submissions with at least one paste</p>
               </div>
             </div>
 
             {/* Time to First Run Distribution */}
-            <div className="lg:col-span-6 p-4 sm:p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-4 shadow-xs">
+            <div className="lg:col-span-6 p-4 sm:p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-4 shadow-xs">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
                   Time before running code
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">
@@ -1072,7 +1072,7 @@ export function CodeLabInstructorClient({
                     <div key={label} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-700 dark:text-[#F0F2F8]">{label}</span>
-                        <span className="sm:font-mono text-slate-500 dark:text-[#8B92A5] font-bold">
+                        <span className="tabular-nums text-slate-500 dark:text-[#8B92A5] font-bold">
                           {count} students
                         </span>
                       </div>
@@ -1093,54 +1093,54 @@ export function CodeLabInstructorClient({
         <div className="space-y-8 animate-in fade-in duration-200">
           {/* Integrity Forensics Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-amber-500/20 rounded-2xl space-y-1.5 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-500 uppercase tracking-wider">
-                <ShieldAlert className="w-4 h-4" />
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-[#8B92A5]">
+                <ShieldAlert className="w-4 h-4 text-amber-500" />
                 <span>Students who pasted code</span>
               </div>
               <CountUpNumber
                 value={integrityCounts.pasteUsers}
-                className="text-3xl font-black text-slate-900 dark:text-[#F0F2F8] block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
-              <p className="text-[10px] text-slate-400 dark:text-[#555C72]">
+              <p className="text-xs text-slate-400 dark:text-[#555C72]">
                 At least one paste was recorded
               </p>
             </div>
 
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-rose-500/20 rounded-2xl space-y-1.5 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-bold text-rose-500 uppercase tracking-wider">
-                <Zap className="w-4 h-4" />
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-[#8B92A5]">
+                <Zap className="w-4 h-4 text-rose-500" />
                 <span>Fast typing</span>
               </div>
               <CountUpNumber
                 value={integrityCounts.velocityUsers}
-                className="text-3xl font-black text-slate-900 dark:text-[#F0F2F8] block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
-              <p className="text-[10px] text-slate-400 dark:text-[#555C72]">
+              <p className="text-xs text-slate-400 dark:text-[#555C72]">
                 More than 800 characters per minute was recorded
               </p>
             </div>
 
-            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-red-500/30 rounded-2xl space-y-1.5 shadow-xs bg-red-500/5">
-              <div className="flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-wider">
-                <AlertOctagon className="w-4 h-4" />
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-1.5 shadow-xs">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-[#8B92A5]">
+                <AlertOctagon className="w-4 h-4 text-red-500" />
                 <span>Pasting and fast typing</span>
               </div>
               <CountUpNumber
                 value={integrityCounts.multiFlagUsers}
-                className="text-3xl font-black text-red-500 block"
+                className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F0F2F8] block"
               />
-              <p className="text-[10px] text-slate-400 dark:text-[#555C72]">
+              <p className="text-xs text-slate-400 dark:text-[#555C72]">
                 Both pasting and typing above 800 characters per minute were recorded. These signals do not prove copied work.
               </p>
             </div>
           </div>
 
           {/* At-Risk Student Matrix Table */}
-          <div className="p-4 sm:p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-4 shadow-xs">
+          <div className="p-4 sm:p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
                   Students to follow up with
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">
@@ -1158,7 +1158,7 @@ export function CodeLabInstructorClient({
               <div className="overflow-x-auto">
                 <table role="table" aria-label="Students to follow up with" className="w-full border-collapse text-left text-xs max-lg:block">
                   <thead className="max-lg:sr-only">
-                    <tr className="border-b border-[#E4E6EF] dark:border-white/5 text-[11px] font-bold text-slate-400 dark:text-[#555C72] uppercase tracking-wider">
+                    <tr className="border-b border-[#E4E6EF] dark:border-white/5 text-xs font-bold text-slate-400 dark:text-[#555C72]">
                       <th className="py-2.5 px-3">Student</th>
                       <th className="py-2.5 px-3">Average score</th>
                       <th className="py-2.5 px-3">Average time</th>
@@ -1172,11 +1172,11 @@ export function CodeLabInstructorClient({
                       <tr key={st.studentId} role="row" className="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
                         <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3 lg:px-3">
                           <div className="font-bold text-slate-900 dark:text-[#F0F2F8]">{st.studentName}</div>
-                          <div className="text-[10px] text-slate-400 dark:text-[#555C72] sm:font-mono">
+                          <div className="text-xs text-slate-400 dark:text-[#555C72] tabular-nums">
                             {st.studentNumber || "N/A"}
                           </div>
                         </td>
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Average score</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Average score</span>
                           <span
                             className={`font-bold ${
                               st.avgScore >= 80
@@ -1189,13 +1189,13 @@ export function CodeLabInstructorClient({
                             {st.avgScore}%
                           </span>
                         </td>
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 sm:font-mono text-slate-600 dark:text-[#8B92A5]"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Average time</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 tabular-nums text-slate-600 dark:text-[#8B92A5]"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Average time</span>
                           {Math.floor(st.avgTime / 60)}m {st.avgTime % 60}s
                         </td>
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 sm:font-mono text-slate-600 dark:text-[#8B92A5]"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Submissions</span>{st.attempts}</td>
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Follow-up</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3 tabular-nums text-slate-600 dark:text-[#8B92A5]"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Submissions</span>{st.attempts}</td>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3 lg:px-3"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Follow-up</span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
                               st.riskLevel === "high"
                                 ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
                                 : st.riskLevel === "medium"
@@ -1268,7 +1268,7 @@ export function CodeLabInstructorClient({
                 placeholder="Search students or problems"
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setSubmissionPage(1); }}
-                className="w-full bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-xl pl-10 pr-3.5 py-2 text-xs text-slate-900 dark:text-[#F0F2F8] placeholder-slate-400 dark:placeholder:text-[#555C72] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20 focus:border-[#F97316] shadow-xs max-sm:min-h-11 max-sm:text-[15px]"
+                className="w-full bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-xl pl-10 pr-3.5 py-2 text-xs text-slate-900 dark:text-[#F0F2F8] placeholder-slate-400 dark:placeholder:text-[#555C72] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20 focus:border-[#F97316] shadow-xs max-sm:min-h-11 max-sm:text-[15px]"
               />
             </div>
 
@@ -1277,7 +1277,7 @@ export function CodeLabInstructorClient({
               value={selectedLanguage}
               onChange={(e) => { setSelectedLanguage(e.target.value); setSubmissionPage(1); }}
               aria-label="Language"
-              className="max-sm:min-h-11 max-sm:flex-1 max-sm:text-[15px] bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#F0F2F8] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20 focus:border-[#F97316] shadow-xs cursor-pointer"
+              className="max-sm:min-h-11 max-sm:flex-1 max-sm:text-[15px] bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[#F0F2F8] focus:outline-none focus:ring-2 focus:ring-[#F97316]/20 focus:border-[#F97316] shadow-xs cursor-pointer"
             >
               <option value="all">All languages</option>
               <option value="python">Python</option>
@@ -1321,7 +1321,7 @@ export function CodeLabInstructorClient({
         </div>
 
         {/* Table Container */}
-        <div className="bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl overflow-hidden shadow-xs">
+        <div className="bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] max-sm:border-transparent max-sm:shadow-none rounded-2xl overflow-hidden shadow-xs">
           {filteredSubmissions.length === 0 ? (
             <div className="p-12 text-center text-slate-400 dark:text-[#555C72] text-xs font-medium">
               No submissions match these filters. Try another search or clear the filters.
@@ -1330,7 +1330,7 @@ export function CodeLabInstructorClient({
             <div className="overflow-x-auto">
               <table role="table" aria-label="Student submissions" className="w-full border-collapse text-left text-xs max-lg:block">
                 <thead className="max-lg:sr-only">
-                  <tr className="border-b border-[#E4E6EF] dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] text-[11px] font-bold text-slate-400 dark:text-[#555C72] uppercase tracking-wider">
+                  <tr className="border-b border-[#E4E6EF] dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.01] text-xs font-bold text-slate-400 dark:text-[#555C72]">
                     <th className="py-3 px-4">Student</th>
                     <th className="py-3 px-4">Problem</th>
                     <th className="py-3 px-4">Language</th>
@@ -1359,7 +1359,7 @@ export function CodeLabInstructorClient({
                         {/* Student */}
                         <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3.5 lg:px-4">
                           <div className="font-bold text-slate-900 dark:text-[#F0F2F8]">{sub.studentName}</div>
-                          <div className="text-[10px] text-slate-400 dark:text-[#555C72] sm:font-mono">
+                          <div className="text-xs text-slate-400 dark:text-[#555C72] tabular-nums">
                             {sub.studentNumber || "N/A"}
                           </div>
                         </td>
@@ -1370,9 +1370,9 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Language */}
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Language</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Language</span>
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${langBadge.bg} ${langBadge.text} ${langBadge.border}`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${langBadge.bg} ${langBadge.text} ${langBadge.border}`}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${langBadge.dot}`} />
                             {langBadge.label}
@@ -1380,15 +1380,15 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Score */}
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Score</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Score</span>
                           {sub.isRejected ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-red-500/10 text-red-500 border border-red-500/20">
                               <Ban className="w-3 h-3" />
                               Rejected
                             </span>
                           ) : (
                             <span
-                              className={`font-black text-sm ${
+                              className={`font-bold text-sm ${
                                 sub.score >= 80
                                   ? "text-emerald-500"
                                   : sub.score >= 50
@@ -1402,18 +1402,18 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Time */}
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-slate-600 dark:text-[#8B92A5] sm:font-mono text-[11px]"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Time</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-slate-600 dark:text-[#8B92A5] tabular-nums text-xs"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Time</span>
                           {formattedTime}
                         </td>
 
                         {/* Telemetry Flags */}
-                        <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Typing activity</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere max-lg:col-span-2 lg:py-3.5 lg:px-4"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Typing activity</span>
                           {sub.isFlagged ? (
                             <div className="space-y-1">
                               {sub.flagReasons.map((r, i) => (
                                 <span
                                   key={i}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 mr-1"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 mr-1"
                                 >
                                   <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
                                   {r}
@@ -1421,7 +1421,7 @@ export function CodeLabInstructorClient({
                               ))}
                             </div>
                           ) : (
-                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" />
                               None recorded
                             </span>
@@ -1429,7 +1429,7 @@ export function CodeLabInstructorClient({
                         </td>
 
                         {/* Date */}
-                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-slate-400 dark:text-[#555C72] text-[11px] lg:whitespace-nowrap"><span className="mb-0.5 block text-[11px] font-medium text-slate-500 lg:hidden dark:text-slate-400">Date</span>
+                        <td role="cell" className="min-w-0 wrap-anywhere  lg:py-3.5 lg:px-4 text-slate-400 dark:text-[#555C72] text-xs lg:whitespace-nowrap"><span className="mb-0.5 block text-xs font-medium text-slate-500 lg:hidden dark:text-slate-400">Date</span>
                           {new Date(sub.submittedAt).toLocaleDateString()}
                         </td>
 

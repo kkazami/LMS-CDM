@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { getClassPrograms } from "@/app/(dashboard)/[institute]/courses/actions";
 
-export const YEAR_LEVELS = [1, 2, 3, 4, 5] as const;
+export const YEAR_LEVELS = [1, 2, 3, 4] as const;
 export const yearLevelLabel = (year: number) => `${year}${year === 1 ? "st" : year === 2 ? "nd" : year === 3 ? "rd" : "th"} year`;
 
 /** Program and year level of a class, so classes can be grouped (e.g. "BSIT · 3rd year"). */

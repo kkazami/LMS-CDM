@@ -723,7 +723,7 @@ async function main() {
     await page.getByRole('tab', { name: 'More tab', exact: true }).click();
     await page.getByText('Instructor tools', { exact: true }).waitFor();
     await page.screenshot({ path: path.join(output, 'teacher-more-390.png') });
-    await page.getByRole('button', { name: 'CodeLab Analytics', exact: true }).waitFor();
+    await page.getByTestId('ics-tools-sheet-v2').getByRole('button', { name: 'Manage Leaderboard', exact: true }).waitFor();
     await page.getByTestId('ics-tools-sheet-v2').getByRole('button', { name: 'Close tools menu', exact: true }).click();
     await page.getByRole('tab', { name: 'Dashboard tab', exact: true }).click();
     await facultyGreeting.scrollIntoViewIfNeeded();

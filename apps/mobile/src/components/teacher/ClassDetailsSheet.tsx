@@ -11,7 +11,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useAuthStore } from '../../stores/auth-store';
 import { icsInk, icsSeparator, tapHaptic } from '../../lib/ics-design';
 
-const YEARS = ['1', '2', '3', '4', '5'] as const;
+const YEARS = ['1', '2', '3', '4'] as const;
 
 /** Instructor sheet to set a class's year level and program (e.g. BSIT · 3rd year). */
 export function ClassDetailsSheet({ courseId, courseTitle, visible, onClose, onSaved }: {

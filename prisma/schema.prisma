@@ -656,7 +656,7 @@ model Course {
   courseCode             String                     @unique @default("")
   title                  String
   section                String                     @default("")
-  /// Year level of the students this class is for (1-5); null when not set.
+  /// Year level of the students this class is for (1-4); null when not set.
   yearLevel              Int?
   subject                String                     @default("")
   room                   String                     @default("")

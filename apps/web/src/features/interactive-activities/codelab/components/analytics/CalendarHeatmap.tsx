@@ -33,17 +33,17 @@ export default function CalendarHeatmap({ submissions }: CalendarHeatmapProps) {
   }, [submissions]);
 
   return (
-    <div className="p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-4 shadow-xs">
+    <div className="p-6 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-4 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] pb-3">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
             When students submit work
           </h3>
           <p className="text-xs text-slate-500 dark:text-[#8B92A5] mt-0.5">
             Submissions by day and hour ({totalCount} submissions)
           </p>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-[#8B92A5] font-semibold">
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#8B92A5] font-semibold">
           <span>Fewer</span>
           <span className="w-2.5 h-2.5 rounded-xs bg-slate-100 dark:bg-white/[0.04]" />
           <span className="w-2.5 h-2.5 rounded-xs bg-emerald-200 dark:bg-emerald-900/50" />
@@ -56,11 +56,11 @@ export default function CalendarHeatmap({ submissions }: CalendarHeatmapProps) {
       <div className="overflow-x-auto pb-2">
         <div className="min-w-[640px] space-y-1">
           {/* Hour labels */}
-          <div className="flex items-center text-[10px] font-mono text-slate-400 dark:text-[#555C72]">
+          <div className="flex items-center text-xs tabular-nums text-slate-400 dark:text-[#555C72]">
             <div className="w-10 shrink-0" />
             <div className="grid grid-cols-24 flex-1 gap-1">
               {HOURS.map((h) => (
-                <div key={h} className="text-center whitespace-nowrap text-[9px] sm:text-[10px]">
+                <div key={h} className="text-center whitespace-nowrap text-[9px] sm:text-xs">
                   {h % 3 === 0 ? (h === 0 ? "12am" : h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`) : ""}
                 </div>
               ))}

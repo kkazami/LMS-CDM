@@ -30,8 +30,8 @@ const instructorCreateCourseSchema = z.object({
   description: z.string().optional().default(""),
   instituteCode: z.string(),
   programId: z.string().max(200).optional(),
-  // 1st to 5th year; null clears it, undefined leaves it unchanged.
-  yearLevel: z.coerce.number().int().min(1, "Choose a year level.").max(5, "Choose a year level.").nullable().optional(),
+  // 1st to 4th year; null clears it, undefined leaves it unchanged.
+  yearLevel: z.coerce.number().int().min(1, "Choose a year level.").max(4, "Choose a year level.").nullable().optional(),
 }).and(classScheduleSchema);
 
 function yearLevelField(formData: FormData) {

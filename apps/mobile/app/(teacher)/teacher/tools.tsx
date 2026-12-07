@@ -14,6 +14,6 @@ export default function InstructorToolsScreen() {
   if (tool === 'course-tools' && action === 'gradebook') return <Screen><AppHeader title="Gradebook" showBack />{courseId
     ? <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}><MobileGradebook courseId={courseId} /></ScrollView>
     : <View style={{ padding: 16 }}><GradebookWebNotice /></View>}</Screen>;
-  if (tool === 'create-class' || tool === 'archives' || tool === 'organization' || tool === 'seasons' || tool === 'classwork' || tool === 'course-tools') return <IcsFeatureScreen feature={tool} />;
+  if (tool === 'create-class' || tool === 'archives' || tool === 'organization' || tool === 'seasons' || tool === 'classwork' || tool === 'course-tools' || tool === 'help' || tool === 'report-a-problem') return <IcsFeatureScreen feature={tool} />;
   return <Screen><AppHeader title="Instructor tools" showBack /><Text style={{ color: theme.colors.text, padding: 20 }}>This tool is unavailable. Go back and choose a tool from More.</Text></Screen>;
 }

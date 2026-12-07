@@ -104,8 +104,8 @@ export default function AnimatedDonut({
         </svg>
         {/* Center text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-          <span className="text-xl font-black text-slate-900 dark:text-[#F0F2F8]">{centerValue}</span>
-          <span className="text-[10px] text-slate-500 dark:text-[#8B92A5] uppercase font-bold tracking-wider">
+          <span className="text-xl font-bold text-slate-900 dark:text-[#F0F2F8]">{centerValue}</span>
+          <span className="text-xs text-slate-500 dark:text-[#8B92A5] uppercase font-bold tracking-wider">
             {centerLabel}
           </span>
         </div>
@@ -119,7 +119,7 @@ export default function AnimatedDonut({
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
               <span className="font-medium truncate">{seg.label}</span>
             </div>
-            <div className="flex items-center gap-2 font-mono shrink-0">
+            <div className="flex items-center gap-2 tabular-nums shrink-0">
               <span className="text-slate-400 dark:text-[#555C72]">({seg.value})</span>
               <span className="font-bold text-slate-900 dark:text-[#F0F2F8]">
                 {total > 0 ? Math.round((seg.value / total) * 100) : 0}%

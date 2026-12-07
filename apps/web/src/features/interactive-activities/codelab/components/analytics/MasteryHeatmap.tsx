@@ -46,7 +46,7 @@ export default function MasteryHeatmap({ problems, submissions }: MasteryHeatmap
   }, [submissions, activeLang]);
 
   return (
-    <div className="p-6 sm:p-8 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-3xl space-y-5 shadow-xs">
+    <div className="p-6 sm:p-8 bg-white dark:bg-[#1A1D27] border border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] rounded-2xl space-y-5 shadow-xs">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E4E6EF] dark:border-[rgba(255,255,255,0.07)] pb-4">
         <div className="flex items-center gap-3">
@@ -54,7 +54,7 @@ export default function MasteryHeatmap({ problems, submissions }: MasteryHeatmap
             <Flame className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-[#F0F2F8] uppercase tracking-wider">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-[#F0F2F8]">
               Average score at each level
             </h2>
             <p className="text-xs text-slate-500 dark:text-[#8B92A5]">
@@ -128,13 +128,13 @@ export default function MasteryHeatmap({ problems, submissions }: MasteryHeatmap
                 }`}
                 className={`p-2 sm:p-3 rounded-2xl border flex flex-col items-center justify-center text-center transition-all duration-150 hover:scale-105 cursor-pointer shadow-xs ${cellClass}`}
               >
-                <span className="text-[10px] font-bold uppercase opacity-75">Level {p.level}</span>
+                <span className="text-xs font-bold uppercase opacity-75">Level {p.level}</span>
                 {avg !== null ? (
-                  <CountUpNumber value={avg} suffix="%" className="text-sm font-black mt-0.5 block" />
+                  <CountUpNumber value={avg} suffix="%" className="text-sm font-bold mt-0.5 block" />
                 ) : (
-                  <span className="text-sm font-black mt-0.5">—</span>
+                  <span className="text-sm font-bold mt-0.5">—</span>
                 )}
-                <span className="text-[10px] opacity-60 mt-0.5">{count}<span className="block">submitted</span></span>
+                <span className="text-xs opacity-60 mt-0.5">{count}<span className="block">submitted</span></span>
               </div>
             );
           })}

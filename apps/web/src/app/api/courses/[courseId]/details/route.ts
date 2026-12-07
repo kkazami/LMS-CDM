@@ -47,7 +47,7 @@ export async function GET(request: Request, context: RouteContext) {
 }
 
 const input = z.object({
-  yearLevel: z.number().int().min(1).max(5).nullable().optional(),
+  yearLevel: z.number().int().min(1).max(4).nullable().optional(),
   programId: z.string().min(1).max(200).nullable().optional(),
 }).strict().refine(value => value.yearLevel !== undefined || value.programId !== undefined, 'Nothing to update.');
 
@@ -63,7 +63,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     let body: unknown;
     try { body = await request.json(); } catch { throw new AccessError(400, 'Invalid request.'); }
     const parse = input.safeParse(body);
-    if (!parse.success) throw new AccessError(400, 'Choose a year level from 1st to 5th year and a program from this institute.');
+    if (!parse.success) throw new AccessError(400, 'Choose a year level from 1st to 4th year and a program from this institute.');
     const { yearLevel, programId } = parse.data;
     await db.$transaction(async tx => {
       if (programId !== undefined && programId !== course.programId) {
