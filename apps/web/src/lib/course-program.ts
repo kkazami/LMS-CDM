@@ -8,8 +8,9 @@ export async function validateCourseProgram(tx: Prisma.TransactionClient, instit
   if (!program) throw new AccessError(400, 'Choose an active program in this institute.');
 }
 
-export async function setCourseProgram(tx: Prisma.TransactionClient, courseId: string, programId: string | null) {
-  const session = await getSession();
+/** Pass the request from API routes so bearer-token (mobile) sessions are recognised. */
+export async function setCourseProgram(tx: Prisma.TransactionClient, courseId: string, programId: string | null, request?: Request) {
+  const session = await getSession(request);
   if (!session) throw new AccessError(401, 'Authentication required.');
 
   // In local development, super_user_security procedure does not exist in local Postgres

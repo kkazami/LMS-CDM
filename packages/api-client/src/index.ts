@@ -4,6 +4,7 @@ import type {
   LoginResponse,
   AuthUser,
   Course,
+  CourseClassDetails,
   MobileDashboard,
   ClassSchedule,
   CourseAnnouncementItem,
@@ -210,6 +211,9 @@ export function createApiClient(config: ApiClientConfig) {
         request<{ coverImage: string | null }>(`/api/courses/${encodeURIComponent(courseId)}`, {
           method: 'PATCH', body: JSON.stringify({ coverImage }),
         }),
+      getDetails: (courseId: string) => request<CourseClassDetails>(`/api/courses/${encodeURIComponent(courseId)}/details`),
+      updateDetails: (courseId: string, details: { yearLevel?: number | null; programId?: string | null }) =>
+        request<CourseClassDetails>(`/api/courses/${encodeURIComponent(courseId)}/details`, { method: 'PATCH', body: JSON.stringify(details) }),
       joinWithCode: (code: string) => request<{ courseId: string; redirectTo: string }>('/api/student/join-class', { method: 'POST', body: JSON.stringify({ code }) }),
       list: (instituteCode: string) =>
         request<{ courses: Course[] }>(`/api/courses?institute=${instituteCode}`),

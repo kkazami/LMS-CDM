@@ -10,6 +10,9 @@ import { useRouter } from 'expo-router';
 import type { MobileCourse } from '@lms/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
+import { useQueryClient } from '@tanstack/react-query';
+import { ActionMenu } from '../ui/ActionMenu';
+import { ClassDetailsSheet } from '../teacher/ClassDetailsSheet';
 
 export function IcsCourseCard({ course, teacher, index, count, saving, onMove, editing = true, progress, category }: {
   course: MobileCourse; teacher: boolean; index: number; count: number; saving: boolean; onMove: (index: number, direction: number) => void;
@@ -26,6 +29,8 @@ export function IcsCourseCard({ course, teacher, index, count, saving, onMove, e
   const path = `/${teacher ? 'teacher' : 'student'}/courses/${course.id}`;
   const accent = theme.isDark ? '#FFAE79' : '#B84400';
   const [editingCover, setEditingCover] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
+  const client = useQueryClient();
   function open(tab?: string) { router.push((path + (tab ? `?${teacher ? 'initialTab' : 'tab'}=${tab}` : '')) as never); }
   return <View style={[styles.card, isIcsV2 && styles.cardV2, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Open course ${course.title}`} onPress={() => open()}>
@@ -43,7 +48,12 @@ export function IcsCourseCard({ course, teacher, index, count, saving, onMove, e
       </View>
     </Pressable>
     <View style={[styles.body, isIcsV2 && !showEditControls && styles.bodyV2]}>
-      <View style={styles.metadata}><Users size={15} color={theme.colors.textSecondary} /><Text style={[styles.detail, { color: theme.colors.textSecondary }]}>{teacher ? `${course.enrolledCount ?? 0} enrolled students` : course.instructorName || 'Instructor to be assigned'}</Text></View>
+      <View style={styles.metadata}><Users size={15} color={theme.colors.textSecondary} /><Text style={[styles.detail, { color: theme.colors.textSecondary, flex: 1 }]}>{teacher ? `${course.enrolledCount ?? 0} enrolled students` : course.instructorName || 'Instructor to be assigned'}</Text>
+        {teacher && isIcsV2 && <ActionMenu accessibilityLabel={`More actions for ${course.title}`} title={course.title} items={[
+          { label: 'Edit class', onPress: () => setEditingDetails(true) },
+          { label: 'Customize cover', onPress: () => setEditingCover(true) },
+        ]} />}
+      </View>
       {!!course.room && <View style={styles.metadata}><MapPin size={15} color={theme.colors.textSecondary} /><Text style={[styles.detail, { color: theme.colors.textSecondary }]}>{course.room}</Text></View>}
       {isIcsV2 && !teacher && progress && progress.total > 0 && <View accessible accessibilityLabel={`${progress.done} of ${progress.total} classwork done`} style={styles.progress}>
         <View style={styles.progressLabel}>
@@ -69,6 +79,8 @@ export function IcsCourseCard({ course, teacher, index, count, saving, onMove, e
       {teacher && showEditControls && <Pressable accessibilityRole="button" accessibilityLabel={`Customize cover for ${course.title}`} style={[styles.link, { minHeight: 48 }]} onPress={() => setEditingCover(true)}><Text style={[styles.detail, { color: accent }]}>Customize class cover</Text></Pressable>}
     </View>
     {editingCover && <CourseCoverEditor course={course} onClose={() => setEditingCover(false)} />}
+    {teacher && <ClassDetailsSheet courseId={course.id} courseTitle={course.title} visible={editingDetails} onClose={() => setEditingDetails(false)}
+      onSaved={() => { void client.invalidateQueries({ queryKey: ['ics-dashboard'] }); }} />}
   </View>;
 }
 const styles = StyleSheet.create({

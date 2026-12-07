@@ -59,7 +59,7 @@ export function ActionMenu({ items, accessibilityLabel = 'More actions', title, 
                       onPress={() => { setOpen(false); item.onPress(); }}
                       style={({ pressed }) => [styles.item, pressed && { backgroundColor: theme.colors.cardSecondary }]}
                     >
-                      {Icon && <Icon size={19} color={color} />}
+                      {Icon && <Icon size={17} color={color} />}
                       <Text style={[styles.itemLabel, { color }]}>{item.label}</Text>
                     </Pressable>
                   </React.Fragment>
@@ -71,7 +71,7 @@ export function ActionMenu({ items, accessibilityLabel = 'More actions', title, 
               onPress={() => setOpen(false)}
               style={({ pressed }) => [styles.group, styles.cancel, { backgroundColor: pressed ? theme.colors.cardSecondary : theme.colors.card }]}
             >
-              <Text style={[styles.itemLabel, { color: icsInk(theme.isDark), fontWeight: '700' }]}>Cancel</Text>
+              <Text style={[styles.itemLabel, { color: icsInk(theme.isDark), fontWeight: '600' }]}>Cancel</Text>
             </Pressable>
           </View>
         </SheetDragHandle>
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   group: { borderRadius: 14, overflow: 'hidden' },
   title: { textAlign: 'center', paddingVertical: 12, paddingHorizontal: 16 },
   separator: { height: StyleSheet.hairlineWidth },
-  item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, paddingHorizontal: 16 },
-  itemLabel: { fontSize: 18, lineHeight: 23, fontWeight: '500' },
-  cancel: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, paddingHorizontal: 16 },
+  itemLabel: { fontSize: 16, lineHeight: 21, fontWeight: '500' },
+  cancel: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
 });

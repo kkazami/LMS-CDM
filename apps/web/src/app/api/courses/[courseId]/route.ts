@@ -81,6 +81,8 @@ export async function GET(request: Request, context: RouteContext) {
         subject: true,
         coverImage: true,
         mobileCoverImage: true,
+        yearLevel: true,
+        program: { select: { code: true, name: true } },
         instructor: {
           select: {
             id: true,
@@ -138,6 +140,9 @@ export async function GET(request: Request, context: RouteContext) {
       {
         course: {
           ...course,
+          program: undefined,
+          programCode: course.program?.code ?? null,
+          programName: course.program?.name ?? null,
           courseCode: course.courseCode || course.code,
           pendingWorkCount,
           instructorName: course.instructor?.name || 'Instructor',

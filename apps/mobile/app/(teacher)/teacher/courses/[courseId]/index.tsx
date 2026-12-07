@@ -1,5 +1,6 @@
 import { useIcsStyles } from '../../../../../src/hooks/useIcsStyles';
 import { IcsCourseBanner, IcsCourseNavigation, IcsCourseShell, type IcsCourseTab } from '../../../../../src/components/institute/IcsCourseShell';
+import { ClassDetailsSheet } from '../../../../../src/components/teacher/ClassDetailsSheet';
 import { IcsInstructorClasswork } from '../../../../../src/components/institute/IcsInstructorClasswork';
 import { CourseMeetingLinks } from '../../../../../src/components/institute/CourseMeetingLinks';
 import { useMobilePresentation } from '../../../../../src/components/presentation/MobilePresentation';
@@ -135,6 +136,7 @@ export default function TeacherCourseDetailScreen() {
 
   // Data
   const [course, setCourse] = useState<CourseDetail | null>(null);
+  const [editingClass, setEditingClass] = useState(false);
   const [stream, setStream] = useState<CourseStreamResponse | null>(null);
   const [classwork, setClasswork] = useState<CourseClassworkResponse | null>(null);
   const [people, setPeople] = useState<CoursePeopleResponse | null>(null);
@@ -869,7 +871,9 @@ export default function TeacherCourseDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {isIcs && <>
-          {course && <IcsCourseBanner course={course} pendingWork={pendingWork} onPendingWork={() => setActiveTab('CLASSWORK')} />}
+          {course && <IcsCourseBanner course={course} pendingWork={pendingWork} onPendingWork={() => setActiveTab('CLASSWORK')} onEdit={() => setEditingClass(true)} />}
+          {course && <ClassDetailsSheet courseId={course.id} courseTitle={course.title} visible={editingClass} onClose={() => setEditingClass(false)}
+            onSaved={saved => setCourse(current => current && { ...current, yearLevel: saved.yearLevel, programCode: saved.programs.find(program => program.id === saved.programId)?.code.replace(' (inactive)', '') ?? null })} />}
           <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} counts={{ PEOPLE: pendingEnrollments.length, CLASSWORK: pendingWork }} />
         </>}
         <View style={isIcs && { padding: s(13) }}>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, MapPin, UserRound, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, MapPin, Pencil, UserRound, type LucideIcon } from 'lucide-react-native';
+import { classCategory } from '../../lib/class-groups';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { CourseDetail } from '@lms/types';
 import { CourseCover } from './CourseCover';
@@ -27,10 +28,13 @@ export function IcsCourseShell({ title, onBack, teacher = false, children }: {
   </MoreMenuDrawer>;
 }
 
-export function IcsCourseBanner({ course, pendingWork, onPendingWork }: {
+export function IcsCourseBanner({ course, pendingWork, onPendingWork, onEdit }: {
   course: CourseDetail; pendingWork?: number; onPendingWork?: () => void;
+  /** Instructors: opens the class editor (year level and program). */
+  onEdit?: () => void;
 }) {
   const details = [
+    { Icon: GraduationCap, label: classCategory(course) },
     { Icon: BookOpen, label: course.section },
     { Icon: MapPin, label: course.room },
     { Icon: UserRound, label: course.instructorName },
@@ -38,7 +42,10 @@ export function IcsCourseBanner({ course, pendingWork, onPendingWork }: {
   return <View style={styles.banner} testID="course-page-header">
     <CourseCover value={course.coverImage || course.mobileCoverImage} style={StyleSheet.absoluteFill} fallback={null} />
     <LinearGradient colors={['#030809DC', '#060C1280', '#060C1233']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} aria-hidden />
-    <Text accessibilityRole="header" style={styles.title}>{course.title}</Text>
+    {onEdit && <SurfacePressable accessibilityRole="button" accessibilityLabel="Edit class" onPress={onEdit} style={styles.edit}>
+      <Pencil color="#FFFFFF" size={14} aria-hidden /><Text style={styles.detailText}>Edit</Text>
+    </SurfacePressable>}
+    <Text accessibilityRole="header" style={[styles.title, onEdit && { paddingRight: 72 }]}>{course.title}</Text>
     <Text style={styles.subtitle}>{[course.code, course.subject].filter(Boolean).join(' · ')}</Text>
     {!!course.courseCode && course.courseCode !== course.code && <Text style={styles.code}>{course.courseCode}</Text>}
     <View style={styles.metadata}>
@@ -119,6 +126,7 @@ const styles = StyleSheet.create({
   metadata: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 13 },
   detail: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
   detailText: { color: '#F8FAFC', fontSize: 12, lineHeight: 18, flexShrink: 1 },
+  edit: { position: 'absolute', top: 10, right: 10, zIndex: 1, minHeight: 36, minWidth: 44, borderRadius: 18, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF2E', borderWidth: 1, borderColor: '#FFFFFF40' },
   status: { marginTop: 9, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: '#FFFFFF30', backgroundColor: '#FFFFFF25', flexDirection: 'row', gap: 5, alignItems: 'center', alignSelf: 'flex-start' },
   tabBar: { flexDirection: 'row', flexGrow: 0, flexShrink: 0, borderBottomWidth: 1 },
   labelToggle: { width: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },

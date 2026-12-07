@@ -8,13 +8,24 @@ type ShortcutState = {
   hiddenByKey: Record<string, boolean | undefined>;
   load: (key: string) => Promise<void>;
   setHidden: (key: string, hidden: boolean) => void;
-  /** Where the closed tab sits along the right edge, 0 (top) to 1 (bottom). */
-  ratioByKey: Record<string, number | undefined>;
-  loadRatio: (key: string) => Promise<void>;
-  setRatio: (key: string, ratio: number) => void;
+  /** Which screen edge the closed tab sits on, and how far down (0 top to 1 bottom). */
+  positionByKey: Record<string, NotesTabPosition | undefined>;
+  loadPosition: (key: string) => Promise<void>;
+  setPosition: (key: string, position: NotesTabPosition) => void;
 };
 
-const defaultRatio = 0.47;
+export type NotesTabPosition = { side: 'left' | 'right'; ratio: number };
+const defaultPosition: NotesTabPosition = { side: 'right', ratio: 0.47 };
+const clampRatio = (value: number) => Math.max(0, Math.min(1, value));
+
+/** Stored as "left:0.30"; a bare number (older builds) means the right edge. */
+function parsePosition(value: string | null): NotesTabPosition {
+  if (!value) return defaultPosition;
+  const [first, second] = value.split(':');
+  const side = second === undefined ? 'right' : first === 'left' ? 'left' : 'right';
+  const ratio = Number(second ?? first);
+  return Number.isFinite(ratio) ? { side, ratio: clampRatio(ratio) } : defaultPosition;
+}
 
 let pendingWrite = Promise.resolve();
 
@@ -31,16 +42,15 @@ const useShortcutStore = create<ShortcutState>((set, get) => ({
     set(state => ({ hiddenByKey: { ...state.hiddenByKey, [key]: hidden } }));
     pendingWrite = pendingWrite.then(() => storage.setItem(key, String(hidden))).catch(() => {});
   },
-  ratioByKey: {},
-  async loadRatio(key) {
-    if (get().ratioByKey[key] !== undefined) return;
-    const saved = await storage.getItem(key).then(value => value == null ? NaN : Number(value), () => NaN);
-    const ratio = Number.isFinite(saved) ? Math.max(0, Math.min(1, saved)) : defaultRatio;
-    set(state => state.ratioByKey[key] === undefined ? { ratioByKey: { ...state.ratioByKey, [key]: ratio } } : state);
+  positionByKey: {},
+  async loadPosition(key) {
+    if (get().positionByKey[key] !== undefined) return;
+    const position = await storage.getItem(key).then(parsePosition, () => defaultPosition);
+    set(state => state.positionByKey[key] === undefined ? { positionByKey: { ...state.positionByKey, [key]: position } } : state);
   },
-  setRatio(key, ratio) {
-    set(state => ({ ratioByKey: { ...state.ratioByKey, [key]: ratio } }));
-    pendingWrite = pendingWrite.then(() => storage.setItem(key, String(ratio))).catch(() => {});
+  setPosition(key, position) {
+    set(state => ({ positionByKey: { ...state.positionByKey, [key]: position } }));
+    pendingWrite = pendingWrite.then(() => storage.setItem(key, `${position.side}:${position.ratio.toFixed(4)}`)).catch(() => {});
   },
 }));
 
@@ -50,13 +60,13 @@ export function useQuickNotesShortcut() {
   const isStudent = useAuthStore(({ user }) => user?.role.toUpperCase() === 'STUDENT');
   const key = userId ? `lumina_quick_notes_hidden_${userId}` : undefined;
   const hidden = useShortcutStore(state => key ? state.hiddenByKey[key] : undefined);
-  const ratioKey = userId ? `lumina_quick_notes_position_${userId}` : undefined;
-  const ratio = useShortcutStore(state => ratioKey ? state.ratioByKey[ratioKey] : undefined) ?? defaultRatio;
+  const positionKey = userId ? `lumina_quick_notes_position_${userId}` : undefined;
+  const position = useShortcutStore(state => positionKey ? state.positionByKey[positionKey] : undefined) ?? defaultPosition;
 
   useEffect(() => {
     if (key) void useShortcutStore.getState().load(key);
-    if (ratioKey) void useShortcutStore.getState().loadRatio(ratioKey);
-  }, [key, ratioKey]);
+    if (positionKey) void useShortcutStore.getState().loadPosition(positionKey);
+  }, [key, positionKey]);
 
   return {
     /** True for ICS accounts, known immediately (unlike `hidden`, which loads from storage). */
@@ -67,10 +77,10 @@ export function useQuickNotesShortcut() {
     setHidden(value: boolean) {
       if (key) useShortcutStore.getState().setHidden(key, value);
     },
-    /** Vertical position of the tab (shared by every screen), saved per account. */
-    ratio,
-    setRatio(value: number) {
-      if (ratioKey) useShortcutStore.getState().setRatio(ratioKey, Math.max(0, Math.min(1, value)));
+    /** Edge and height of the tab (shared by every screen), saved per account. */
+    position,
+    setPosition(next: NotesTabPosition) {
+      if (positionKey) useShortcutStore.getState().setPosition(positionKey, { side: next.side, ratio: clampRatio(next.ratio) });
     },
   };
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowUpRight, EyeOff } from 'lucide-react-native';
@@ -34,7 +34,7 @@ type QuickNotesDockProps = {
 
 export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps = {}) {
   const api = useAuthStore(s => s.api);
-  const { hidden, setHidden, notesRoute, ratio, setRatio } = useQuickNotesShortcut();
+  const { hidden, setHidden, notesRoute, position, setPosition } = useQuickNotesShortcut();
   const theme = useTheme();
   const router = useRouter();
   const viewport = useWindowDimensions();
@@ -50,11 +50,14 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
   const targetOpen = useSharedValue(false);
   const dragStart = useSharedValue(0);
   const didDrag = useSharedValue(false);
-  // Dragging the closed tab up or down moves it along the edge (like the web dock).
-  const moving = useSharedValue(false);
+  // 0: not decided yet, 1: sliding the notebook open/closed, 2: moving the closed tab (like the web dock).
+  const mode = useSharedValue(0);
   const moveStart = useSharedValue(0);
+  const offsetX = useSharedValue(0);
+  const left = position.side === 'left';
+  const leftGap = Math.max(8, insets.left);
   const rightGap = Math.max(8, insets.right);
-  const { width, height } = bounds ?? { width: viewport.width - rightGap, height: viewport.height };
+  const { width, height } = bounds ?? { width: viewport.width - leftGap - rightGap, height: viewport.height };
   const panelWidth = Math.max(1, Math.min(272, width - bindingTouchWidth));
   const topInset = Math.min(insets.top + 8, height / 4);
   // Stay clear of the tab bar (its real height, including large text and the home indicator).
@@ -62,16 +65,18 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
   const panelHeight = Math.max(1, Math.min(224, height - topInset - bottomInset));
   const minTop = topInset;
   const maxTop = Math.max(topInset, height - bottomInset - panelHeight);
-  const top = Math.max(minTop, Math.min(height * ratio - panelHeight / 2, maxTop));
+  const top = Math.max(minTop, Math.min(height * position.ratio - panelHeight / 2, maxTop));
   const topValue = useSharedValue(top);
-  const limits = useSharedValue({ min: minTop, max: maxTop });
+  const geometry = useSharedValue({ min: minTop, max: maxTop, width, panelWidth, left });
   useEffect(() => {
-    limits.value = { min: minTop, max: maxTop };
-    if (!moving.value) topValue.value = top;
-  }, [top, minTop, maxTop, limits, moving, topValue]);
+    geometry.value = { min: minTop, max: maxTop, width, panelWidth, left };
+    if (mode.value !== 2) topValue.value = top;
+  }, [top, minTop, maxTop, width, panelWidth, left, geometry, mode, topValue]);
+  // The side changed: the tab now renders on the new edge, so drop the drag offset.
+  useLayoutEffect(() => { offsetX.value = 0; }, [left, offsetX]);
 
-  function saveTop(value: number) {
-    setRatio(height > 0 ? (value + panelHeight / 2) / height : ratio);
+  function savePosition(nextTop: number, side: 'left' | 'right') {
+    setPosition({ side, ratio: height > 0 ? (nextTop + panelHeight / 2) / height : position.ratio });
   }
 
   function updateOpen(value: boolean) {
@@ -92,33 +97,58 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
     cancelsJSResponder: true,
     onBegin() {
       didDrag.value = false;
-      moving.value = false;
+      mode.value = 0;
     },
-    onActivate({ translationX, translationY }) {
+    onActivate() {
       didDrag.value = true;
-      if (!targetOpen.value && Math.abs(translationY) > Math.abs(translationX)) {
-        moving.value = true;
-        moveStart.value = topValue.value;
-        scheduleOnRN(tapHaptic, 'selection');
-        return;
-      }
-      cancelAnimation(progress);
-      dragStart.value = progress.value;
     },
     onUpdate({ translationX, translationY }) {
-      if (moving.value) {
-        topValue.value = Math.max(limits.value.min, Math.min(moveStart.value + translationY, limits.value.max));
+      const g = geometry.value;
+      // Opening direction: toward the middle of the screen.
+      const inward = g.left ? 1 : -1;
+      if (mode.value === 0) {
+        if (!targetOpen.value && Math.abs(translationY) > Math.abs(translationX)) {
+          mode.value = 2;
+          moveStart.value = topValue.value;
+          scheduleOnRN(tapHaptic, 'selection');
+        } else {
+          mode.value = 1;
+          cancelAnimation(progress);
+          dragStart.value = progress.value - inward * translationX / g.panelWidth;
+        }
+      }
+      if (mode.value === 2) {
+        // The closed tab follows the finger anywhere; it settles on the nearest edge.
+        topValue.value = Math.max(g.min, Math.min(moveStart.value + translationY, g.max));
+        offsetX.value = translationX;
         return;
       }
-      progress.value = Math.max(0, Math.min(1, dragStart.value - translationX / panelWidth));
+      progress.value = Math.max(0, Math.min(1, dragStart.value + inward * translationX / g.panelWidth));
     },
     onDeactivate({ canceled }) {
-      if (moving.value) {
-        moving.value = false;
-        if (canceled) topValue.value = withTiming(moveStart.value, slide);
-        else scheduleOnRN(saveTop, topValue.value);
+      const g = geometry.value;
+      if (mode.value === 2) {
+        mode.value = 0;
+        if (canceled) {
+          topValue.value = withTiming(moveStart.value, slide);
+          offsetX.value = withTiming(0, slide);
+          return;
+        }
+        const startX = g.left ? bindingWidth / 2 : g.width - bindingWidth / 2;
+        const toLeft = startX + offsetX.value < g.width / 2;
+        const nextTop = topValue.value;
+        if (toLeft === g.left) {
+          offsetX.value = withTiming(0, slide);
+          scheduleOnRN(savePosition, nextTop, g.left ? 'left' : 'right');
+          return;
+        }
+        const across = g.width - bindingWidth;
+        offsetX.value = withTiming(toLeft ? -across : across, slide, finished => {
+          if (finished) scheduleOnRN(savePosition, nextTop, toLeft ? 'left' : 'right');
+        });
         return;
       }
+      mode.value = 0;
       const wasOpen = targetOpen.value;
       const next = canceled ? wasOpen : wasOpen
         ? progress.value > 1 - releaseDistance
@@ -128,7 +158,10 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
       if (next !== wasOpen) scheduleOnRN(updateOpen, next);
     },
   });
-  const track = useAnimatedStyle(() => ({ top: topValue.value, transform: [{ translateX: (1 - progress.value) * panelWidth }] }));
+  const track = useAnimatedStyle(() => ({
+    top: topValue.value,
+    transform: [{ translateX: (geometry.value.left ? -1 : 1) * (1 - progress.value) * geometry.value.panelWidth + offsetX.value }],
+  }));
 
   useEffect(() => {
     if (hidden !== false || !open || Platform.OS !== 'android') return;
@@ -192,35 +225,37 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
     <KeyboardAvoidingView pointerEvents="box-none" behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
       <View
         pointerEvents="box-none"
-        style={[styles.viewport, { marginRight: rightGap }]}
+        style={[styles.viewport, { marginLeft: leftGap, marginRight: rightGap }]}
         onLayout={({ nativeEvent: { layout } }) => setBounds(current => current?.width === layout.width && current.height === layout.height ? current : { width: layout.width, height: layout.height })}
       >
-        <Animated.View pointerEvents="box-none" style={[styles.notebook, track, { height: panelHeight, width: panelWidth + bindingTouchWidth }]}>
-          <View pointerEvents="none" style={[styles.paper, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]} />
+        <Animated.View pointerEvents="box-none" style={[styles.notebook, left ? styles.notebookLeft : styles.notebookRight, track, { height: panelHeight, width: panelWidth + bindingTouchWidth }]}>
+          <View pointerEvents="none" style={[styles.paper, left ? styles.paperLeft : styles.paperRight, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]} />
           {/* While closed, only the visible tab takes touches, so controls under the screen edge stay tappable. */}
           <View pointerEvents="box-none" style={styles.binding}>
           <GestureDetector gesture={pan}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={open ? 'Push quick notes closed' : 'Open quick notes'}
-              accessibilityHint={open ? 'Swipe toward the screen edge or tap to close' : 'Swipe inward or tap to open. Drag up or down to move it.'}
-              accessibilityActions={open ? undefined : [{ name: 'increment', label: 'Move up' }, { name: 'decrement', label: 'Move down' }]}
-              onAccessibilityAction={({ nativeEvent }) => setRatio(ratio + (nativeEvent.actionName === 'increment' ? -0.08 : 0.08))}
+              accessibilityHint={open ? 'Swipe toward the screen edge or tap to close' : 'Swipe inward or tap to open. Drag it up, down or across to move it.'}
+              accessibilityActions={open ? undefined : [{ name: 'increment', label: 'Move up' }, { name: 'decrement', label: 'Move down' }, { name: 'moveSide', label: left ? 'Move to right edge' : 'Move to left edge' }]}
+              onAccessibilityAction={({ nativeEvent }) => nativeEvent.actionName === 'moveSide'
+                ? setPosition({ ...position, side: left ? 'right' : 'left' })
+                : setPosition({ ...position, ratio: position.ratio + (nativeEvent.actionName === 'increment' ? -0.08 : 0.08) })}
               accessibilityState={{ expanded: open }}
               onPress={({ nativeEvent }) => {
                 // The browser may emit a click after a drag ends over the moving tab.
                 if (Platform.OS === 'web' && 'detail' in nativeEvent && nativeEvent.detail !== 0 && didDrag.value) return;
                 setDockOpen(!open);
               }}
-              style={[styles.bindingHit, { width: open ? bindingTouchWidth : closedTouchWidth }]}
+              style={[styles.bindingHit, left ? { left: 0 } : { right: 0 }, { width: open ? bindingTouchWidth : closedTouchWidth }]}
             >
-              <View pointerEvents="none" aria-hidden testID="quick-notes-binding" style={styles.bindingDetails}>
-                <View style={styles.rings}>
+              <View pointerEvents="none" aria-hidden testID="quick-notes-binding" style={[styles.bindingDetails, left ? { left: 0 } : { right: 0 }]}>
+                <View style={[styles.rings, left ? styles.ringsLeft : styles.ringsRight]}>
                   {Array.from({ length: Math.max(2, Math.min(10, Math.floor(panelHeight / 22))) }, (_, index) => (
                     <View key={index} style={[styles.ring, { borderColor: theme.colors.textSecondary }]} />
                   ))}
                 </View>
-                <Text style={[styles.tabLabel, { color: accent }]}>Notes</Text>
+                <Text style={[styles.tabLabel, left ? styles.tabLabelLeft : styles.tabLabelRight, { color: accent }]}>Notes</Text>
               </View>
             </Pressable>
           </GestureDetector>
@@ -274,17 +309,26 @@ export function QuickNotesDock({ openSignal = 0, onSaved }: QuickNotesDockProps 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 10 },
   viewport: { flex: 1, overflow: 'hidden' },
-  notebook: { position: 'absolute', right: 0, flexDirection: 'row' },
+  notebook: { position: 'absolute' },
+  // On the right edge the binding sits left of the page; on the left edge, right of it.
+  notebookRight: { right: 0, flexDirection: 'row' },
+  notebookLeft: { left: 0, flexDirection: 'row-reverse' },
   paper: {
-    ...StyleSheet.absoluteFill, left: bindingTouchWidth - bindingWidth + 6, borderWidth: 1, borderRadius: 16,
+    position: 'absolute', top: 0, bottom: 0, borderWidth: 1, borderRadius: 16,
     shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 15, elevation: 4,
   },
+  paperRight: { left: bindingTouchWidth - bindingWidth + 6, right: 0 },
+  paperLeft: { left: 0, right: bindingTouchWidth - bindingWidth + 6 },
   binding: { width: bindingTouchWidth },
-  bindingHit: { position: 'absolute', top: 0, bottom: 0, right: 0 },
-  bindingDetails: { position: 'absolute', right: 0, top: 0, bottom: 0, width: bindingWidth, justifyContent: 'center' },
-  rings: { position: 'absolute', top: 14, bottom: 14, left: 1, justifyContent: 'space-between' },
+  bindingHit: { position: 'absolute', top: 0, bottom: 0 },
+  bindingDetails: { position: 'absolute', top: 0, bottom: 0, width: bindingWidth, justifyContent: 'center' },
+  rings: { position: 'absolute', top: 14, bottom: 14, justifyContent: 'space-between' },
+  ringsRight: { left: 1 },
+  ringsLeft: { right: 1, transform: [{ scaleX: -1 }] },
   ring: { width: 11, height: 7, borderWidth: 1, borderTopLeftRadius: 6, borderBottomLeftRadius: 6, borderTopRightRadius: 2, borderBottomRightRadius: 2, transform: [{ rotate: '-6deg' }] },
-  tabLabel: { position: 'absolute', left: -7, width: 52, textAlign: 'center', fontSize: 11, fontWeight: '700', transform: [{ rotate: '-90deg' }] },
+  tabLabel: { position: 'absolute', width: 52, textAlign: 'center', fontSize: 11, fontWeight: '700' },
+  tabLabelRight: { left: -7, transform: [{ rotate: '-90deg' }] },
+  tabLabelLeft: { left: bindingWidth - 52 + 7, transform: [{ rotate: '90deg' }] },
   panel: { flex: 1, minHeight: 0, paddingRight: 1 },
   header: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, paddingLeft: 12, paddingRight: 5, paddingVertical: 6 },
   title: { flex: 1, fontSize: 15, fontWeight: '700' },

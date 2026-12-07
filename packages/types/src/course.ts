@@ -200,3 +200,10 @@ export interface GradeSubmissionInput {
   feedback?: string;
 }
 
+
+/** Program and year level of a class, with the institute's programs to choose from. */
+export interface CourseClassDetails {
+  yearLevel: number | null;
+  programId: string | null;
+  programs: { id: string; code: string; name: string }[];
+}
