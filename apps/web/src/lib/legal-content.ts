@@ -1,4 +1,4 @@
-export const POLICY_UPDATED = "1 November 2026";
+export const POLICY_UPDATED = "8 December 2026";
 
 export type PolicySection = {
   id: string;
@@ -84,7 +84,22 @@ export const privacy: PolicyDocument = {
     },
     {
       id: "cookies-and-device-storage", title: "Cookies and device storage",
-      paragraphs: ["The web app uses the lumina_session cookie to maintain your authenticated session. It is inaccessible to page scripts and uses secure transport in production. Sessions currently have a maximum lifetime of seven days and expire after thirty minutes of inactivity; signing out ends the current session.", "The app also uses browser or device storage for preferences, local learning state, and supported offline features. The mobile app stores sign-in credentials in device secure storage and may store cached learning data locally. Shared devices can retain local data after a session ends: sign out and clear site or app data when appropriate. Blocking required cookies prevents web sign-in; clearing device data can remove local preferences or unsynced work. Notification permission can be managed through your device settings."],
+      paragraphs: [
+        "CdM LMS sets only cookies that the service needs to work. It does not use advertising, analytics, or cross-site tracking cookies, so there is no optional cookie to accept or decline. Every cookie below is inaccessible to page scripts and uses secure transport in production.",
+      ],
+      items: [
+        "lumina_session (named __Host-lumina_session on secure deployments): keeps you signed in. A session lasts at most seven days and ends after thirty minutes of inactivity or when you sign out.",
+        "lumina_admin_mfa: confirms an administrator's second sign-in step. It lasts ten minutes and is sent only to the verification step, not to other pages.",
+        "github_oauth_state: protects the GitHub connection step against forged requests. It lasts ten minutes and is set only when you choose to connect GitHub.",
+        "Embedded YouTube videos load from youtube-nocookie.com, which does not set cookies until you play a video. Playing it is subject to YouTube's own privacy policy.",
+      ],
+    },
+    {
+      id: "device-storage", title: "Browser and device storage",
+      paragraphs: [
+        "The app keeps some information in your browser or device so features work as expected: display preferences such as theme and layout, dismissed tips and tours, autosaved drafts of forms and answers, flashcard and study progress, and supported offline data. The mobile app stores sign-in credentials in device secure storage and may cache learning data locally.",
+        "This storage stays on your device and is not used for tracking. Shared or laboratory computers can keep local data after a session ends: sign out and clear site or app data when appropriate. Blocking the cookies above prevents web sign-in; clearing device data can remove preferences or unsynced work. Notification permission can be managed through your device settings.",
+      ],
     },
     {
       id: "automated-tools", title: "Assessment monitoring and automated tools",

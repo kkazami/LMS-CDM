@@ -155,15 +155,16 @@ export default function KxCommentThread({
     }
   }, [lightboxImage]);
 
-  // Load saved comment votes from localStorage
+  // Comment votes live on this device only, keyed per user so a shared
+  // computer never shows one student's votes to the next.
+  const voteStorageKey = currentUserId ? `kx_comment_votes:${currentUserId}` : null;
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("kx_comment_votes");
-      if (saved) {
-        setCommentVotes(JSON.parse(saved));
-      }
+      localStorage.removeItem("kx_comment_votes"); // legacy key shared by every user
+      const saved = voteStorageKey ? localStorage.getItem(voteStorageKey) : null;
+      setCommentVotes(saved ? JSON.parse(saved) : {});
     } catch {}
-  }, []);
+  }, [voteStorageKey]);
 
   const handleVoteComment = (
     commentId: string,
@@ -188,7 +189,7 @@ export default function KxCommentThread({
       };
 
       try {
-        localStorage.setItem("kx_comment_votes", JSON.stringify(next));
+        if (voteStorageKey) localStorage.setItem(voteStorageKey, JSON.stringify(next));
       } catch {}
 
       return next;

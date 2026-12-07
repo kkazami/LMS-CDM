@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, type ComponentProps } from "react";
+import { parseMediaEmbed } from "@/lib/ite/media-preview";
 import { useParams } from "next/navigation";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
@@ -244,12 +245,9 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
     }
   }, [isText, url]);
 
-  // Parse YouTube
-  let youtubeUrl = null;
-  if (isLink && (url.includes('youtube.com') || url.includes('youtu.be'))) {
-    const videoId = url.split('v=')[1]?.split('&')[0] || url.split('youtu.be/')[1]?.split('?')[0];
-    if (videoId) youtubeUrl = `https://www.youtube.com/embed/${videoId}`;
-  }
+  // YouTube links play through youtube-nocookie.com so Google sets no tracking cookies.
+  const embed = isLink ? parseMediaEmbed(url) : null;
+  const youtubeUrl = embed?.ok && embed.provider === 'youtube' ? embed.embedUrl : null;
 
   // Colors for highlights
   const colors = [
@@ -367,7 +365,12 @@ export default function DocumentViewer({ url, attachmentId, userId, type, fileNa
             <div className="w-full h-full p-4">
               <iframe
                 src={youtubeUrl}
+                title={fileName ? `${fileName} video` : "Embedded video"}
                 className="w-full h-full rounded-2xl shadow-xs border border-slate-200/80 dark:border-white/5"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                loading="lazy"
                 allowFullScreen
               />
             </div>
