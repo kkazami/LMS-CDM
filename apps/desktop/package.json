@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "productName": "CdM LMS Admin Console",
   "description": "Administrator desktop console for CdM LMS.",
+  "author": "Colegio de Montalban",
   "main": "dist/electron/main.js",
   "scripts": {
     "dev": "electron -r tsx electron/main.ts",

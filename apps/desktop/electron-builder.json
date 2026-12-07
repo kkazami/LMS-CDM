@@ -1,6 +1,7 @@
 {
   "appId": "com.lumina.lms.admin",
   "productName": "CdM LMS Admin",
+  "copyright": "Copyright © 2026 Colegio de Montalban",
   "directories": {
     "output": "dist/packages"
   },

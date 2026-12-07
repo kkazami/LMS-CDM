@@ -91,3 +91,8 @@ next-env.d.ts
 *.key
 *.p12
 *.pfx
+
+# Android signing keys: never commit (see apps/mobile/plugins/withReleaseSigning.js)
+*.jks
+*.keystore
+!**/android/app/debug.keystore

@@ -28,6 +28,10 @@
     },
     "android": {
       "package": "com.lumina.lms",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0F1117"
@@ -68,7 +72,8 @@
           "backgroundColor": "#0F1117"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withReleaseSigning"
     ],
     "web": {
       "output": "single"

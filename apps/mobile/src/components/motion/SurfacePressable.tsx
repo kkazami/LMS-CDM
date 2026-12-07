@@ -10,7 +10,8 @@ const AnimatedSurface = forwardRef<React.ComponentRef<typeof Pressable>, Pressab
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  return <AnimatedPressable ref={ref} {...props}
+  // Reanimated types its ref against a second copy of React's types; the runtime node is the same Pressable.
+  return <AnimatedPressable ref={ref as React.ComponentProps<typeof AnimatedPressable>['ref']} {...props}
     style={[typeof style === 'function' ? style({ pressed }) : style, animatedStyle]}
     onPressIn={event => { setPressed(true); if (!reduced && !props.disabled) scale.value = withTiming(0.98, { duration: 120 }); onPressIn?.(event); }}
     onPressOut={event => { setPressed(false); scale.value = withTiming(1, { duration: reduced ? 0 : 120 }); onPressOut?.(event); }} />;

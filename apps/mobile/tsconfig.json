@@ -6,7 +6,8 @@
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "customConditions": []
   },
   "include": [
     "**/*.ts",

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "echo lint mobile",
     "doctor": "npx expo-doctor",
-    "prebuild": "expo prebuild --clean"
+    "prebuild": "expo prebuild --clean",
+    "build": "node scripts/build-apk.mjs"
   },
   "dependencies": {
     "@expo/dom-webview": "~58.0.2",
