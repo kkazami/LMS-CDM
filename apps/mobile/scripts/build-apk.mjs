@@ -13,7 +13,7 @@
 // LMS_UPLOAD_STORE_FILE, LMS_UPLOAD_STORE_PASSWORD, LMS_UPLOAD_KEY_ALIAS,
 // LMS_UPLOAD_KEY_PASSWORD. They are passed to Gradle and never written to disk.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -74,6 +74,26 @@ if (!env.JAVA_HOME) {
 // 5. Regenerate android/ from app.json so it matches the installed Expo SDK.
 if (!skipPrebuild) run('pnpm', ['exec', 'expo', 'prebuild', '--clean', '--platform', 'android', '--no-install'], { cwd: root, env });
 else if (!existsSync(path.join(root, 'android'))) fail('android/ does not exist; run without --skip-prebuild.');
+
+// 5b. CMake: the Android Gradle default (3.22) loops forever on Windows with
+// libraries that use file(GLOB ... CONFIGURE_DEPENDS) ("build.ninja still
+// dirty after 100 tries"). Use the newest CMake installed in the SDK instead.
+const sdkDir = env.ANDROID_HOME || env.ANDROID_SDK_ROOT;
+const cmakeVersions = existsSync(path.join(sdkDir, 'cmake'))
+  ? readdirSync(path.join(sdkDir, 'cmake')).filter((v) => /^\d+\.\d+\.\d+$/.test(v))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  : [];
+const newestCmake = cmakeVersions.at(-1);
+if (newestCmake && newestCmake.localeCompare('3.24.0', undefined, { numeric: true }) >= 0) {
+  const localProps = path.join(root, 'android', 'local.properties');
+  const cmakeDir = path.join(sdkDir, 'cmake', newestCmake).replaceAll('\\', '\\\\').replace(':', '\\:');
+  const current = existsSync(localProps) ? readFileSync(localProps, 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('cmake.dir=')) : [];
+  writeFileSync(localProps, [...current, `cmake.dir=${cmakeDir}`].join('\n') + '\n');
+  console.log(`CMake: ${newestCmake}`);
+} else if (isWindows) {
+  console.warn('\n⚠ Only CMake 3.22 is installed. If the build loops with "build.ninja still dirty",');
+  console.warn('  install CMake 3.31 from Android Studio > SDK Manager > SDK Tools > CMake.');
+}
 
 // 6. Build
 const gradlew = path.join(root, 'android', isWindows ? 'gradlew.bat' : 'gradlew');
