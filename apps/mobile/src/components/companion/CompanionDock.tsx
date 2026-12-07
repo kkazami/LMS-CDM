@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useReducedMo
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { EyeOff, MessageCircle, Sparkles } from 'lucide-react-native';
-import { PERSONAS, REACTIONS, SLEEP_AFTER_MS, companionInfo, dragTilt, nextReaction, pick, type ReactionId } from '@lms/companions';
+import { PERSONAS, REACTIONS, SLEEP_AFTER_MS, companionInfo, nextReaction, pick, type ReactionId } from '@lms/companions';
 import type { CompanionNudge } from '@lms/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useQuickNotesShortcut } from '../../hooks/useQuickNotesShortcut';
@@ -162,7 +162,8 @@ export function CompanionDock() {
       const g = geometry.value;
       x.value = Math.max(0, Math.min(g.width - SIZE, start.value.x + translationX));
       y.value = Math.max(g.minY - 30, Math.min(g.maxY + 30, start.value.y + translationY));
-      tilt.value = dragTilt(velocityX);
+      // Same math as dragTilt in @lms/companions, inlined: gesture callbacks run on the UI thread and can only call worklets.
+      tilt.value = Math.max(-14, Math.min(14, velocityX / 90));
     },
     onDeactivate() {
       const g = geometry.value;

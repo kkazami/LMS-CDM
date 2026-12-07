@@ -8,6 +8,7 @@ import {
   RefreshControl,
   TouchableOpacity,
   Alert,
+  ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -55,6 +56,11 @@ export default function StudentFlashcardsListScreen() {
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   const [decks, setDecks] = useState<FlashcardDeck[]>([]);
+  // ICS: filter decks by tag (tags belong to decks; cards have none of their own).
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const allTags = Array.from(new Set(decks.flatMap(deck => deck.tags ?? []).map(tag => tag.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const activeTag = calm && tagFilter && allTags.includes(tagFilter) ? tagFilter : null;
+  const visibleDecks = activeTag ? decks.filter(deck => (deck.tags ?? []).some(tag => tag.trim() === activeTag)) : decks;
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -218,8 +224,21 @@ export default function StudentFlashcardsListScreen() {
           </View>
         ) : (
           <FlatList
-            data={decks}
+            data={visibleDecks}
             keyExtractor={(item) => item.id}
+            ListHeaderComponent={calm && allTags.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }} accessibilityLabel="Filter decks by tag">
+                {[null, ...allTags].map(tag => {
+                  const on = activeTag === tag;
+                  return (
+                    <TouchableOpacity key={tag ?? '__all'} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setTagFilter(tag)}
+                      style={{ minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderColor: on ? theme.colors.primary : theme.colors.border, backgroundColor: on ? `${theme.colors.primary}1F` : theme.colors.card }}>
+                      <Text style={{ color: theme.colors.text, fontWeight: '600', fontSize: 14 }}>{tag ? `#${tag}` : 'All decks'}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : undefined}
             contentContainerStyle={[styles.listContent, { padding: s(spacing.lg) }]}
             refreshControl={
               <RefreshControl

@@ -1188,16 +1188,9 @@ export default function StudentCourseHubScreen() {
                 </Text>
 
                 {(!grades?.items || grades.items.length === 0) ? (
-                  <Card
-                    style={[
-                      styles.emptyCard,
-                      {
-                        padding: s(spacing.xxxl),
-                        borderRadius: radius.lg,
-                        borderColor: theme.colors.border,
-                      },
-                    ]}
-                  >
+                  <Card style={{ borderRadius: radius.lg, borderColor: theme.colors.border }}>
+                    {/* Card pads children in an inner view, so center them in our own. */}
+                    <View style={[styles.emptyCard, { paddingHorizontal: s(spacing.sm), paddingVertical: s(spacing.xl) }]}>
                     <Award size={s(40)} color={theme.colors.textSecondary} />
                     <Text
                       style={[
@@ -1217,6 +1210,7 @@ export default function StudentCourseHubScreen() {
                     >
                       Grades for assignments and quizzes in this course will be listed here.
                     </Text>
+                    </View>
                   </Card>
                 ) : (
                   <PagedContent items={grades.items}>{(item) => (

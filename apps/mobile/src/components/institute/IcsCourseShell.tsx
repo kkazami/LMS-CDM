@@ -91,7 +91,7 @@ export function IcsCourseNavigation<T extends string>({ tabs, active, onSelect, 
     {canToggle && <SurfacePressable accessibilityRole="button" accessibilityLabel={labeled ? 'Show icons only' : 'Show tab labels'} accessibilityState={{ expanded: labeled }} onPress={() => setShowLabels(value => !value)} style={styles.labelToggle}>
       {labeled ? <ChevronLeft size={16} color={theme.colors.textSecondary} /> : <ChevronRight size={16} color={theme.colors.textSecondary} />}
     </SurfacePressable>}
-    <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ flexGrow: 1 }}
+    <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={isIcsV2 ? { flexGrow: 1, paddingHorizontal: 4 } : { flexGrow: 1 }}
       scrollEventThrottle={32}
       onLayout={event => { viewport.current = event.nativeEvent.layout.width; updateEdges(); }}
       onContentSizeChange={width => { content.current = width; updateEdges(); }}
@@ -102,7 +102,9 @@ export function IcsCourseNavigation<T extends string>({ tabs, active, onSelect, 
         const color = selected ? theme.isDark ? '#FFAE79' : '#B84400' : theme.colors.textSecondary;
         return <SurfacePressable key={id} accessibilityRole="tab" accessibilityLabel={accessibilityLabel || `${label} tab`} accessibilityHint={count ? `${count} pending` : undefined} accessibilityState={{ selected }} onPress={() => onSelect(id)}
           onLayout={event => { positions.current[id] = event.nativeEvent.layout.x; }}
-          style={[styles.tab, labeled && styles.labeledTab, isIcsV2 && styles.tabV2, { borderBottomColor: selected ? theme.colors.primary : 'transparent' }]}>
+          style={[styles.tab, labeled && styles.labeledTab, isIcsV2 && styles.tabV2, { borderBottomColor: !isIcsV2 && selected ? theme.colors.primary : 'transparent' }]}>
+          {/* v2: the underline hugs the label instead of the whole (stretchable) tab. */}
+          {isIcsV2 && selected && <View pointerEvents="none" style={[styles.underlineV2, { backgroundColor: theme.colors.primary }]} />}
           {!isIcsV2 && <Icon size={18} color={color} />}
           {labeled && <Text style={{ color: isIcsV2 && !selected ? theme.colors.textSecondary : color, fontSize: isIcsV2 ? 15 : 13, fontWeight: selected ? (isIcsV2 ? '600' : '700') : '500' }}>{label}</Text>}
           {count > 0 && <Text style={styles.pendingCount}>{count > 99 ? '99+' : count}</Text>}
@@ -134,6 +136,7 @@ const styles = StyleSheet.create({
   pendingCount: { position: 'absolute', right: 1, top: 1, backgroundColor: '#B42318', borderRadius: 8, color: '#FFFFFF', paddingHorizontal: 3, fontSize: 10 },
   edge: { position: 'absolute', top: 0, bottom: 1, width: 28 },
   moreTabs: { position: 'absolute', right: 0, top: 0, bottom: 1, width: 52, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 8 },
-  tabV2: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 14, borderBottomWidth: 2.5 },
+  tabV2: { flex: 0, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 14, borderBottomWidth: 0 },
+  underlineV2: { position: 'absolute', left: 14, right: 14, bottom: 0, height: 2.5, borderRadius: 2 },
   tab: { minWidth: 48, minHeight: 48, flex: 1, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 2 },
 });

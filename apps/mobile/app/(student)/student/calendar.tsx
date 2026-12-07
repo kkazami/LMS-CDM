@@ -1,6 +1,7 @@
 import { Text } from '../../../src/components/ui/Text';
 import React, { useEffect, useState } from 'react';
 import { FlatList, SectionList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDays, ChevronRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import type { LmsCalendarEvent } from '@lms/types';
@@ -30,6 +31,7 @@ function dayLabel(key: string) {
 
 export default function StudentAgenda() {
   const api = useAuthStore(s => s.api), user = useAuthStore(s => s.user), theme = useTheme(), router = useRouter();
+  const insets = useSafeAreaInsets();
   const [events, setEvents] = useState<LmsCalendarEvent[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [showPast, setShowPast] = useState(false);
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -60,7 +62,8 @@ export default function StudentAgenda() {
       if (last?.title === title) last.data.push(event); else sections.push({ title, data: [event] });
     }
     const accent = icsInk(theme.isDark);
-    return <Screen withBottomInset scrollable={false}><AppHeader showBack title="Agenda" />
+    // Pushed page with no tab bar: the list runs to the screen edge, clear of the home indicator.
+    return <Screen scrollable={false}><AppHeader showBack title="Agenda" />
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
         <SegmentedControl accessibilityLabel="Which events" value={showPast ? 'ALL' : 'UPCOMING'} onChange={value => setShowPast(value === 'ALL')}
           options={[{ value: 'UPCOMING', label: 'Upcoming' }, { value: 'ALL', label: 'Include past' }]} />
@@ -68,7 +71,7 @@ export default function StudentAgenda() {
       {!!error && <ErrorBanner message={error} onRetry={load} />}
       {loading && !events.length ? <View style={{ padding: 16, gap: 12 }}><SkeletonBlock height={72} width="100%" /><SkeletonBlock height={72} width="100%" /></View> : <SectionList
         sections={sections} keyExtractor={item => item.id} stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} onRefresh={load} refreshing={loading}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }} onRefresh={load} refreshing={loading}
         ListEmptyComponent={<EmptyState icon={CalendarDays} title="Nothing scheduled" message="Classes, deadlines and campus events will show up here." />}
         renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[agenda.day, { color: theme.colors.text }]}>{section.title}</Text>}
         renderItem={({ item }) => {

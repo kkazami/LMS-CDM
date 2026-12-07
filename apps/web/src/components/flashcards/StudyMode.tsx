@@ -6,6 +6,7 @@ import type { FlashcardCard, FlashcardStudyStats } from "@/lib/lms-types";
 import FocusButton from "@/components/focus/FocusButton";
 import { panel, primaryButton, secondaryButton } from "./styles";
 import { BADGES_EARNED_EVENT } from "@/lib/gamification/badge-links";
+import IcsReviewSession from "./IcsReviewSession";
 import {
   ArrowLeft,
   Lightbulb,
@@ -131,6 +132,9 @@ export default function StudyMode({
   const params = useParams();
   const institute = (params?.institute as string) || "";
   const isIte = institute.toLowerCase() === "ite";
+  const isIcs = institute.toLowerCase() === "ics";
+  // ICS uses the Bad / OK / Good spaced-repetition session for flip cards.
+  const [icsReview, setIcsReview] = useState<null | { filter?: ("bad" | "ok")[] }>(null);
 
   // ── Remote data ──
   const [allCards, setAllCards] = useState<FlashcardCard[]>([]);
@@ -423,6 +427,17 @@ export default function StudyMode({
   // PHASE: MODE SELECTOR
   // ─────────────────────────────────────────────────────────────────────────
 
+  if (isIcs && icsReview) {
+    return (
+      <IcsReviewSession
+        deckId={deckId} deckTitle={deckTitle} deckColor={deckColor}
+        cards={allCards} onCardsChange={setAllCards}
+        initialFilter={icsReview.filter}
+        onExit={() => setIcsReview(null)}
+      />
+    );
+  }
+
   if (phase === "mode-select") {
     const incorrectCards = allCards.filter(
       (c) => c.progress?.status === "incorrect"
@@ -439,7 +454,7 @@ export default function StudyMode({
         id: "flashcard",
         icon: <Layers className="h-7 w-7" />,
         title: "Flashcards",
-        desc: "Classic flip cards. Rate your confidence after each answer.",
+        desc: isIcs ? "Flip, rate Bad, OK or Good, and weak cards come back sooner." : "Classic flip cards. Rate your confidence after each answer.",
       },
       {
         id: "multiple-choice",
@@ -499,7 +514,7 @@ export default function StudyMode({
           {modes.map((m) => (
             <button
               key={m.id}
-              onClick={() => startSession(m.id)}
+              onClick={() => (isIcs && m.id === "flashcard" ? setIcsReview({}) : startSession(m.id))}
               className={`flex min-w-0 cursor-pointer flex-col items-start p-4 text-left hover:border-(--focus-ring) sm:p-5 ${panel}`}
             >
               <span className="mb-3 grid size-10 place-items-center rounded-lg bg-canvas text-primary-theme">{m.icon}</span>
@@ -521,7 +536,7 @@ export default function StudyMode({
         {/* Practice incorrect only shortcut */}
         {incorrectCards.length > 0 && (
           <button
-            onClick={() => startSession("flashcard", incorrectCards)}
+            onClick={() => (isIcs ? setIcsReview({ filter: ["bad", "ok"] }) : startSession("flashcard", incorrectCards))}
             className="w-full flex items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-rose-200 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/10 py-4 text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:border-rose-300 dark:hover:border-rose-500/40 transition-all cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />

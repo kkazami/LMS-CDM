@@ -2,6 +2,8 @@ import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
 import { Text } from '../../../../src/components/ui/Text';
 import React, { useEffect, useRef, useState } from 'react';
 import { FlashcardPractice } from '../../../../src/components/institute/FlashcardPractice';
+import { IcsFlashcardSession } from '../../../../src/components/institute/IcsFlashcardSession';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
 import {
   View,
   StyleSheet,
@@ -44,6 +46,7 @@ export default function StudentFlashcardStudyScreen() {
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
   const { s, font, maxFontSizeMultiplier } = useResponsive();
+  const { isIcsV2 } = useMobilePresentation();
 
   const [cards, setCards] = useState<FlashcardCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -161,11 +164,25 @@ export default function StudentFlashcardStudyScreen() {
     completionKey.current = `cards-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   };
 
+  const updateCards = (next: FlashcardCard[]) => {
+    cardsRef.current = next;
+    setCards(next);
+    if (deckId) void setCachedData(`deck_cards_${deckId}`, next);
+  };
+
+  // ICS: Bad / OK / Good ratings with spaced repetition, filters, swap and typing mode.
+  if (isIcsV2 && !loading && cards.length > 0 && deckId) return <IcsFlashcardSession
+    deckId={deckId} title={deckTitle || 'Study flashcards'} cards={cards} onCardsChange={updateCards}
+    onClose={() => router.back()}
+    onEdit={() => router.replace({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId, deckTitle } })}
+    notice={(message, dismiss) => (message ? <ErrorBanner message={message} onDismiss={dismiss} /> : errorMessage ? <ErrorBanner message={errorMessage} onDismiss={() => setErrorMessage(null)} /> : null)}
+  />;
+
   if (!loading && currentCard && !sessionCompleted) return <FlashcardPractice
     card={currentCard} title={deckTitle || 'Study flashcards'} index={currentIndex} count={cards.length}
     flipped={isFlipped} saving={saving} showHint={showHint}
     onHint={() => setShowHint(value => !value)} onFlip={() => setIsFlipped(value => !value)}
-    onClose={() => router.back()} onRate={rating => { void handleResponse(rating); }}
+    onClose={() => router.back()} onRate={rating => { void handleResponse(rating === 'good' ? 'correct' : 'incorrect'); }}
     onEdit={() => router.replace({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId, deckTitle } })}
     notice={errorMessage ? <ErrorBanner message={errorMessage} onDismiss={() => setErrorMessage(null)} /> : null}
   />;

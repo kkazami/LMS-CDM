@@ -18,3 +18,4 @@ export * from './user-preferences';
 export * from './bridge';
 export * from './mobile-dashboard';
 export * from './assistant';
+export * from './flashcard-review';

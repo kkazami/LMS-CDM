@@ -405,11 +405,12 @@ export function createApiClient(config: ApiClientConfig) {
       getCards: (deckId: string) =>
         request<FlashcardCard[]>(`/api/flashcards/cards?deckId=${deckId}`).then(cards => ({ cards })),
 
-      recordProgress: (cardId: string, selfRating: 'knew_it' | 'still_learning', idempotencyKey?: string) =>
-        request<{ correct: boolean; correctAnswer: string }>('/api/flashcards/progress', {
+      /** `rating` (ICS Bad/OK/Good) is ignored by older backends, which fall back to `selfRating`. */
+      recordProgress: (cardId: string, selfRating: 'knew_it' | 'still_learning', idempotencyKey?: string, rating?: 'bad' | 'ok' | 'good') =>
+        request<{ correct: boolean; correctAnswer: string; rating?: string; dueAt?: string }>('/api/flashcards/progress', {
           method: 'POST',
           headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
-          body: JSON.stringify({ cardId, selfRating }),
+          body: JSON.stringify(rating ? { cardId, selfRating, rating } : { cardId, selfRating }),
         }),
 
       completeSession: (deckId: string, stats: { cardsReviewed: number; durationSeconds: number; idempotencyKey: string }) =>

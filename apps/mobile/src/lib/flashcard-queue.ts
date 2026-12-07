@@ -1,7 +1,8 @@
 import { useAuthStore } from '../stores/auth-store';
 import { newOperationKey, readStudentDraft, writeStudentDraft } from './student-drafts';
 import { studentScope, scopeIsCurrent } from './student-scope';
-type Review = { cardId: string; selfRating: 'knew_it' | 'still_learning'; key: string };
+type Rating = 'bad' | 'ok' | 'good';
+type Review = { cardId: string; selfRating: 'knew_it' | 'still_learning'; key: string; rating?: Rating };
 type Completion = { deckId: string; cardsReviewed: number; durationSeconds: number; idempotencyKey: string };
 type Queue = { reviews: Review[]; completions: Completion[] };
 let operations: Promise<unknown> = Promise.resolve();
@@ -10,12 +11,12 @@ function serialized<T>(work: () => Promise<T>): Promise<T> {
   operations = next;
   return next;
 }
-export function queueCardReview(cardId: string, selfRating: Review['selfRating']) {
+export function queueCardReview(cardId: string, selfRating: Review['selfRating'], rating?: Rating) {
   const scope = studentScope();
   return serialized(async () => {
     if (!scopeIsCurrent(scope)) throw new Error('Sign-in changed. Reopen your deck.');
     const queue = await readStudentDraft<Queue>('flashcard_queue') ?? { reviews: [], completions: [] };
-    queue.reviews.push({ cardId, selfRating, key: newOperationKey() });
+    queue.reviews.push({ cardId, selfRating, key: newOperationKey(), ...(rating ? { rating } : {}) });
     await writeStudentDraft('flashcard_queue', queue);
   });
 }
@@ -40,7 +41,7 @@ export function syncCardQueue() {
     while (queue.reviews.length) {
       if (!scopeIsCurrent(scope)) throw new Error('Sign-in changed.');
       const review = queue.reviews[0];
-      await api.flashcards.recordProgress(review.cardId, review.selfRating, review.key);
+      await api.flashcards.recordProgress(review.cardId, review.selfRating, review.key, review.rating);
       if (!scopeIsCurrent(scope)) throw new Error('Sign-in changed.');
       queue.reviews.shift();
       await writeStudentDraft('flashcard_queue', queue);

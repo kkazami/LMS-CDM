@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { earnedBadgeHref } from "@/lib/gamification/badge-links";
-import { X, Sparkles, Flame, CheckCircle2, ArrowRight } from "lucide-react";
+import { X, Flame, Check, ChevronRight } from "lucide-react";
 import { useLoginRewardStore } from "@/stores/login-reward-store";
 import CountUpNumber from "@/features/interactive-activities/codelab/components/analytics/CountUpNumber";
 import BadgeIcon from "@/components/common/BadgeIcon";
@@ -19,6 +19,16 @@ interface LoginRewardModalProps {
   totalExp?: number;
   newBadges?: UnnotifiedBadge[];
   instituteCode?: string;
+  /** The institute's accent (the portal renders outside the themed shell). */
+  accent?: string;
+}
+
+/** Dark ink on light accents (IBE gold), white on the rest. */
+function inkOn(hex: string) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex);
+  if (!m) return "#FFFFFF";
+  const [r, g, b] = m.slice(1).map(v => parseInt(v, 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? "#111827" : "#FFFFFF";
 }
 
 function getPHTDateString(): string {
@@ -32,10 +42,10 @@ export default function LoginRewardModal({
   totalExp = 0,
   newBadges = [],
   instituteCode,
+  accent = "#F97316",
 }: LoginRewardModalProps) {
   const params = useParams();
   const currentInstitute = (instituteCode || (params?.institute as string) || "").toLowerCase();
-  const isIte = currentInstitute === "ite";
 
   const { shown, markShown } = useLoginRewardStore();
   const [isOpen, setIsOpen] = useState(false);
@@ -124,156 +134,116 @@ export default function LoginRewardModal({
 
   if (!isOpen || !mounted) return null;
 
-  const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const now = new Date();
   const utc = now.getTime() + now.getTimezoneOffset() * 60000;
   const phtNow = new Date(utc + 8 * 3600000);
-  const currentDayIndex = (phtNow.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
+  const today = (phtNow.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
+  // Only the days actually inside the current streak are marked (this week only).
+  const streakStart = today - (displayStreak - 1);
+  const message = displayStreak >= 7
+    ? "A full week of showing up. Keep it going."
+    : displayStreak === 1
+      ? "Welcome back. Sign in tomorrow to start a streak."
+      : `You've signed in ${displayStreak} days in a row. Come back tomorrow to keep it going.`;
+  const badge = newBadges[0];
 
   const modalContent = (
     <div
-      role="dialog"
-      aria-modal="true"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
-      onTouchEnd={(e) => {
-        if (e.target === e.currentTarget) {
-          e.preventDefault();
-          handleClose();
-        }
-      }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm transition-opacity duration-200"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-3 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
-      <div className="relative w-full max-w-md max-h-[calc(100dvh-60px)] overflow-y-auto bg-white dark:bg-[#141721] border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl p-5 sm:p-8 text-center transition-all duration-200">
-        {/* Ambient Top Glow */}
-        <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 ${isIte ? "bg-blue-500/20" : "bg-orange-500/20"} blur-3xl rounded-full pointer-events-none`} />
-
-        {/* Close Button */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-reward-title"
+        style={{ "--reward-accent": accent, "--reward-ink": inkOn(accent) } as React.CSSProperties}
+        className="relative w-full max-w-sm max-h-[calc(100dvh-32px)] overflow-y-auto rounded-3xl border border-theme bg-surface p-6 text-left shadow-xl"
+      >
         <button
           type="button"
           onClick={handleClose}
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center touch-manipulation"
-          aria-label="Close modal"
+          className="absolute right-3 top-3 grid size-11 cursor-pointer place-items-center rounded-xl text-secondary-theme hover:bg-canvas hover:text-primary-theme"
+          aria-label="Close"
         >
-          <X className="w-5 h-5" />
+          <X aria-hidden="true" className="size-5" />
         </button>
 
-        {/* Animated Bouncing Flame */}
-        <div className="flex justify-center my-2">
-          <div className={`relative inline-flex items-center justify-center p-4 rounded-3xl ${
-            isIte
-              ? "bg-blue-500/10 dark:bg-blue-500/15 border border-blue-500/20"
-              : "bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/20"
-          }`}>
-            <span className="text-6xl animate-flame-bounce select-none">🔥</span>
+        <span aria-hidden="true" className="grid size-11 place-items-center rounded-2xl bg-[color-mix(in_srgb,var(--reward-accent)_14%,transparent)] text-(--reward-accent)">
+          <Flame className="size-5.5" />
+        </span>
+        <h2 id="login-reward-title" className="mt-4 text-xl font-semibold tracking-tight text-primary-theme">
+          {displayStreak}-day streak
+        </h2>
+        <p className="mt-1 text-sm/6 text-secondary-theme">{message}</p>
+
+        <dl className="mt-5 grid grid-cols-2 divide-x divide-(--border-color) rounded-2xl bg-canvas py-3">
+          <div className="px-4">
+            <dt className="text-xs text-secondary-theme">Earned today</dt>
+            <dd className="mt-0.5 text-base font-semibold tabular-nums text-primary-theme">+<CountUpNumber value={expEarned} duration={700} /> EXP</dd>
           </div>
-        </div>
-
-        {/* Streak Title & Message */}
-        <div className="mt-4 space-y-1">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-[#F0F2F8] tracking-tight">
-            Day {displayStreak} Login Streak!
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-[#8B92A5]">
-            {displayStreak >= 7
-              ? "You're on fire! Unstoppable consistency."
-              : "Great to see you! Keep the streak going tomorrow."}
-          </p>
-        </div>
-
-        {/* EXP Reward & Level Tier Pill */}
-        <div className="my-5 flex items-center justify-center gap-3">
-          <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${
-            isIte
-              ? "bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-blue-600 dark:text-blue-400"
-              : "bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900/40 text-orange-600 dark:text-orange-400"
-          } text-sm font-black font-mono`}>
-            <Sparkles className={`w-4 h-4 ${isIte ? "text-blue-500" : "text-orange-500"}`} />
-            +<CountUpNumber value={expEarned} duration={900} /> EXP
+          <div className="px-4">
+            <dt className="text-xs text-secondary-theme">Level</dt>
+            <dd className="mt-0.5 text-base font-semibold text-primary-theme">{levelInfo.level} <span className="font-normal text-secondary-theme">· {tierConfig.label}</span></dd>
           </div>
+        </dl>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-[#F0F2F8]">
-            <span>{tierConfig.icon}</span>
-            <span>{tierConfig.label} (Lv. {levelInfo.level})</span>
+        <div className="mt-5">
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-semibold text-primary-theme">This week</p>
+            <p className="text-xs text-secondary-theme">Resets at midnight PHT</p>
           </div>
-        </div>
-
-        {/* 7-Day Streak Calendar */}
-        <div className="mb-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1A1D27] border border-slate-100 dark:border-white/5">
-          <div className={`flex items-center justify-between text-[11px] font-bold ${
-            isIte ? "text-slate-600 dark:text-slate-300" : "text-slate-400 dark:text-[#555C72]"
-          } mb-2 px-1`}>
-            <span>Weekly Progress (Resets 12:00 AM PHT)</span>
-            <span className={`flex items-center gap-1 ${isIte ? "text-blue-600 dark:text-blue-400" : "text-orange-500"}`}>
-              <Flame className={`w-3.5 h-3.5 ${isIte ? "fill-blue-600 dark:fill-blue-400" : "fill-orange-500"}`} /> {displayStreak} Days
-            </span>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5">
-            {daysOfWeek.map((day, idx) => {
-              const isPastOrToday = idx <= currentDayIndex;
-              const isToday = idx === currentDayIndex;
-
+          <ol className="mt-3 grid grid-cols-7 gap-1" aria-label="Sign-ins this week">
+            {days.map((day, idx) => {
+              const done = idx <= today && idx >= streakStart;
+              const isToday = idx === today;
               return (
-                <div
-                  key={day}
-                  className={`flex flex-col items-center gap-1 py-1.5 rounded-xl transition-all ${
-                    isToday
-                      ? isIte
-                        ? "bg-blue-600 text-white font-bold shadow-md shadow-blue-500/20"
-                        : "bg-orange-500 text-white font-bold shadow-md shadow-orange-500/20"
-                      : isPastOrToday
-                      ? isIte
-                        ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 font-semibold"
-                        : "bg-orange-500/15 text-orange-600 dark:text-orange-400 font-semibold"
-                      : isIte
-                      ? "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-medium"
-                      : "bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-600"
-                  }`}
-                >
-                  <span className="text-[10px] uppercase font-mono">{day}</span>
-                  {isPastOrToday ? (
-                    <CheckCircle2 className={`w-3.5 h-3.5 ${isToday ? "text-white" : isIte ? "text-blue-500" : "text-orange-500"}`} />
-                  ) : (
-                    <div className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-white/10" />
-                  )}
-                </div>
+                <li key={idx} className="flex flex-col items-center gap-1.5" aria-label={`${dayNames[idx]}${done ? ", signed in" : ""}${isToday ? ", today" : ""}`}>
+                  <span className={`text-[11px] ${isToday ? "font-semibold text-primary-theme" : "text-secondary-theme"}`}>{day}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`grid size-8 place-items-center rounded-full ${
+                      done
+                        ? "bg-(--reward-accent) text-(--reward-ink)"
+                        : isToday
+                          ? "border-2 border-(--reward-accent)"
+                          : "border border-theme"
+                    }`}
+                  >
+                    {done && <Check className="size-4" strokeWidth={3} />}
+                  </span>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </div>
 
-        {/* New Badge Unlocked Preview (if any) */}
-        {newBadges.length > 0 && currentInstitute && (
-          <Link href={earnedBadgeHref(currentInstitute, newBadges[0].badgeRuleId)} onClick={handleClose} className="mb-5 flex items-center gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-3 text-left hover:bg-amber-500/15">
-            <div className="p-2 rounded-xl bg-amber-500/20 shrink-0">
-              <BadgeIcon name={newBadges[0].definition?.iconName || "Trophy"} className="w-5 h-5 text-amber-500" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400">
-                New Badge Unlocked!
-              </span>
-              <p className="text-xs font-bold text-slate-900 dark:text-[#F0F2F8] truncate">
-                {newBadges[0].definition?.name || "Achievement"}
-              </p>
-            </div>
-            <ArrowRight aria-hidden="true" className="size-4 text-amber-600 dark:text-amber-400" />
+        {badge && currentInstitute && (
+          <Link
+            href={earnedBadgeHref(currentInstitute, badge.badgeRuleId)}
+            onClick={handleClose}
+            className="mt-5 flex items-center gap-3 rounded-2xl border border-theme p-3 hover:bg-canvas"
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-canvas">
+              <BadgeIcon name={badge.definition?.iconName || "Trophy"} className="size-4.5 text-primary-theme" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-secondary-theme">New badge</span>
+              <span className="block truncate text-sm font-semibold text-primary-theme">{badge.definition?.name || "Achievement"}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 text-secondary-theme" />
           </Link>
         )}
 
-        {/* Action Button */}
         <button
           type="button"
           onClick={handleClose}
-          className={`w-full py-3 px-4 rounded-2xl ${
-            isIte
-              ? "bg-blue-600 hover:bg-blue-700 shadow-blue-500/25"
-              : "bg-[#F97316] hover:bg-[#EA580C] shadow-orange-500/25"
-          } text-white font-bold text-sm shadow-lg transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] touch-manipulation min-h-[48px]`}
+          className="mt-6 inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-(--action-bg) px-4 text-sm font-semibold text-(--action-ink) hover:bg-(--action-hover) active:scale-[0.99]"
         >
-          <span>Claim & Continue</span>
-          <ArrowRight className="w-4 h-4" />
+          Continue
         </button>
       </div>
     </div>

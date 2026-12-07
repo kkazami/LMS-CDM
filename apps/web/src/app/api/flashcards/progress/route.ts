@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireWorkspaceSession } from "../../workspace/_shared";
+import { nextSchedule, readSchedule } from "@lms/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ function requireStudentRole(role: string): NextResponse | null {
 const progressSchema = z.object({
   cardId: z.string().min(1),
   selfRating: z.enum(["knew_it", "still_learning"]),
+  /** ICS Bad / OK / Good rating with spaced repetition. Older clients send only selfRating. */
+  rating: z.enum(["bad", "ok", "good"]).optional(),
 });
 
 export async function POST(request: Request) {
@@ -59,10 +62,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Card not found." }, { status: 404 });
   }
 
-  const isCorrect = parsed.data.selfRating === "knew_it";
+  const rating = parsed.data.rating;
+  const isCorrect = rating ? rating === "good" : parsed.data.selfRating === "knew_it";
 
   try {
     const result = await studentMutationReceipt(session.user.id, 'flashcard-review', request.headers.get('idempotency-key'), parsed.data, async tx => {
+      if (rating) {
+        const now = new Date();
+        const existing = await tx.flashcardProgress.findUnique({
+          where: { cardId_userId: { cardId: card.id, userId: session.user.id } },
+          select: { status: true, attemptCount: true, lastAnswer: true, lastReviewedAt: true },
+        });
+        const schedule = nextSchedule(readSchedule(existing ? { ...existing, lastReviewedAt: existing.lastReviewedAt?.toISOString() ?? null } : null), rating, now);
+        const status = isCorrect ? 'correct' : 'incorrect';
+        await tx.flashcardProgress.upsert({
+          where: { cardId_userId: { cardId: card.id, userId: session.user.id } },
+          create: { cardId: card.id, userId: session.user.id, status, attemptCount: 1, correctCount: isCorrect ? 1 : 0, lastAnswer: JSON.stringify(schedule), lastReviewedAt: now },
+          update: { status, attemptCount: { increment: 1 }, correctCount: { increment: isCorrect ? 1 : 0 }, lastAnswer: JSON.stringify(schedule), lastReviewedAt: now },
+        });
+        return { correct: isCorrect, correctAnswer: card.back, rating, dueAt: schedule.dueAt };
+      }
       await tx.flashcardProgress.upsert({
         where: { cardId_userId: { cardId: card.id, userId: session.user.id } },
         create: { cardId: card.id, userId: session.user.id, status: isCorrect ? 'correct' : 'incorrect', attemptCount: 1, correctCount: isCorrect ? 1 : 0, lastAnswer: parsed.data.selfRating, lastReviewedAt: new Date() },

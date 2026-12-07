@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useParams } from "next/navigation";
 import type { FlashcardDeck } from "@/lib/lms-types";
 import DeckCard from "./DeckCard";
 import DeckDetailView from "./DeckDetailView";
@@ -54,6 +55,11 @@ export default function FlashcardDashboard({
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCourse, setFilterCourse] = useState<string>("");
   const [showFilters, setShowFilters] = useState(false);
+  // ICS: filter decks by tag (tags belong to decks; cards have none of their own).
+  const params = useParams();
+  const isIcs = String(params?.institute ?? "").toLowerCase() === "ics";
+  const [filterTag, setFilterTag] = useState("");
+  const allTags = useMemo(() => Array.from(new Set(decks.flatMap(d => d.tags.map(t => t.trim())).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [decks]);
 
   // New deck form state
   const [newTitle, setNewTitle] = useState("");
@@ -86,8 +92,12 @@ export default function FlashcardDashboard({
       result = result.filter((d) => d.courseId === filterCourse);
     }
 
+    if (isIcs && filterTag) {
+      result = result.filter((d) => d.tags.some((t) => t.trim() === filterTag));
+    }
+
     return result;
-  }, [decks, searchQuery, filterCourse]);
+  }, [decks, searchQuery, filterCourse, isIcs, filterTag]);
 
   const handleCreateDeck = async () => {
     if (!newTitle.trim()) {
@@ -229,7 +239,7 @@ export default function FlashcardDashboard({
           )}
         </div>
         <button type="button" onClick={() => setShowFilters(value => !value)} aria-expanded={showFilters} aria-controls="flashcard-filters" className={secondaryButton}>
-          <SlidersHorizontal aria-hidden="true" className="size-4" /> Filters{filterCourse ? " (1)" : ""}
+          <SlidersHorizontal aria-hidden="true" className="size-4" /> Filters{(filterCourse ? 1 : 0) + (isIcs && filterTag ? 1 : 0) ? ` (${(filterCourse ? 1 : 0) + (isIcs && filterTag ? 1 : 0)})` : ""}
         </button>
       </div>
 
@@ -242,16 +252,29 @@ export default function FlashcardDashboard({
               {courseOptions.map((c) => <option key={c.id} value={c.id}>{c.code} â€” {c.title}</option>)}
             </select>
           </div>
-          {filterCourse && <button type="button" onClick={() => setFilterCourse("")} className={secondaryButton}>Clear filter</button>}
+          {(filterCourse || filterTag) && <button type="button" onClick={() => { setFilterCourse(""); setFilterTag(""); }} className={secondaryButton}>Clear filters</button>}
         </div>
+        {isIcs && allTags.length > 0 && (
+          <fieldset className="mt-4">
+            <legend className="mb-2 text-sm font-semibold text-primary-theme">Tag</legend>
+            <div className="flex flex-wrap gap-2">
+              {["", ...allTags].map((tag) => (
+                <button key={tag || "__all"} type="button" aria-pressed={filterTag === tag} onClick={() => setFilterTag(tag)}
+                  className={`min-h-10 cursor-pointer rounded-full border px-3.5 text-sm font-semibold ${filterTag === tag ? "border-(--focus-ring) bg-canvas text-primary-theme" : "border-theme text-secondary-theme hover:bg-canvas"}`}>
+                  {tag ? `#${tag}` : "All tags"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
       </div>
 
       {filteredDecks.length === 0 ? (
         <div className={`flex flex-col items-center px-4 py-12 text-center ${panel}`}>
           <span className="mb-4 grid size-12 place-items-center rounded-xl bg-canvas text-primary-theme"><FlashcardIcon aria-hidden="true" className="size-6" /></span>
-          <h2 className="text-lg font-semibold text-primary-theme">{searchQuery || filterCourse ? "No matching decks" : "No decks yet"}</h2>
-          <p className="mt-1 max-w-sm text-sm/6 text-secondary-theme">{searchQuery || filterCourse ? "Try a different search or course filter." : "Create a deck to start adding and reviewing cards."}</p>
-          {!searchQuery && !filterCourse && (
+          <h2 className="text-lg font-semibold text-primary-theme">{searchQuery || filterCourse || filterTag ? "No matching decks" : "No decks yet"}</h2>
+          <p className="mt-1 max-w-sm text-sm/6 text-secondary-theme">{searchQuery || filterCourse || filterTag ? "Try a different search or filter." : "Create a deck to start adding and reviewing cards."}</p>
+          {!searchQuery && !filterCourse && !filterTag && (
             <button type="button" onClick={() => setCreateOpen(true)} className={`mt-4 ${primaryButton}`}>
               <Plus aria-hidden="true" className="size-4" /> Create a deck
             </button>

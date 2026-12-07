@@ -199,13 +199,15 @@ export default function DashboardLayout({
       {isStudent && (
         <>
           <BadgeToastProvider instituteCode={instituteCode} />
-          {loginRewardExp > 0 && (
+          {/* The native app shows its own reward, so not inside its WebViews. */}
+          {loginRewardExp > 0 && nativeFeature === false && (
             <LoginRewardModal
               userId={userId}
               streakCurrent={streakCurrent}
               expEarned={loginRewardExp}
               totalExp={exp}
               instituteCode={instituteCode}
+              accent={theme.colors.primary}
             />
           )}
           {nativeFeature === false && <FloatingStudyTimer />}

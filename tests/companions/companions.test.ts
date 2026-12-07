@@ -154,3 +154,20 @@ test("the assistant prompt keeps students' work their own and grounds facts in L
   assert.equal(conversationTitle("  What's due\n this week?  "), "What's due this week?");
   assert.ok(conversationTitle("x".repeat(100)).length <= 58);
 });
+
+test("mobile drag gesture callbacks call only worklet-safe code (a plain JS call there crashes the app)", () => {
+  const source = fs.readFileSync(path.join(root, "apps/mobile/src/components/companion/CompanionDock.tsx"), "utf8");
+  const start = source.indexOf("usePanGesture({");
+  assert.ok(start > 0, "CompanionDock uses usePanGesture");
+  let depth = 0, end = start + "usePanGesture(".length;
+  for (; end < source.length; end++) {
+    if (source[end] === "{") depth++;
+    else if (source[end] === "}" && --depth === 0) break;
+  }
+  const gesture = source.slice(start, end);
+  const imported = /import \{([^}]+)\} from '@lms\/companions'/.exec(source)?.[1].split(",").map((s) => s.trim().replace(/^type\s+/, "")) ?? [];
+  for (const name of imported) assert.equal(gesture.includes(`${name}(`), false, `${name}() is not a worklet`);
+  const calls = [...gesture.matchAll(/\b([A-Za-z_$][\w$]*)\(/g)].map((m) => m[1]);
+  const allowed = new Set(["usePanGesture", "onBegin", "onActivate", "onUpdate", "onDeactivate", "max", "min", "withTiming", "withSpring", "scheduleOnRN"]);
+  assert.deepEqual(calls.filter((c) => !allowed.has(c)), [], "only Math, Reanimated helpers and scheduleOnRN run inside the gesture");
+});
