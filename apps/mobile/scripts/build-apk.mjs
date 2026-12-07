@@ -4,6 +4,10 @@
 //   pnpm --filter mobile build                 signed with your upload keystore
 //   pnpm --filter mobile build --debug-signed  local test build with the debug key
 //   pnpm --filter mobile build --skip-prebuild reuse the current android/ folder
+//   pnpm --filter mobile build --all-abis      also include x86/x86_64 (emulators)
+//
+// By default only phone CPUs (arm64-v8a, armeabi-v7a) are built with two Gradle
+// workers, which keeps the native build within a few GB of memory.
 //
 // Signing values come from the environment (see plugins/withReleaseSigning.js):
 // LMS_UPLOAD_STORE_FILE, LMS_UPLOAD_STORE_PASSWORD, LMS_UPLOAD_KEY_ALIAS,
@@ -17,6 +21,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const debugSigned = args.has('--debug-signed');
 const skipPrebuild = args.has('--skip-prebuild');
+const allAbis = args.has('--all-abis');
 const isWindows = process.platform === 'win32';
 
 function fail(message) {
@@ -71,7 +76,15 @@ if (!skipPrebuild) run('pnpm', ['exec', 'expo', 'prebuild', '--clean', '--platfo
 else if (!existsSync(path.join(root, 'android'))) fail('android/ does not exist; run without --skip-prebuild.');
 
 // 6. Build
-run(path.join(root, 'android', isWindows ? 'gradlew.bat' : 'gradlew'), ['assembleRelease'], { cwd: path.join(root, 'android'), env });
+const gradlew = path.join(root, 'android', isWindows ? 'gradlew.bat' : 'gradlew');
+const gradleArgs = ['assembleRelease', '--max-workers=2'];
+if (!allAbis) gradleArgs.push('-PreactNativeArchitectures=arm64-v8a,armeabi-v7a');
+console.log(`
+› gradlew ${gradleArgs.join(' ')}`);
+const gradle = spawnSync(gradlew, gradleArgs, { cwd: path.join(root, 'android'), env, stdio: 'inherit', shell: isWindows });
+// Gradle and Kotlin daemons keep gigabytes of memory after the build.
+spawnSync(gradlew, ['--stop'], { cwd: path.join(root, 'android'), env, stdio: 'ignore', shell: isWindows });
+if (gradle.status !== 0) fail('Gradle build failed. If the log shows "insufficient memory", close other apps and retry with --skip-prebuild.');
 
 // 7. Collect the APK
 const built = path.join(root, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');

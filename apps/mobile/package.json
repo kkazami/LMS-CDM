@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "echo lint mobile",
     "doctor": "npx expo-doctor",
-    "prebuild": "expo prebuild --clean",
+    "native:prebuild": "expo prebuild --clean",
     "build": "node scripts/build-apk.mjs"
   },
   "dependencies": {
