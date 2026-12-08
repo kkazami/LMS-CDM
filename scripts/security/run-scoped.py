@@ -33,7 +33,7 @@ def copy(src,dst):
  assert src.is_file() and not src.is_symlink() and not src.name.startswith('.env')
  dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
 def stage(folder):
- allowed=['apps/web/src','apps/mobile/src','apps/mobile/app','apps/desktop/electron','apps/desktop/renderer','scripts/security','packages','scripts','tests/harness','tests/harness-integration']
+ allowed=['apps/web/src','apps/mobile/src','apps/mobile/app','apps/mobile/plugins','apps/desktop/electron','apps/desktop/renderer','scripts/security','packages','scripts','tests/harness','tests/harness-integration']
  for rel in allowed:
   for base,dirs,files in os.walk(ROOT/rel,followlinks=False):
    dirs[:]=[d for d in dirs if d not in ['node_modules','.git','.next','dist'] and not (Path(base)/d).is_symlink()]
