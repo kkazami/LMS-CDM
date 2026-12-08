@@ -40,13 +40,19 @@ interface FileInfo {
   slideTitles: string[] | null;
 }
 
-interface ConvertFlashcardsModalProps {
-  attachmentId: string;
-  attachmentName: string;
-  courseId: string;
+type ConvertFlashcardsModalProps = {
   instituteCode: string;
   onClose: () => void;
-}
+  /** Called with the new deck id after saving; without it the dialog links to the Flashcards page. */
+  onSaved?: (deckId: string) => void;
+} & (
+  | { source?: "material"; attachmentId: string; attachmentName: string; courseId: string }
+  /** ICS Flashcards tab: the student picks a file from their device. */
+  | { source: "upload"; attachmentId?: undefined; attachmentName?: undefined; courseId?: undefined }
+);
+
+const UPLOAD_ACCEPT = ".pdf,.pptx,.docx,.txt,.csv";
+const UPLOAD_MAX_MB = 25;
 
 type ModalStep =
   | "idle"
@@ -172,8 +178,8 @@ function PageThumbnail({ pageNumber, isSelected, onToggle, pdf }: PageThumbnailP
   );
 }
 
-function PdfPagePicker({ attachmentId, totalPages, selectedPages, onToggle }: {
-  attachmentId: string;
+function PdfPagePicker({ file, totalPages, selectedPages, onToggle }: {
+  file: string | File;
   totalPages: number;
   selectedPages: Set<number>;
   onToggle: (pageNumber: number) => void;
@@ -190,7 +196,7 @@ function PdfPagePicker({ attachmentId, totalPages, selectedPages, onToggle }: {
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#1A1D27]">
       {!failed && <div hidden>
-        <Document file={materialPreviewUrl(attachmentId)} onLoadSuccess={setPdf} onLoadError={() => setFailed(true)} />
+        <Document file={file} onLoadSuccess={setPdf} onLoadError={() => setFailed(true)} />
       </div>}
       {!pdf && <p role="status" className="mb-3 text-sm text-slate-600 dark:text-slate-300">
         {failed ? 'Thumbnails are unavailable. You can still select pages by number.' : 'Loading thumbnails. You can already select pages by number.'}
@@ -206,17 +212,16 @@ function PdfPagePicker({ attachmentId, totalPages, selectedPages, onToggle }: {
 
 // ── Main Modal Component ───────────────────────────────────────────────────
 
-export default function ConvertFlashcardsModal({
-  attachmentId,
-  attachmentName,
-  courseId,
-  instituteCode,
-  onClose,
-}: ConvertFlashcardsModalProps) {
+export default function ConvertFlashcardsModal(props: ConvertFlashcardsModalProps) {
+  const { attachmentId, courseId, instituteCode, onClose, onSaved } = props;
+  const isUpload = props.source === "upload";
+  const [file, setFile] = useState<File | null>(null);
+  const [savedDeckId, setSavedDeckId] = useState<string | null>(null);
+  const attachmentName = isUpload ? file?.name ?? "" : props.attachmentName ?? "";
   const [step, setStep] = useState<ModalStep>("idle");
   const [cards, setCards] = useState<RawCard[]>([]);
   const [deckTitle, setDeckTitle] = useState(
-    `${attachmentName.replace(/\.[^.]+$/, "")} Flashcards`
+    attachmentName ? `${attachmentName.replace(/\.[^.]+$/, "")} Flashcards` : ""
   );
   const [errorMessage, setErrorMessage] = useState("");
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -246,13 +251,47 @@ export default function ConvertFlashcardsModal({
   const totalCount = fileInfo?.totalPages ?? fileInfo?.totalSlides ?? 0;
   const selectionTooLarge = selectedCount > 500 && selectedCount !== totalCount;
 
+  function chooseFile(next: File | null) {
+    setErrorMessage("");
+    if (!next) return setFile(null);
+    if (!/\.(pdf|pptx|docx|txt|csv)$/i.test(next.name)) {
+      setFile(null);
+      setErrorMessage("Choose a PDF, PowerPoint (.pptx), Word (.docx), TXT, or CSV file.");
+      return;
+    }
+    if (next.size > UPLOAD_MAX_MB * 1024 * 1024) {
+      setFile(null);
+      setErrorMessage(`Choose a file smaller than ${UPLOAD_MAX_MB} MB.`);
+      return;
+    }
+    setFile(next);
+    setFileInfo(null);
+    setDeckTitle(`${next.name.replace(/\.[^.]+$/, "")} Flashcards`);
+  }
+
+  /** Upload mode sends the file itself; it is read once and never stored. */
+  function uploadRequest(action: "inspect" | "generate", filters?: { selectedPages?: number[]; selectedSlides?: number[] } | null) {
+    const body = new FormData();
+    body.append("file", file as File);
+    body.append("action", action);
+    if (filters?.selectedPages) body.append("selectedPages", JSON.stringify(filters.selectedPages));
+    if (filters?.selectedSlides) body.append("selectedSlides", JSON.stringify(filters.selectedSlides));
+    return fetch("/api/flashcards/auto-generate", { method: "POST", body, signal: AbortSignal.timeout(120_000) });
+  }
+
   // ── Step 1: Inspect the file (get page/slide count) ──
   async function handleStartGenerate() {
+    if (isUpload && !file) {
+      setErrorMessage("Choose a file first.");
+      return;
+    }
     setStep("inspecting");
     setErrorMessage("");
 
     try {
-      const res = await fetch(`/api/flashcards/file-info?attachmentId=${encodeURIComponent(attachmentId)}`, { signal: AbortSignal.timeout(20_000) });
+      const res = isUpload
+        ? await uploadRequest("inspect")
+        : await fetch(`/api/flashcards/file-info?attachmentId=${encodeURIComponent(attachmentId ?? "")}`, { signal: AbortSignal.timeout(20_000) });
       const info: FileInfo & { message?: string } = await res.json();
       if (!res.ok) {
         setErrorMessage(info.message || 'Could not read this file. Try again.');
@@ -296,7 +335,7 @@ export default function ConvertFlashcardsModal({
     setErrorMessage("");
 
     try {
-      const res = await fetch("/api/flashcards/auto-generate", {
+      const res = isUpload ? await uploadRequest("generate", filters) : await fetch("/api/flashcards/auto-generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -350,12 +389,14 @@ export default function ConvertFlashcardsModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          attachmentId,
-          courseId,
+          ...(isUpload ? { sourceName: attachmentName } : { attachmentId, courseId }),
           save: true,
-          deckTitle,
+          deckTitle: deckTitle.trim(),
           deckColor: theme.colors.primary,
-          cards,
+          // Drop cards left empty while editing; the server rejects them.
+          cards: cards
+            .map((card) => ({ front: card.front.trim(), back: card.back.trim(), ...(card.hint?.trim() ? { hint: card.hint.trim() } : {}) }))
+            .filter((card) => card.front && card.back),
         }),
       });
 
@@ -367,6 +408,7 @@ export default function ConvertFlashcardsModal({
         return;
       }
 
+      setSavedDeckId(typeof data.deckId === "string" ? data.deckId : null);
       setStep("done");
     } catch {
       setErrorMessage("Network error while saving. Please try again.");
@@ -459,11 +501,11 @@ export default function ConvertFlashcardsModal({
             </div>
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-bold sm:text-lg">
-                Convert to Flashcards
+                {isUpload ? "Generate flashcards from a file" : "Convert to Flashcards"}
               </h2>
-              <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-300">
+              {attachmentName && <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-300">
                 {attachmentName}
-              </p>
+              </p>}
             </div>
           </div>
           <button
@@ -486,14 +528,35 @@ export default function ConvertFlashcardsModal({
                 <FileText className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-[#F0F2F8] mb-2">
-                Ready to Generate
+                {isUpload ? "Choose a file" : "Ready to Generate"}
               </h3>
-              <p className="text-sm text-slate-500 dark:text-[#8B92A5] max-w-sm mb-6">
-                We'll automatically scan <strong>{attachmentName}</strong> to extract key terms, definitions, and important concepts into study flashcards.
-              </p>
+              {isUpload ? (
+                <div className="mb-6 w-full max-w-md">
+                  <p className="mb-4 text-sm text-slate-500 dark:text-[#8B92A5]">
+                    Pick lecture notes, slides, or a reviewer. We&apos;ll find key terms, definitions, and lists and turn them into flashcards you can edit before saving.
+                  </p>
+                  <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600 hover:border-emerald-500 hover:bg-emerald-500/5 focus-within:border-emerald-500 dark:border-white/15 dark:text-slate-300">
+                    <span className="font-semibold text-slate-900 dark:text-[#F0F2F8]">{file ? file.name : "Select a file"}</span>
+                    <span className="text-xs">PDF, PowerPoint (.pptx), Word (.docx), TXT or CSV · up to {UPLOAD_MAX_MB} MB</span>
+                    <input
+                      type="file"
+                      accept={UPLOAD_ACCEPT}
+                      className="sr-only"
+                      onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                  <p className="mt-2 text-xs text-slate-500 dark:text-[#8B92A5]">Your file is only read to make the cards; it isn&apos;t saved.</p>
+                  {errorMessage && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{errorMessage}</p>}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500 dark:text-[#8B92A5] max-w-sm mb-6">
+                  We'll automatically scan <strong>{attachmentName}</strong> to extract key terms, definitions, and important concepts into study flashcards.
+                </p>
+              )}
               <button
                 onClick={handleStartGenerate}
-                className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition-all shadow-sm cursor-pointer"
+                disabled={isUpload && !file}
+                className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles className="h-4 w-4" />
                 Generate Flashcards
@@ -567,7 +630,7 @@ export default function ConvertFlashcardsModal({
                     </div>
                   </div>
 
-                  <PdfPagePicker attachmentId={attachmentId} totalPages={fileInfo.totalPages} selectedPages={selectedPages} onToggle={togglePage} />
+                  <PdfPagePicker file={isUpload && file ? file : materialPreviewUrl(attachmentId ?? "")} totalPages={fileInfo.totalPages} selectedPages={selectedPages} onToggle={togglePage} />
                 </div>
               )}
 
@@ -904,13 +967,22 @@ export default function ConvertFlashcardsModal({
                 with {cards.length} cards has been saved to your library.
               </p>
               <div className="flex gap-3">
-                <a
+                {onSaved && savedDeckId ? (
+                  <button
+                    type="button"
+                    onClick={() => onSaved(savedDeckId)}
+                    className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-all cursor-pointer"
+                  >
+                    <Layers className="h-4 w-4" />
+                    Open deck
+                  </button>
+                ) : <a
                   href={`/${instituteCode}/flashcards`}
                   className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-all cursor-pointer"
                 >
                   <Layers className="h-4 w-4" />
                   Go to Flashcards
-                </a>
+                </a>}
                 <button
                   onClick={onClose}
                   className="rounded-xl border border-slate-200 dark:border-white/10 px-5 py-2.5 text-sm font-medium text-slate-600 dark:text-[#8B92A5] hover:bg-slate-50 dark:hover:bg-white/5 transition-all cursor-pointer"

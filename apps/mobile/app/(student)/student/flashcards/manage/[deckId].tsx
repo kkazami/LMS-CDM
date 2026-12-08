@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Layers, Pencil, Plus, Trash2 } from 'lucide-react-native';
+import { Layers, Pencil, Plus, Share2, Trash2 } from 'lucide-react-native';
 import type { FlashcardCard } from '@lms/types';
 import { AppHeader, ErrorBanner, FormModal, HeaderIconButton, SavedDataHint, Screen } from '../../../../../src/components/ui';
 import { Text } from '../../../../../src/components/ui/Text';
@@ -13,6 +13,7 @@ import { useAuthStore } from '../../../../../src/stores/auth-store';
 import { fetchWithCache, friendlyError } from '../../../../../src/lib/cached-load';
 import { setCachedData } from '../../../../../src/lib/offline-storage';
 import { readStudentDraft, writeStudentDraft } from '../../../../../src/lib/student-drafts';
+import { isIcsUser } from '../../../../../src/lib/ite-eligibility';
 
 type CardDraft = { front: string; back: string; hint: string };
 const empty: CardDraft = { front: '', back: '', hint: '' };
@@ -23,6 +24,7 @@ export default function ManageDeckCardsScreen() {
   const router = useRouter();
   const theme = useTheme();
   const api = useAuthStore(s => s.api);
+  const isIcs = isIcsUser(useAuthStore(s => s.user));
   const cacheKey = `deck_cards_${deckId}`;
 
   const [cards, setCards] = useState<FlashcardCard[]>([]);
@@ -130,6 +132,8 @@ export default function ManageDeckCardsScreen() {
             <SavedDataHint visible={stale && !error} label="cards" onRetry={load} />
             {cards.length > 0 && <Button title="Practice this deck" variant="outline" icon={Layers}
               onPress={() => router.push({ pathname: '/student/flashcards/[deckId]' as any, params: { deckId, deckTitle } })} />}
+            {isIcs && cards.length > 0 && <Button title="Share with classmates" variant="ghost" icon={Share2}
+              onPress={() => router.push({ pathname: '/student/flashcards/share/[deckId]' as any, params: { deckId, deckTitle } })} />}
           </>}
           ListEmptyComponent={error ? undefined : <EmptyState icon={Layers} title="No cards yet" message="Add a question and answer to start practicing this deck." actionLabel="Add a card" onAction={() => openEditor()} />}
           renderItem={({ item, index }) => (

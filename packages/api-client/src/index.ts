@@ -25,6 +25,11 @@ import type {
   FlashcardDeck,
   FlashcardCard,
   FlashcardCardProgress,
+  FlashcardFileInfo,
+  GeneratedFlashcard,
+  FlashcardShareRecipient,
+  ReceivedFlashcardShare,
+  FlashcardShareDetail,
   GamificationProfile,
   StudentBadge,
   LoginRewardResult,
@@ -168,6 +173,14 @@ export function createApiClient(config: ApiClientConfig) {
       clearTimeout(timer);
       options.signal?.removeEventListener('abort', abort);
     }
+  }
+
+  /** Multipart body with the picked file plus text fields, built the same way as file uploads. */
+  async function flashcardUploadBody(uri: string, name: string, mimeType: string, fields: Record<string, string>): Promise<FormData> {
+    const body = config.createUploadBody ? await config.createUploadBody(uri, name, mimeType) : new FormData();
+    if (!config.createUploadBody) body.append('file', { uri, name, type: mimeType } as any);
+    for (const [key, value] of Object.entries(fields)) body.append(key, value);
+    return body;
   }
 
   return {
@@ -440,6 +453,55 @@ export function createApiClient(config: ApiClientConfig) {
       deleteCard: (cardId: string) =>
         request<{ ok: boolean; deletedCount: number }>(`/api/flashcards/cards?id=${encodeURIComponent(cardId)}`, {
           method: 'DELETE',
+        }),
+
+      /**
+       * ICS: read a file from the device and turn it into flashcards. The file is
+       * not stored. `inspect` returns the page/slide count; `generate` returns cards.
+       */
+      inspectFile: async (fileUri: string, fileName: string, mimeType: string) =>
+        request<FlashcardFileInfo>('/api/flashcards/auto-generate', {
+          method: 'POST',
+          body: await flashcardUploadBody(fileUri, fileName, mimeType, { action: 'inspect' }),
+        }, 120000),
+
+      generateFromFile: async (fileUri: string, fileName: string, mimeType: string, selection: { selectedPages?: number[]; selectedSlides?: number[] } = {}) =>
+        request<{ cards: GeneratedFlashcard[]; fileName: string; cardCount: number }>('/api/flashcards/auto-generate', {
+          method: 'POST',
+          body: await flashcardUploadBody(fileUri, fileName, mimeType, {
+            action: 'generate',
+            ...(selection.selectedPages?.length ? { selectedPages: JSON.stringify(selection.selectedPages) } : {}),
+            ...(selection.selectedSlides?.length ? { selectedSlides: JSON.stringify(selection.selectedSlides) } : {}),
+          }),
+        }, 120000),
+
+      saveGeneratedDeck: (data: { deckTitle: string; sourceName: string; deckColor?: string; cards: GeneratedFlashcard[] }) =>
+        request<{ deckId: string; saved: boolean }>('/api/flashcards/auto-generate', {
+          method: 'POST',
+          body: JSON.stringify({ ...data, save: true }),
+        }),
+
+      /** ICS: decks classmates sent you that are waiting to be added or dismissed. */
+      listSharedWithMe: () =>
+        request<{ shares: ReceivedFlashcardShare[] }>('/api/flashcards/shares'),
+
+      getSharedDeck: (shareId: string) =>
+        request<FlashcardShareDetail>(`/api/flashcards/shares?id=${encodeURIComponent(shareId)}`),
+
+      /** `add` copies the deck into your decks and returns the copy. */
+      respondToShare: (shareId: string, action: 'add' | 'dismiss') =>
+        request<{ ok?: boolean; deck?: FlashcardDeck }>('/api/flashcards/shares', {
+          method: 'PATCH',
+          body: JSON.stringify({ id: shareId, action }),
+        }),
+
+      shareRecipients: (deckId: string, query = '') =>
+        request<{ recipients: FlashcardShareRecipient[] }>(`/api/flashcards/shares/recipients?deckId=${encodeURIComponent(deckId)}${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ''}`),
+
+      shareDeck: (deckId: string, recipientIds: string[], message = '') =>
+        request<{ shared: number }>('/api/flashcards/shares', {
+          method: 'POST',
+          body: JSON.stringify({ deckId, recipientIds, message }),
         }),
     },
 

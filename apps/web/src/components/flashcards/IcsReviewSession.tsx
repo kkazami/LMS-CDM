@@ -335,12 +335,12 @@ export default function IcsReviewSession({ deckId, deckTitle, deckColor, cards, 
         >
           <div className={`relative h-full min-h-[inherit] [transform-style:preserve-3d] ${reduced ? "" : "transition-transform duration-500 [transition-timing-function:cubic-bezier(.4,.2,.2,1)]"}`} style={{ transform: revealed ? "rotateY(180deg)" : "none" }}>
             <Face side="QUESTION" hidden={revealed} onFlip={reveal} flipLabel={typing ? "Check answer" : "Show answer"}>
-              <p className="text-xl font-medium leading-relaxed text-primary-theme [overflow-wrap:anywhere] sm:text-2xl">{front}</p>
+              <p className="whitespace-pre-wrap text-xl font-medium leading-relaxed text-primary-theme [overflow-wrap:anywhere] sm:text-2xl">{front}</p>
               {showHint && !swap && card.hint && <p className="mt-5 rounded-xl bg-canvas px-3 py-2 text-sm text-secondary-theme">Hint · {card.hint}</p>}
             </Face>
             <Face side="ANSWER" back hidden={!revealed} onFlip={() => setRevealed(false)} flipLabel="Show question">
               <p className="mb-4 border-b border-theme pb-4 text-sm text-secondary-theme [overflow-wrap:anywhere]">{front}</p>
-              <p className="text-xl font-medium leading-relaxed text-primary-theme [overflow-wrap:anywhere] sm:text-2xl">{back}</p>
+              <p className="whitespace-pre-wrap text-xl font-medium leading-relaxed text-primary-theme [overflow-wrap:anywhere] sm:text-2xl">{back}</p>
               {checked && (
                 <div className={`mt-5 rounded-xl border px-3 py-2 text-sm ${verdict?.verdict === "match" ? RATING_UI.good.tone : verdict?.verdict === "close" ? RATING_UI.ok.tone : RATING_UI.bad.tone}`}>
                   <p className="font-semibold">{verdict?.verdict === "match" ? "Matches the answer" : verdict?.verdict === "close" ? "Close — compare the details" : typed.trim() ? "Not quite" : "No answer typed"}</p>

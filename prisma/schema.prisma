@@ -502,6 +502,8 @@ model User {
   activitySessions       ActivitySession[]        @relation("ActivitySessions")
   gamificationProfile    GamificationProfile?
   flashcardDecks         FlashcardDeck[]          @relation("FlashcardDeckCreator")
+  flashcardSharesSent    FlashcardDeckShare[]     @relation("FlashcardShareSender")
+  flashcardSharesReceived FlashcardDeckShare[]    @relation("FlashcardShareRecipient")
   flashcardProgresses    FlashcardProgress[]      @relation("FlashcardProgressUser")
   studySessionLogs       StudySessionLog[]
   materialAnnotations    MaterialAnnotation[]
@@ -1277,6 +1279,7 @@ model FlashcardDeck {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   cards       Flashcard[]
+  shares      FlashcardDeckShare[]
   course      Course?     @relation(fields: [courseId], references: [id])
   creator     User        @relation("FlashcardDeckCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   institute   Institute   @relation(fields: [instituteId], references: [id], onDelete: Cascade)
@@ -1299,6 +1302,27 @@ model Flashcard {
   progress    FlashcardProgress[]
 
   @@index([deckId, orderIndex])
+}
+
+/// A deck one ICS student sent to a classmate. Accepting copies the deck, so
+/// the recipient studies and edits their own copy and keeps their own progress.
+model FlashcardDeckShare {
+  id           String        @id @default(cuid())
+  deckId       String
+  senderId     String
+  recipientId  String
+  message      String        @default("")
+  status       String        @default("PENDING") // PENDING | ADDED | DISMISSED
+  copiedDeckId String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deck         FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  sender       User          @relation("FlashcardShareSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient    User          @relation("FlashcardShareRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([deckId, recipientId])
+  @@index([recipientId, status, updatedAt])
+  @@index([senderId])
 }
 
 model FlashcardProgress {

@@ -41,6 +41,7 @@ export function studentNotificationRoute(link: string | null | undefined, instit
   if (course) return `/student/courses/${course[1]}${path.endsWith('/grades') ? '?tab=GRADES' : path.endsWith('/stream') ? '?tab=STREAM' : ''}`;
   if (path === `${prefix}/activities/codelab` && institute === 'ics') return '/student/codelab';
   if (path === `${prefix}/knowledge-exchange` && institute === 'ics') return '/student/knowledge-exchange';
+  if (path === `${prefix}/flashcards` && institute === 'ics') return '/student/flashcards';
   if (path === `${prefix}/grades`) return '/student/grades';
   if (path === `${prefix}/announcements`) return institute === 'ics' ? '/student/alerts?section=announcements' : '/student/announcements';
   if (path === `${prefix}/calendar`) return '/student/agenda';
