@@ -582,14 +582,14 @@ export function createApiClient(config: ApiClientConfig) {
 
     profile: {
       get: () => request<{ user: AuthUser; profile?: GamificationProfile }>('/api/profile'),
-      update: (data: { name?: string; bio?: string; phone?: string; department?: string; yearLevel?: string }) =>
+      update: (data: { name?: string; bio?: string; phone?: string; department?: string; yearLevel?: string; coverColor?: string; bannerImageUrl?: string }) =>
         request<{ user: AuthUser }>('/api/profile', {
           method: 'PUT',
           body: JSON.stringify(data),
         }),
-      updateAvatar: (avatarUrl: string) =>
-        request<{ user: AuthUser }>('/api/profile/avatar', {
-          method: 'POST',
+      updateAvatar: (avatarUrl: string | null) =>
+        request<{ avatarUrl: string | null }>('/api/profile/avatar', {
+          method: 'PUT',
           body: JSON.stringify({ avatarUrl }),
         }),
     },

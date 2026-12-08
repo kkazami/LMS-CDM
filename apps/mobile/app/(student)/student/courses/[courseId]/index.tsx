@@ -11,6 +11,7 @@ import { useMobilePresentation } from '../../../../../src/components/presentatio
 import { SegmentedControl } from '../../../../../src/components/ui/SegmentedControl';
 import { schoolShortDate, schoolShortDateTime } from '../../../../../src/lib/ics-calendar';
 import { IcsPostCard } from '../../../../../src/components/institute/IcsCoursePieces';
+import { IcsStreamNotices } from '../../../../../src/components/institute/IcsStreamNotices';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -462,8 +463,12 @@ export default function StudentCourseHubScreen() {
             {/* ==================== TAB 1: STREAM ==================== */}
             {activeTab === 'STREAM' && (
               <View>
+                {/* ICS: notices in one compact, dismissible group so they don't bury the Stream. */}
+                {calmPosts && !!stream?.broadcasts?.length && courseId && user?.id && (
+                  <IcsStreamNotices notices={stream.broadcasts} courseId={courseId} userId={user.id} />
+                )}
                 {/* Pinned Broadcast Alerts */}
-                {Boolean(stream?.broadcasts && stream.broadcasts.length > 0) && (
+                {!calmPosts && Boolean(stream?.broadcasts && stream.broadcasts.length > 0) && (
                   <View style={[styles.broadcastSection, { marginBottom: s(spacing.md) }]}>
                     {<PagedContent items={stream!.broadcasts}>{(b) => calmPosts ? (
                       <IcsPostCard key={b.id} icon={Megaphone} name={b.senderName || 'Course Instructor'}

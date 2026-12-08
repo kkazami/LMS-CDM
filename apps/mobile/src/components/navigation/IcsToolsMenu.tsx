@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Image, Platform, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ChevronRight, LogOut, Moon, UserRound, type LucideIcon } from 'lucide-react-native';
@@ -13,8 +13,9 @@ import { useTheme } from '../../hooks/useTheme';
 import { useAuthStore } from '../../stores/auth-store';
 import { useThemeStore } from '../../stores/theme-store';
 import { useReducedMotion } from '../../lib/design-system';
-import { ProfileEditModal } from '../profile/ProfileEditModal';
 import type { MoreMenuContextType } from './MoreMenuDrawer';
+import { API_BASE_URL } from '../../lib/constants';
+import { courseCoverSource } from '../../lib/course-cover';
 
 type Item = { icon: LucideIcon; title: string; description?: string; route: string };
 function focus(target: React.ComponentRef<typeof View> | null) {
@@ -30,7 +31,7 @@ export function IcsToolsMenu({ children, teacher, groups, context: Context }: {
   const { height } = useWindowDimensions();
   const { toolsReturnFocus } = useMobilePresentation();
   const reduced = useReducedMotion();
-  const [isOpen, setOpen] = useState(false), [profile, setProfile] = useState(false);
+  const [isOpen, setOpen] = useState(false);
   const user = useAuthStore(s => s.user), logout = useAuthStore(s => s.logout);
   const toggleTheme = useThemeStore(s => s.toggleTheme);
   const title = useRef<Text>(null);
@@ -38,15 +39,18 @@ export function IcsToolsMenu({ children, teacher, groups, context: Context }: {
   const wasOpen = useRef(false);
   const accent = icsInk(theme.isDark);
   const tint = icsTint(theme.isDark);
+  // The same photo the header shows (private uploads need the session token).
+  const token = useAuthStore(s => s.token);
+  const avatar = courseCoverSource(user?.avatarUrl, API_BASE_URL, token);
   const initials = (user?.name || '').split(/\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join('').toUpperCase();
   useEffect(() => {
     const closed = wasOpen.current && !isOpen;
     wasOpen.current = isOpen;
-    if (!closed || !restoreFocus.current || profile) return;
+    if (!closed || !restoreFocus.current) return;
     const target = toolsReturnFocus.current;
     const timer = setTimeout(() => { if (restoreFocus.current && target === toolsReturnFocus.current) focus(target); }, reduced ? 0 : 240);
     return () => clearTimeout(timer);
-  }, [isOpen, reduced, toolsReturnFocus, profile]);
+  }, [isOpen, reduced, toolsReturnFocus]);
   // Stable so screens that open the menu from an effect (More tab) don't re-run it on every render.
   const open = useCallback(() => { restoreFocus.current = true; setOpen(true); }, []);
   const close = useCallback(() => setOpen(false), []);
@@ -68,10 +72,10 @@ export function IcsToolsMenu({ children, teacher, groups, context: Context }: {
           </SheetDragHandle>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <GroupedSection>
-              <SurfacePressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => setProfile(true)}
+              <SurfacePressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => navigate(teacher ? '/teacher/account' : '/student/account')}
                 style={({ pressed }) => [styles.profile, pressed && { backgroundColor: theme.colors.cardSecondary }]}>
                 <View style={[styles.avatar, { backgroundColor: tint }]}>
-                  {initials ? <Text style={[styles.initials, { color: accent }]}>{initials}</Text> : <UserRound size={24} color={accent} />}
+                  {avatar ? <Image source={avatar} style={styles.avatarImage} accessibilityIgnoresInvertColors /> : initials ? <Text style={[styles.initials, { color: accent }]}>{initials}</Text> : <UserRound size={24} color={accent} />}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={[icsType.headline, { color: theme.colors.text }]}>{user?.name}</Text>
@@ -102,7 +106,6 @@ export function IcsToolsMenu({ children, teacher, groups, context: Context }: {
             </GroupedSection>
           </ScrollView>
         </View>
-      <ProfileEditModal visible={profile} onClose={() => setProfile(false)} />
     </SheetModal>
   </Context.Provider>;
 }
@@ -113,7 +116,8 @@ const styles = StyleSheet.create({
   done: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8 },
   content: { paddingHorizontal: 16, paddingBottom: 8 },
   profile: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarImage: { width: '100%', height: '100%' },
   initials: { fontSize: 18, fontWeight: '700' },
   signOut: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

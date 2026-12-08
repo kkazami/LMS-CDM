@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { ArrowLeft, Bell, ChevronLeft, ChevronRight, MessageCircle, Moon, Search, Sun } from 'lucide-react-native';
 import { useChatbotStore } from '../../stores/chatbot-store';
+import { isCompanionUser } from '../companion/CompanionLayer';
 import { icsInk, icsTint } from '../../lib/ics-design';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -15,6 +16,7 @@ import { useThemeStore } from '../../stores/theme-store';
 import { useAlertsStore } from '../../stores/alerts-store';
 import { useMoreMenu } from '../navigation/MoreMenuDrawer';
 import { API_BASE_URL } from '../../lib/constants';
+import { courseCoverSource } from '../../lib/course-cover';
 import { SurfacePressable } from '../motion/SurfacePressable';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 
@@ -39,7 +41,9 @@ export function IcsHeader({ teacher, title, onBack }: { teacher: boolean; title?
     [course.title, course.courseCode, course.code, course.section].some(value => value?.toLowerCase().includes(term))
   ) ?? [];
   const initials = (user?.name?.trim() || 'ICS').split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase();
-  const avatar = user?.avatarUrl ? new URL(user.avatarUrl, API_BASE_URL).href : null;
+  const token = useAuthStore(s => s.token);
+  // Private uploads need the session token, like course covers.
+  const avatar = courseCoverSource(user?.avatarUrl, API_BASE_URL, token);
   const ink = { color: theme.colors.text }, muted = { color: theme.colors.textSecondary };
   const accent = icsInk(theme.isDark);
   const tint = icsTint(theme.isDark);
@@ -63,13 +67,14 @@ export function IcsHeader({ teacher, title, onBack }: { teacher: boolean; title?
       {/* ICS v2 inner pages keep only Notifications and the account menu. */}
       {!(isIcsV2 && onBack) && <SurfacePressable accessibilityRole="button" accessibilityLabel="Search classes" style={[styles.icon, isIcsV2 && styles.iconV2]} onPress={() => setSearchOpen(true)}><Search size={iconSize} color={iconColor} /></SurfacePressable>}
       {isIcsV2
-        ? !onBack && <SurfacePressable accessibilityRole="button" accessibilityLabel="Open CdM Assistant Chatbot" style={[styles.icon, styles.iconV2]} onPress={() => openAssistant(true)}><MessageCircle size={iconSize} color={iconColor} /></SurfacePressable>
+        // Companion users open the assistant by tapping their companion, so only others get this button.
+        ? !onBack && !isCompanionUser(user) && <SurfacePressable accessibilityRole="button" accessibilityLabel="Open CdM Assistant Chatbot" style={[styles.icon, styles.iconV2]} onPress={() => openAssistant(true)}><MessageCircle size={iconSize} color={iconColor} /></SurfacePressable>
         : <SurfacePressable accessibilityRole="button" accessibilityLabel={`Use ${theme.isDark ? 'light' : 'dark'} appearance`} style={styles.icon} onPress={event => { void toggleTheme({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); }}>{theme.isDark ? <Sun size={16} color={theme.colors.textSecondary} /> : <Moon size={16} color={theme.colors.textSecondary} />}</SurfacePressable>}
       <SurfacePressable accessibilityRole="button" accessibilityLabel={`Notifications, ${unread} unread`} style={[styles.icon, isIcsV2 && styles.iconV2]} onPress={() => router.navigate(`/${role}/(tabs)/alerts`)}>
         <Bell size={iconSize} color={iconColor} />{unread > 0 && <View style={[styles.dot, isIcsV2 && { top: 10, right: 9, backgroundColor: theme.isDark ? '#FF453A' : '#FF3B30', borderWidth: 1.5, borderColor: theme.colors.background, width: 9, height: 9, borderRadius: 5 }]} />}
       </SurfacePressable>
       <SurfacePressable ref={accountButton} accessibilityRole="button" accessibilityLabel="Open account and tools" style={[styles.icon, isIcsV2 && styles.iconV2]} onPress={() => { toolsReturnFocus.current = accountButton.current; openMenu(); }}>
-        {avatar ? <Image source={{ uri: avatar }} style={[styles.avatar, isIcsV2 && styles.avatarV2]} /> : <View style={[styles.avatar, isIcsV2 && styles.avatarV2, { backgroundColor: tint }]}><Text style={{ fontSize: isIcsV2 ? 13 : 12, fontWeight: '700', color: accent }}>{initials}</Text></View>}
+        {avatar ? <Image source={avatar} style={[styles.avatar, isIcsV2 && styles.avatarV2]} /> : <View style={[styles.avatar, isIcsV2 && styles.avatarV2, { backgroundColor: tint }]}><Text style={{ fontSize: isIcsV2 ? 13 : 12, fontWeight: '700', color: accent }}>{initials}</Text></View>}
       </SurfacePressable>
     </View>
     <FormModal visible={searchOpen} onClose={closeSearch} title="Search classes">

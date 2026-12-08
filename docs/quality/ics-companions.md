@@ -5,7 +5,7 @@ ICS students and instructors get a small companion that lives on the screen and 
 ## Who gets it
 - Gate: `apps/web/src/lib/companions/access.ts` (`companionRole`): institute `ics`, with a canonical role of STUDENT or INSTRUCTOR. Admins and other institutes get `null`.
 - Web: `components/layout/DashboardLayout.tsx` wraps the shell in `CompanionProvider` and renders `CompanionRoot` instead of `ChatbotWidget`. It's hidden inside native WebViews (`data-native-feature`).
-- Mobile: `ChatbotFAB` renders `CompanionLayer` when `isIcsV2 && isCompanionUser(user)`. Tab layouts stay mounted under pushed screens, so only the newest layer draws (no double docks). The ICS header chat button opens the companion assistant through `useChatbotStore`.
+- Mobile: `ChatbotFAB` renders `CompanionLayer` when `isIcsV2 && isCompanionUser(user)`. Tab layouts stay mounted under pushed screens, so only the newest layer draws (no double docks). Companion users have no header chat button (they tap the companion); anything else that sets `useChatbotStore.isOpen` still opens the companion assistant.
 
 ## Companions and unlocks
 Characters are layered vector art in `packages/companions` (shared, source-only):
@@ -54,7 +54,7 @@ Characters are layered vector art in `packages/companions` (shared, source-only)
 - **Tap:** plays a reaction that never repeats twice in a row.
 - **Open chat:**
   - Web: double-click, Enter, or "Ask …" on the bubble.
-  - Mobile: tap the bubble, or use the header chat button.
+  - Mobile: tap the companion, then "Ask …" on its bubble (or tap it again while the bubble shows).
 - **Menu:**
   - Web: right-click or long-press (touch).
   - Mobile: hold.

@@ -43,6 +43,8 @@ export interface AuthUser {
   yearLevel?: string | null;
   avatarUrl?: string | null;
   coverColor?: string | null;
+  /** Uploaded profile banner (from GET/PUT /api/profile). */
+  bannerImageUrl?: string | null;
   instituteId: string;
   institute: {
     code: string;
