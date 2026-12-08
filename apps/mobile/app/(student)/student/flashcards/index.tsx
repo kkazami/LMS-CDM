@@ -1,6 +1,6 @@
 import { useIcsStyles } from '../../../../src/hooks/useIcsStyles';
 import { Text } from '../../../../src/components/ui/Text';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -10,14 +10,16 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   Layers,
   Plus,
   Play,
   Pencil,
   MoreHorizontal,
+  Share2,
 } from 'lucide-react-native';
+import { FlashcardSharedSection } from '../../../../src/components/institute/FlashcardSharedSection';
 import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
 import { isIcsUser } from '../../../../src/lib/ite-eligibility';
 import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
@@ -43,7 +45,7 @@ import {
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { getCachedData, setCachedData } from '../../../../src/lib/offline-storage';
-import type { FlashcardDeck } from '@lms/types';
+import type { FlashcardDeck, ReceivedFlashcardShare } from '@lms/types';
 
 export default function StudentFlashcardsListScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
@@ -53,6 +55,9 @@ export default function StudentFlashcardsListScreen() {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
   const calm = isIcsV2 && isIcsUser(user);
+  // ICS only: generate decks from files and share decks with classmates.
+  const isIcs = isIcsUser(user);
+  const [shares, setShares] = useState<ReceivedFlashcardShare[]>([]);
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   const [decks, setDecks] = useState<FlashcardDeck[]>([]);
@@ -102,14 +107,59 @@ export default function StudentFlashcardsListScreen() {
     }
   };
 
-  useEffect(() => {
-    loadDecks();
-  }, []);
+  const loadShares = async () => {
+    if (!isIcs) return;
+    try {
+      setShares((await api.flashcards.listSharedWithMe()).shares);
+    } catch {
+      // The deck list works without this section; keep what is shown.
+    }
+  };
+
+  // Reload on focus so decks made or added on other screens appear when coming back.
+  useFocusEffect(useCallback(() => {
+    void loadDecks();
+    void loadShares();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, isIcs]));
 
   const onRefresh = () => {
     setRefreshing(true);
     loadDecks();
+    void loadShares();
   };
+
+  const openShare = (deck: FlashcardDeck) => {
+    if ((deck.cardCount || 0) === 0) {
+      Alert.alert('Add cards first', 'Add at least one card before sharing this deck.');
+      return;
+    }
+    router.push({ pathname: '/student/flashcards/share/[deckId]' as any, params: { deckId: deck.id, deckTitle: deck.title } });
+  };
+
+  const handleShareHandled = (shareId: string, deck?: FlashcardDeck) => {
+    setShares(prev => prev.filter(share => share.id !== shareId));
+    if (deck) {
+      const updated = [deck, ...decksRef.current.filter(item => item.id !== deck.id)];
+      setDecks(updated);
+      void setCachedData('student_flashcard_decks', updated);
+      try { Burnt.toast({ title: 'Added to your decks', preset: 'done' }); } catch { /* toast is optional */ }
+    }
+  };
+
+  const tagChips = calm && allTags.length > 0 ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }} accessibilityLabel="Filter decks by tag">
+      {[null, ...allTags].map(tag => {
+        const on = activeTag === tag;
+        return (
+          <TouchableOpacity key={tag ?? '__all'} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setTagFilter(tag)}
+            style={{ minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderColor: on ? theme.colors.primary : theme.colors.border, backgroundColor: on ? `${theme.colors.primary}1F` : theme.colors.card }}>
+            <Text style={{ color: theme.colors.text, fontWeight: '600', fontSize: 14 }}>{tag ? `#${tag}` : 'All decks'}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </ScrollView>
+  ) : null;
 
   const handleCreateDeck = async () => {
     if (!title.trim()) {
@@ -226,18 +276,18 @@ export default function StudentFlashcardsListScreen() {
           <FlatList
             data={visibleDecks}
             keyExtractor={(item) => item.id}
-            ListHeaderComponent={calm && allTags.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }} accessibilityLabel="Filter decks by tag">
-                {[null, ...allTags].map(tag => {
-                  const on = activeTag === tag;
-                  return (
-                    <TouchableOpacity key={tag ?? '__all'} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setTagFilter(tag)}
-                      style={{ minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderColor: on ? theme.colors.primary : theme.colors.border, backgroundColor: on ? `${theme.colors.primary}1F` : theme.colors.card }}>
-                      <Text style={{ color: theme.colors.text, fontWeight: '600', fontSize: 14 }}>{tag ? `#${tag}` : 'All decks'}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+            ListHeaderComponent={isIcs || tagChips ? (
+              <>
+                {isIcs && (
+                  <FlashcardSharedSection
+                    shares={shares}
+                    onGenerate={() => router.push('/student/flashcards/generate' as any)}
+                    onPreview={share => router.push({ pathname: '/student/flashcards/shared/[shareId]' as any, params: { shareId: share.id } })}
+                    onHandled={handleShareHandled}
+                  />
+                )}
+                {tagChips}
+              </>
             ) : undefined}
             contentContainerStyle={[styles.listContent, { padding: s(spacing.lg) }]}
             refreshControl={
@@ -309,6 +359,7 @@ export default function StudentFlashcardsListScreen() {
                     <ActionMenu title={item.title} items={[
                       { label: 'Practice', icon: Play, onPress: practice },
                       { label: 'Edit Cards', icon: Pencil, onPress: edit },
+                      ...(isIcs ? [{ label: 'Share with classmates', icon: Share2, onPress: () => openShare(item) }] : []),
                     ]} trigger={open => (
                       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Actions for ${item.title}`} onPress={open} hitSlop={6} style={calmStyles.more}>
                         <MoreHorizontal size={20} color={theme.colors.textSecondary} />
@@ -450,6 +501,19 @@ export default function StudentFlashcardsListScreen() {
                           Edit cards
                         </Text>
                       </TouchableOpacity>
+                      {isIcs && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Share ${item.title} with classmates`}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: s(spacing.sm) }}
+                          onPress={() => openShare(item)}
+                        >
+                          <Text style={{ color: theme.colors.textSecondary, fontSize: font(12.5), fontWeight: '600' }} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+                            Share
+                          </Text>
+                        </TouchableOpacity>
+                      )}
                     </View>
                   </View>
                 </TouchableOpacity>

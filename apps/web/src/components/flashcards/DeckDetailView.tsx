@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import type { FlashcardCard, FlashcardDeck } from "@/lib/lms-types";
 import CardEditorModal from "./CardEditorModal";
 import StudyMode from "./StudyMode";
 import DeckProgress from "./DeckProgress";
 import { iconButton, panel, primaryButton, secondaryButton } from "./styles";
 import Modal from "@/components/common/Modal";
+import ShareDeckModal from "./ShareDeckModal";
 import {
   ArrowLeft,
   Plus,
@@ -16,6 +18,7 @@ import {
   CheckSquare,
   Square,
   AlertCircle,
+  Share2,
 } from "lucide-react";
 import FlashcardIcon from "@/components/icons/FlashcardIcon";
 
@@ -43,6 +46,10 @@ export default function DeckDetailView({
   const [studyMode, setStudyMode] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  // ICS: send a copy of this deck to classmates.
+  const params = useParams();
+  const isIcs = String(params?.institute ?? "").toLowerCase() === "ics";
+  const [shareOpen, setShareOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   
   // Delete confirmation modals
@@ -211,8 +218,22 @@ export default function DeckDetailView({
           <button type="button" onClick={() => { setEditingCard(null); setEditorOpen(true); }} className={secondaryButton}>
             <Plus aria-hidden="true" className="size-4" /> Add Card
           </button>
+          {isIcs && (
+            <button type="button" onClick={() => setShareOpen(true)} disabled={!loading && cards.length === 0} className={secondaryButton}>
+              <Share2 aria-hidden="true" className="size-4" /> Share
+            </button>
+          )}
         </div>
       </header>
+      {isIcs && (
+        <ShareDeckModal
+          open={shareOpen}
+          deckId={deck.id}
+          deckTitle={deck.title}
+          cardCount={loading ? deck.cardCount : cards.length}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight text-primary-theme">Cards</h2>

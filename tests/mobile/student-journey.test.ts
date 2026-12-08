@@ -272,6 +272,7 @@ test('receipt replay performs one mutation, rejects a changed payload and separa
 test('notification routes accept only known student destinations in the current institute', () => {
   assert.equal(studentNotificationRoute('/ics/courses/course/classwork/forms/form', 'ics'), '/student/assessment?courseId=course&formId=form');
   assert.equal(studentNotificationRoute('/ics/knowledge-exchange/post/question', 'ics'), '/student/knowledge-exchange?postId=question');
+  assert.equal(studentNotificationRoute('/ics/flashcards?tab=shared', 'ics'), '/student/flashcards');
   assert.equal(studentNotificationRoute('/ics/courses/course/labs/lab', 'ics'), '/student/practical-labs?courseId=course&assignmentId=lab');
   assert.equal(studentNotificationRoute('/ics/announcements', 'ics'), '/student/alerts?section=announcements');
   assert.equal(studentNotificationRoute('/ibe/announcements', 'ibe'), '/student/announcements');

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import type { FlashcardDeck } from "@/lib/lms-types";
 import DeckCard from "./DeckCard";
@@ -11,8 +12,12 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from "lucide-react";
+import SharedDecksPanel from "./SharedDecksPanel";
+
+const ConvertFlashcardsModal = dynamic(() => import("@/components/courses/ConvertFlashcardsModal"), { ssr: false });
 import FlashcardIcon from "@/components/icons/FlashcardIcon";
 
 import type { InstituteTheme } from "@/lib/theme";
@@ -45,6 +50,7 @@ const DECK_COLORS = [
 ];
 
 export default function FlashcardDashboard({
+  instituteCode,
   initialDecks,
   courseOptions,
   theme,
@@ -59,6 +65,12 @@ export default function FlashcardDashboard({
   const params = useParams();
   const isIcs = String(params?.institute ?? "").toLowerCase() === "ics";
   const [filterTag, setFilterTag] = useState("");
+  // ICS: generate a deck from a file on the student's device, and decks shared by classmates.
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const [focusShared, setFocusShared] = useState(false);
+  useEffect(() => {
+    if (isIcs && new URLSearchParams(window.location.search).get("tab") === "shared") setFocusShared(true);
+  }, [isIcs]);
   const allTags = useMemo(() => Array.from(new Set(decks.flatMap(d => d.tags.map(t => t.trim())).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [decks]);
 
   // New deck form state
@@ -179,17 +191,35 @@ export default function FlashcardDashboard({
     if (activeDeck?.id === updated.id) setActiveDeck(updated);
   };
 
-  const refreshDecks = async () => {
+  const refreshDecks = async (): Promise<FlashcardDeck[] | null> => {
     try {
       const res = await fetch("/api/flashcards/decks");
       if (res.ok) {
-        const data = await res.json();
+        const data: FlashcardDeck[] = await res.json();
         setDecks(data);
+        return data;
       }
     } catch {
       // Ignore
     }
+    return null;
   };
+
+  const openGeneratedDeck = async (deckId: string) => {
+    setGenerateOpen(false);
+    const fresh = await refreshDecks();
+    const deck = fresh?.find((item) => item.id === deckId);
+    if (deck) setActiveDeck(deck);
+  };
+
+  const generateModal = generateOpen && (
+    <ConvertFlashcardsModal
+      source="upload"
+      instituteCode={instituteCode}
+      onClose={() => { setGenerateOpen(false); void refreshDecks(); }}
+      onSaved={(deckId) => void openGeneratedDeck(deckId)}
+    />
+  );
 
   // Deck detail view
   if (activeDeck) {
@@ -215,11 +245,18 @@ export default function FlashcardDashboard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FocusButton contextType="FLASHCARDS" title="Flashcard Practice" />
+          {isIcs && (
+            <button type="button" onClick={() => setGenerateOpen(true)} className={secondaryButton}>
+              <Sparkles aria-hidden="true" className="size-4" /> Generate from file
+            </button>
+          )}
           <button type="button" onClick={() => setCreateOpen(true)} className={primaryButton}>
             <Plus aria-hidden="true" className="size-4" /> New deck
           </button>
         </div>
       </header>
+
+      {isIcs && <SharedDecksPanel focus={focusShared} onAdded={(deck) => setDecks((prev) => [deck, ...prev.filter((item) => item.id !== deck.id)])} />}
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative min-w-40 flex-1">
@@ -249,7 +286,7 @@ export default function FlashcardDashboard({
             <label htmlFor="flashcard-course" className="mb-1 block text-sm font-semibold text-primary-theme">Course</label>
             <select id="flashcard-course" value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)} className={`${field} cursor-pointer`}>
               <option value="">All courses</option>
-              {courseOptions.map((c) => <option key={c.id} value={c.id}>{c.code} â€” {c.title}</option>)}
+              {courseOptions.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.title}</option>)}
             </select>
           </div>
           {(filterCourse || filterTag) && <button type="button" onClick={() => { setFilterCourse(""); setFilterTag(""); }} className={secondaryButton}>Clear filters</button>}
@@ -273,11 +310,18 @@ export default function FlashcardDashboard({
         <div className={`flex flex-col items-center px-4 py-12 text-center ${panel}`}>
           <span className="mb-4 grid size-12 place-items-center rounded-xl bg-canvas text-primary-theme"><FlashcardIcon aria-hidden="true" className="size-6" /></span>
           <h2 className="text-lg font-semibold text-primary-theme">{searchQuery || filterCourse || filterTag ? "No matching decks" : "No decks yet"}</h2>
-          <p className="mt-1 max-w-sm text-sm/6 text-secondary-theme">{searchQuery || filterCourse || filterTag ? "Try a different search or filter." : "Create a deck to start adding and reviewing cards."}</p>
+          <p className="mt-1 max-w-sm text-sm/6 text-secondary-theme">{searchQuery || filterCourse || filterTag ? "Try a different search or filter." : isIcs ? "Create a deck, or generate one from your notes, slides, or a PDF." : "Create a deck to start adding and reviewing cards."}</p>
           {!searchQuery && !filterCourse && !filterTag && (
-            <button type="button" onClick={() => setCreateOpen(true)} className={`mt-4 ${primaryButton}`}>
-              <Plus aria-hidden="true" className="size-4" /> Create a deck
-            </button>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => setCreateOpen(true)} className={primaryButton}>
+                <Plus aria-hidden="true" className="size-4" /> Create a deck
+              </button>
+              {isIcs && (
+                <button type="button" onClick={() => setGenerateOpen(true)} className={secondaryButton}>
+                  <Sparkles aria-hidden="true" className="size-4" /> Generate from file
+                </button>
+              )}
+            </div>
           )}
         </div>
       ) : (
@@ -285,6 +329,8 @@ export default function FlashcardDashboard({
           {filteredDecks.map((deck) => <DeckCard key={deck.id} deck={deck} onClick={() => setActiveDeck(deck)} onDelete={handleDeleteDeck} />)}
         </div>
       )}
+
+      {generateModal}
 
       {/* Create Deck Modal */}
       <Modal
