@@ -51,7 +51,7 @@ export function IteOwlDock() {
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { totalClearance } = useFloatingTabBarHeight();
+  const { totalClearance, fabBottom } = useFloatingTabBarHeight();
   const moreMenu = useMoreMenu();
 
   const user = useAuthStore((s) => s.user);
@@ -71,6 +71,9 @@ export function IteOwlDock() {
 
   const lastTouchRef = useRef(Date.now());
 
+  // Clamp above BOTH the collapsed 56px circle and the 64px expanded navigation pill.
+  const navClearance = Math.max(totalClearance, fabBottom - 12);
+
   const bounds = useMemo(
     () =>
       computeOwlBounds({
@@ -79,10 +82,10 @@ export function IteOwlDock() {
         insetTop: insets.top,
         insetLeft: insets.left,
         insetRight: insets.right,
-        tabBarClearance: totalClearance,
+        tabBarClearance: navClearance,
         size: ITE_OWL_SIZE,
       }),
-    [height, insets.left, insets.right, insets.top, totalClearance, width]
+    [height, insets.left, insets.right, insets.top, navClearance, width]
   );
 
   // UI-thread shared values (no React re-renders while dragging).
