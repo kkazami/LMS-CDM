@@ -3,6 +3,7 @@ import { Text } from '../../../../../src/components/ui/Text';
 import { AttendancePanel } from '../../../../../src/components/attendance/AttendancePanel';
 import { CourseMeetingLinks } from '../../../../../src/components/institute/CourseMeetingLinks';
 import { IcsCourseBanner, IcsCourseNavigation, IcsCourseShell, type IcsCourseTab } from '../../../../../src/components/institute/IcsCourseShell';
+import { IteCourseBanner, IteCourseNavigation, IteCourseShell, type IteCourseTab } from '../../../../../src/components/institute/IteCourseChrome';
 import { isIcsUser, isIteUser } from '../../../../../src/lib/ite-eligibility';
 import { getOnPrimaryColor } from '../../../../../src/lib/design-system';
 import { markUsefulContent, beginUsefulContent } from '../../../../../src/lib/performance';
@@ -71,6 +72,14 @@ import type {
 type TabType = 'STREAM' | 'CLASSWORK' | 'PEOPLE' | 'ATTENDANCE' | 'GRADES';
 
 const icsTabs: IcsCourseTab<TabType>[] = [
+  { id: 'STREAM', label: 'Stream', Icon: MessageSquare },
+  { id: 'CLASSWORK', label: 'Classwork', Icon: BookOpen },
+  { id: 'PEOPLE', label: 'People', Icon: Users },
+  { id: 'ATTENDANCE', label: 'Attendance', Icon: ClipboardCheck },
+  { id: 'GRADES', label: 'Grades', Icon: Award, accessibilityLabel: 'Course grades tab' },
+];
+
+const iteStudentTabs: IteCourseTab<TabType>[] = [
   { id: 'STREAM', label: 'Stream', Icon: MessageSquare },
   { id: 'CLASSWORK', label: 'Classwork', Icon: BookOpen },
   { id: 'PEOPLE', label: 'People', Icon: Users },
@@ -232,7 +241,7 @@ export default function StudentCourseHubScreen() {
     <Screen
       scrollable
       scrollRef={scrollRef}
-      withBottomInset={isIcs}
+      withBottomInset={isIcs || isIte}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -241,9 +250,9 @@ export default function StudentCourseHubScreen() {
           colors={[theme.colors.primary]}
         />
       }
-      contentContainerStyle={isIcs ? styles.icsScreenInner : styles.screenInner}
+      contentContainerStyle={isIcs || isIte ? styles.icsScreenInner : styles.screenInner}
     >
-      {isIcs ? (course && <IcsCourseBanner course={course} />) : <AppHeader
+      {isIcs ? (course && <IcsCourseBanner course={course} />) : isIte ? (course && <IteCourseBanner course={course} />) : <AppHeader
         showBack
         title={course?.title || 'Course Hub'}
         subtitle={`Instructor: ${course?.instructorName || 'Faculty Instructor'}`}
@@ -255,7 +264,7 @@ export default function StudentCourseHubScreen() {
         }
       />}
 
-      {isIcs ? <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} /> : <ScrollView
+      {isIcs ? <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} /> : isIte ? <IteCourseNavigation tabs={iteStudentTabs} active={activeTab} onSelect={setActiveTab} /> : <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={[
@@ -1292,6 +1301,13 @@ export default function StudentCourseHubScreen() {
       {activeTab === 'GRADES' && !!grades && <View style={{ padding: 20 }}><Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: 18, fontWeight: '700', marginBottom: 12 }}>Instructor feedback</Text>{grades.feedback.length ? <PagedContent items={grades.feedback}>{feedback => <View key={feedback.id} style={{ marginBottom: 20 }}><Text style={{ color: theme.colors.text, fontSize: 16, fontWeight: '600' }}>{feedback.senderName}</Text><Text style={{ color: theme.colors.textSecondary, fontSize: 14, lineHeight: 21 }}>{calmPosts ? schoolShortDateTime(feedback.createdAt) : new Date(feedback.createdAt).toLocaleString()}</Text><Text style={{ color: theme.colors.text, fontSize: 16, lineHeight: 24, marginTop: 8 }}>{feedback.content}</Text></View>}</PagedContent> : <Text style={{ color: theme.colors.textSecondary, fontSize: 16, lineHeight: 24 }}>No private feedback has been posted yet. Check back after your instructor reviews your work.</Text>}</View>}
     </Screen>
   );
+  if (isIte) {
+    const iteTitle = iteStudentTabs.find(entry => entry.id === activeTab)?.label;
+    return <IteCourseShell title={iteTitle || 'Course'} onBack={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/student/(tabs)/courses');
+    }}>{content}</IteCourseShell>;
+  }
   if (!isIcs) return content;
   const headerTitle = activeTab === 'STREAM' && requestedAnnouncement && course ? course.title : icsTabs.find(entry => entry.id === activeTab)?.label;
   return <IcsCourseShell title={headerTitle || 'Course'} onBack={() => {
