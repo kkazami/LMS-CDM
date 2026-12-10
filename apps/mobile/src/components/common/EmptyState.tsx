@@ -6,6 +6,7 @@ import { LucideIcon } from 'lucide-react-native';
 import { Button } from './Button';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { icsInk, icsTint } from '../../lib/ics-design';
+import { iteInk, iteTint } from '../../lib/ite-design';
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -18,13 +19,15 @@ interface EmptyStateProps {
 export function EmptyState({ icon: Icon, title, message, actionLabel, onAction }: EmptyStateProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
+  const isIte = theme.code === 'ite';
+  const useCalm = isIcsV2 || isIte;
 
-  if (isIcsV2) {
+  if (useCalm) {
     return (
       <View style={[styles.container, { paddingVertical: 40 }]}>
         {Icon && (
-          <View style={[styles.iconContainer, { width: 64, height: 64, borderRadius: 32, marginBottom: 16, backgroundColor: icsTint(theme.isDark) }]}>
-            <Icon size={28} color={icsInk(theme.isDark)} strokeWidth={2} />
+          <View style={[styles.iconContainer, { width: 64, height: 64, borderRadius: 32, marginBottom: 16, backgroundColor: isIte ? iteTint(theme.isDark) : icsTint(theme.isDark) }]}>
+            <Icon size={28} color={isIte ? iteInk(theme.isDark) : icsInk(theme.isDark)} strokeWidth={2} />
           </View>
         )}
         <Text style={[styles.title, { color: theme.colors.text, fontSize: 20, fontWeight: '700', marginBottom: 6, letterSpacing: -0.3 }]}>{title}</Text>

@@ -20,6 +20,7 @@ import { useReducedMotion } from '../../lib/design-system';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from 'react-native';
 import { icsInk, icsType } from '../../lib/ics-design';
+import { iteInk } from '../../lib/ite-design';
 import { SheetModal, SheetDragHandle, ModalBackdropPress } from './SheetModal';
 
 export interface FormModalProps {
@@ -56,11 +57,13 @@ export function FormModal({
 }: FormModalProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
+  const isIte = theme.code === 'ite';
+  const useCalm = isIcsV2 || isIte;
   const reduced = useReducedMotion();
   const { s, font, maxFontSizeMultiplier, isLargePhone } = useResponsive();
   const insets = useSafeAreaInsets();
 
-  if (isIcsV2) {
+  if (useCalm) {
     // iOS-style sheet: slides up from the bottom, grabber, centered title, "Close" text action.
     return (
       <SheetModal visible={visible} onClose={onClose} closeAccessibilityLabel={closeAccessibilityLabel}>
@@ -75,7 +78,7 @@ export function FormModal({
                 </View>
                 <View style={[v2.headerSide, { alignItems: 'flex-end' }]}>
                   <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={closeAccessibilityLabel} hitSlop={10} style={v2.close}>
-                    <Text style={[icsType.headline, { color: icsInk(theme.isDark), fontWeight: '500' }]}>Close</Text>
+                    <Text style={[icsType.headline, { color: isIte ? iteInk(theme.isDark) : icsInk(theme.isDark), fontWeight: '500' }]}>Close</Text>
                   </TouchableOpacity>
                 </View>
               </View>
