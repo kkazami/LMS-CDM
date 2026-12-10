@@ -23,6 +23,14 @@ import {
   serializeDraft,
   validatePlan,
 } from '../../apps/mobile/src/data/ite-lesson-plans/rules';
+import { getMatatagData } from '../../apps/mobile/src/data/ite-matatag/data';
+import {
+  filterGuides,
+  formatSecondaryGradesNote,
+  getGradeOptions,
+  isAllowedMirrorUrl,
+  isOfficialDepedUrl,
+} from '../../apps/mobile/src/data/ite-matatag/rules';
 
 const iteStudent = (department: string | null | undefined) => ({
   role: 'STUDENT',
@@ -137,4 +145,37 @@ test('Lesson Plan Builder pure helpers validate fields, serialize drafts, and bu
     generateFilenameSlug('States of Matter / Lab #1', 'ilaw', 'md'),
     'lesson-plan-ilaw-states-of-matter-lab-1.md'
   );
+});
+
+test('BEEd MATATAG Curriculum Reference Hub resolves to native /student/matatag route and filters guides strictly', () => {
+  const sections = getIteMoreMenuSections(iteStudent('BEEd'), 'STUDENT');
+  const programSection = sections.find((s) => s.title === 'Program tools');
+  assert.ok(programSection);
+  const matatagItem = programSection.items.find((i) => i.id === 'matatag-curriculum-guide');
+  assert.ok(matatagItem);
+  assert.equal(matatagItem.route, '/student/matatag');
+  assert.equal(matatagItem.webSubPath, undefined);
+
+  // Other programs must NOT see MATATAG
+  for (const other of ['BECEd', 'BTLEd ICT', 'BSEd SCIENCE'] as const) {
+    const otherTools = getIteProgramToolsForUser(iteStudent(other), 'STUDENT');
+    assert.equal(otherTools.some((t) => t.id === 'matatag-curriculum-guide'), false);
+  }
+
+  // Pure MATATAG rules verification
+  const data = getMatatagData();
+  assert.ok(data.documents.length > 0);
+  const grades = getGradeOptions(data);
+  assert.equal(grades.length, 7); // Kindergarten + Grades 1..6 only
+  const mathG4 = filterGuides(data.documents, '4', 'Mathematics', null);
+  assert.equal(mathG4.length, 1);
+  assert.equal(mathG4[0]?.sourceType, 'official'); // Deduplicates mirror when official exists
+  assert.equal(formatSecondaryGradesNote([1, 4, 7]), 'This PDF also covers Grade 7');
+  assert.equal(isOfficialDepedUrl('https://www.deped.gov.ph/matatagcurriculumk147/'), true);
+  assert.equal(isOfficialDepedUrl('https://evil.deped.gov.ph.example.com/a.pdf'), false);
+  assert.equal(
+    isAllowedMirrorUrl('https://matatagcurriculum.com/wp-content/uploads/2024/11/MATATAG-Curriculum-Guide-Kindergarten.pdf'),
+    true
+  );
+  assert.equal(isAllowedMirrorUrl('javascript:alert(1)'), false);
 });

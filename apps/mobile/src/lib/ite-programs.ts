@@ -195,6 +195,7 @@ export const ITE_UNIQUE_PROGRAM_FEATURES: Readonly<
       'Elementary generalist learning competencies, standards, and teaching references under the MATATAG curriculum.',
     webSubPath: '/matatag',
     webPath: '/ite/matatag',
+    nativeRoute: '/student/matatag',
     icon: 'BookOpen',
   },
   'BTLEd ICT': {
