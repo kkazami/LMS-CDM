@@ -32,10 +32,12 @@ import {
   GraduationCap,
   Layers,
   LogOut,
+  MessageCircle,
   Moon,
   Music,
   NotebookPen,
   Shield,
+  Sparkles,
   Sun,
   Table,
   Trophy,
@@ -51,6 +53,8 @@ import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuthStore } from '../../stores/auth-store';
 import { useThemeStore } from '../../stores/theme-store';
+import { useIteOwlStore } from '../../stores/ite-owl-store';
+import { isIteOwlUser } from '../../lib/ite-owl-geometry';
 import { useReducedMotion } from '../../lib/design-system';
 import { getCanonicalInstituteName } from '../../lib/theme';
 import { API_BASE_URL, getWebBaseUrl } from '../../lib/constants';
@@ -118,6 +122,8 @@ export function IteMoreMenu({
   const token = useAuthStore((s) => s.token);
   const logout = useAuthStore((s) => s.logout);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
+  const owlHidden = useIteOwlStore((s) => s.hidden);
+  const showOwlControls = isIteOwlUser(user);
 
   const titleRef = useRef<Text>(null);
   const restoreFocus = useRef(true);
@@ -182,8 +188,17 @@ export function IteMoreMenu({
   const handleLogout = () => {
     restoreFocus.current = false;
     close();
+    void useIteOwlStore.getState().syncUser(null);
     void logout();
     router.replace('/(auth)/login');
+  };
+
+  const handleOpenOwlChat = () => {
+    restoreFocus.current = false;
+    close();
+    setTimeout(() => {
+      useIteOwlStore.getState().openChat();
+    }, reduced ? 40 : 220);
   };
 
   const sections = getIteMoreMenuSections(user, role);
@@ -335,6 +350,41 @@ export function IteMoreMenu({
                   />
                 }
               />
+
+              {showOwlControls && (
+                <>
+                  <ListRow
+                    title="ITE Owl Assistant"
+                    subtitle="Open chat without using the floating bubble"
+                    icon={MessageCircle}
+                    iconBackground={tint}
+                    iconColor={accent}
+                    accessibilityLabel="Open ITE Owl Assistant chat"
+                    onPress={handleOpenOwlChat}
+                  />
+                  <ListRow
+                    title="Floating Owl"
+                    subtitle={owlHidden ? 'Hidden on screen' : 'Visible above tab bar'}
+                    icon={Sparkles}
+                    iconBackground={tint}
+                    iconColor={accent}
+                    accessory={
+                      <Switch
+                        accessibilityLabel="Show Floating Owl"
+                        value={!owlHidden}
+                        onValueChange={(nextVisible) => {
+                          useIteOwlStore.getState().setHidden(user, !nextVisible);
+                        }}
+                        trackColor={{
+                          false: theme.colors.border,
+                          true: theme.colors.primary,
+                        }}
+                        thumbColor="#FFFFFF"
+                      />
+                    }
+                  />
+                </>
+              )}
             </GroupedSection>
 
             {/* Grouped sections: Classes, Study/Teaching tools, and optional Program tools */}

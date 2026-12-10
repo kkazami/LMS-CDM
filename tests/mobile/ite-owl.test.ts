@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
 import {
   DEFAULT_ITE_OWL_SPOT,
@@ -139,4 +141,22 @@ test('reconcileOwlChatOwner clears in-memory chat history on logout and account 
   assert.equal(loggedOut.cleared, true);
   assert.equal(loggedOut.ownerKey, null);
   assert.deepEqual(loggedOut.messages, []);
+});
+
+test('dev preview switcher is removed and ChatbotFAB checks ITE before ICS/IBE hooks', () => {
+  const owlSource = readFileSync(
+    resolve(process.cwd(), 'apps/mobile/src/components/ite/IteLazyOwl.tsx'),
+    'utf8'
+  );
+  assert.equal(owlSource.includes('IteLazyOwlDevPreview'), false);
+  assert.equal(owlSource.includes('__DEV__'), false);
+
+  const fabSource = readFileSync(
+    resolve(process.cwd(), 'apps/mobile/src/components/chatbot/ChatbotFAB.tsx'),
+    'utf8'
+  );
+  const iteCheckIdx = fabSource.indexOf('if (isIteOwlUser(user)) return <IteOwlLayer />;');
+  const icsHookIdx = fabSource.indexOf('useMobilePresentation()');
+  assert.ok(iteCheckIdx > 0, 'Expected ITE check in ChatbotFAB');
+  assert.ok(icsHookIdx > iteCheckIdx, 'ITE check must execute before ICS/IBE hooks');
 });

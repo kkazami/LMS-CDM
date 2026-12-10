@@ -20,6 +20,8 @@ import { useFloatingTabBarHeight, getOnPrimaryColor } from '../../lib/design-sys
 import { useChatbotStore } from '../../stores/chatbot-store';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { CompanionLayer, isCompanionUser } from '../companion/CompanionLayer';
+import { isIteOwlUser } from '../../lib/ite-owl-geometry';
+import { IteOwlLayer } from '../ite/IteOwlLayer';
 
 interface Message {
   id: string;
@@ -52,6 +54,12 @@ export function getChatbotGreeting(userName?: string | null, userRole?: string |
 }
 
 export function ChatbotFAB() {
+  const user = useAuthStore((s) => s.user);
+  if (isIteOwlUser(user)) return <IteOwlLayer />;
+  return <NonIteChatbotFAB />;
+}
+
+function NonIteChatbotFAB() {
   const user = useAuthStore((s) => s.user);
   const { isIcsV2 } = useMobilePresentation();
   // ICS students and instructors get their companion and the LMS-aware assistant instead.

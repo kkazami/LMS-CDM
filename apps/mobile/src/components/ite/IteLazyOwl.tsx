@@ -1,7 +1,6 @@
 import React, { memo, useEffect, useState } from 'react';
 import {
   AppState,
-  Pressable,
   StyleSheet,
   View,
   type AppStateStatus,
@@ -24,8 +23,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Text } from '../ui/Text';
-import { iteInk, iteTint } from '../../lib/ite-design';
+import { iteInk } from '../../lib/ite-design';
 
 export type IteOwlMood =
   | 'idle'
@@ -652,69 +650,11 @@ function IteLazyOwlImpl({
 
 export const IteLazyOwl = memo(IteLazyOwlImpl);
 
-/**
- * Temporary dev-only animation state switcher for Commit 1 verification.
- * Removed before Commit 4 per design decision #2.
- */
-export function IteLazyOwlDevPreview({ isDark = false }: { isDark?: boolean }) {
-  const [mood, setMood] = useState<IteOwlMood>('idle');
-  const [wakeNonce, setWakeNonce] = useState(0);
-
-  if (!__DEV__) return null;
-
-  const moods: readonly IteOwlMood[] = ['idle', 'sleep', 'drag', 'thinking', 'happy'];
-  const accent = iteInk(isDark);
-  const tint = iteTint(isDark);
-
-  return (
-    <View style={styles.previewWrap}>
-      <IteLazyOwl size={96} mood={mood} wakeNonce={wakeNonce} isDark={isDark} />
-      <View style={styles.previewRow}>
-        {moods.map((m) => (
-          <Pressable
-            key={m}
-            onPress={() => {
-              setMood(m);
-              if (m === 'idle') setWakeNonce((n) => n + 1);
-            }}
-            style={[
-              styles.previewChip,
-              {
-                backgroundColor: mood === m ? accent : tint,
-              },
-            ]}
-          >
-            <Text style={{ color: mood === m ? '#FFFFFF' : accent, fontSize: 12, fontWeight: '600' }}>
-              {m}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     position: 'relative',
   },
   floatingZ: {
     position: 'absolute',
-  },
-  previewWrap: {
-    alignItems: 'center',
-    gap: 12,
-    padding: 16,
-  },
-  previewRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  previewChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
   },
 });
