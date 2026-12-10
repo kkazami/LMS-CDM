@@ -311,3 +311,30 @@ test('teacher Analytics and Gradebooks open native screens while keeping web-onl
   const studentItems = getIteMoreMenuSections(iteStudent('BTLEd ICT'), 'STUDENT').flatMap((s) => s.items);
   assert.ok(!studentItems.some((i) => i.route === '/teacher/gradebooks' || i.route === '/teacher/(tabs)/analytics'));
 });
+
+test('teacher Tasks & Calendar opens /teacher/tasks natively and stays isolated from students and other institutes', () => {
+  const teacherSections = getIteMoreMenuSections(
+    { role: 'TEACHER', department: null, institute: { code: 'ite' } },
+    'TEACHER'
+  );
+  const teacherClasses = teacherSections.find((s) => s.title === 'Classes');
+  assert.ok(
+    teacherClasses?.items.some((i) => i.title === 'Tasks & Calendar' && i.route === '/teacher/tasks')
+  );
+  assert.ok(
+    !teacherSections.flatMap((s) => s.items).some((i) => i.route === '/student/tasks')
+  );
+
+  const studentItems = getIteMoreMenuSections(iteStudent(null), 'STUDENT').flatMap((s) => s.items);
+  assert.ok(studentItems.some((i) => i.title === 'Tasks & Calendar' && i.route === '/student/tasks'));
+  assert.ok(!studentItems.some((i) => i.route === '/teacher/tasks'));
+
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'TEACHER', department: null, institute: { code: 'ics' } }, 'TEACHER'),
+    []
+  );
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'TEACHER', department: null, institute: { code: 'ibe' } }, 'TEACHER'),
+    []
+  );
+});

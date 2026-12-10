@@ -362,6 +362,13 @@ export function getIteMoreMenuSections(
             accessibilityLabel: 'Gradebooks',
             route: '/teacher/gradebooks',
           },
+          {
+            id: 'teacher-tasks',
+            icon: 'CheckSquare',
+            title: 'Tasks & Calendar',
+            accessibilityLabel: 'Tasks & Calendar',
+            route: '/teacher/tasks',
+          },
         ],
       },
       {

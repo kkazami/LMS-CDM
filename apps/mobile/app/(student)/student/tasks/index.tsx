@@ -54,10 +54,15 @@ import { getCachedData, setCachedData } from '../../../../src/lib/offline-storag
 import type { TaskItem, MobileDashboard } from '@lms/types';
 
 export default function StudentTasksScreen() {
+  return <WorkspaceTasksScreen />;
+}
+
+export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolean } = {}) {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const isIte = isIteUser(user);
+  const cacheKey = isTeacher && isIte ? 'teacher_workspace_tasks' : 'student_workspace_tasks';
   const { isIcsV2 } = useMobilePresentation();
   const calm = isIcsV2 && !isIte && isIcsUser(user);
   const api = useAuthStore((s) => s.api);
@@ -101,7 +106,7 @@ export default function StudentTasksScreen() {
   const loadTasks = async () => {
     try {
       setErrorMessage(null);
-      const cached = tasksRef.current.length ? null : await getCachedData<TaskItem[]>('student_workspace_tasks');
+      const cached = tasksRef.current.length ? null : await getCachedData<TaskItem[]>(cacheKey);
       if (cached && cached.length > 0) {
         tasksRef.current = cached;
         setTasks(cached);
@@ -115,7 +120,7 @@ export default function StudentTasksScreen() {
       ]);
       if (response?.tasks) {
         setTasks(response.tasks);
-        await setCachedData('student_workspace_tasks', response.tasks);
+        await setCachedData(cacheKey, response.tasks);
       }
       if (agendaRes) {
         setCalendarData({
@@ -213,7 +218,7 @@ export default function StudentTasksScreen() {
         : await api.workspace.createTask({ ...fields, dueDate: fields.dueDate || undefined, priority });
       const updated = editingTask ? tasks.map(task => task.id === editingTask.id ? response.task : task) : [response.task, ...tasks];
       setTasks(updated);
-      await setCachedData('student_workspace_tasks', updated);
+      await setCachedData(cacheKey, updated);
 
       try {
         Burnt.toast({
@@ -244,7 +249,9 @@ export default function StudentTasksScreen() {
         title={isIte ? 'Tasks & Calendar' : 'Study Planner'}
         subtitle={calm ? undefined :
           isIte
-            ? 'Study tasks, class schedule & deadlines'
+            ? isTeacher
+              ? 'Faculty tasks, class schedule & deadlines'
+              : 'Study tasks, class schedule & deadlines'
             : 'Personal Academic Tasks & Deadlines'
         }
         rightAction={
@@ -297,7 +304,7 @@ export default function StudentTasksScreen() {
             />
           }
         >
-          <IcsCalendar calendar={calendarData} teacher={false} />
+          <IcsCalendar calendar={calendarData} teacher={isTeacher} />
         </ScrollView>
       ) : (
         <>
