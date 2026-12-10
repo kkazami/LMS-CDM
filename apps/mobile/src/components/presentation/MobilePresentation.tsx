@@ -7,6 +7,7 @@ import { selectMobilePresentation } from '../../lib/mobile-presentation';
 
 const Context = createContext({ isIcsV2: false, fontsReady: false, toolsReturnFocus: { current: null as React.ComponentRef<typeof View> | null } });
 let fontLoad: Promise<void> | undefined;
+let iteGreetingFontLoad: Promise<void> | undefined;
 
 export function MobilePresentationProvider({ children, subtree }: { children: React.ReactNode; subtree: 'student' | 'teacher' }) {
   const auth = useAuthStore();
@@ -27,11 +28,19 @@ export function MobilePresentationProvider({ children, subtree }: { children: Re
       'Manrope-ExtraBold': require('../../../assets/fonts/Manrope-ExtraBold.ttf'),
       'DMSerifDisplay-Regular': require('../../../assets/fonts/DMSerifDisplay-Regular.ttf'),
     }).catch(error => { fontLoad = undefined; throw error; });
-    void fontLoad.then(() => { if (current) setFontsReady(true); }).catch(() => {
+    if (isIteFonts) {
+      iteGreetingFontLoad ??= Font.loadAsync({
+        'Lora-SemiBold': require('../../../assets/fonts/Lora-SemiBold.ttf'),
+      }).catch(error => { iteGreetingFontLoad = undefined; throw error; });
+    }
+    const pending = isIteFonts
+      ? Promise.all([fontLoad, iteGreetingFontLoad])
+      : fontLoad;
+    void pending.then(() => { if (current) setFontsReady(true); }).catch(() => {
       // Keep coursework usable with system fonts if local font loading fails.
     });
     return () => { current = false; };
-  }, [loadFonts]);
+  }, [isIteFonts, loadFonts]);
   const identity = `${auth.user?.id}:${auth.user?.institute.code}:${auth.user?.role}:${studentScope().epoch}`;
   const value = useMemo(() => ({ isIcsV2, fontsReady: loadFonts && fontsReady, toolsReturnFocus }), [isIcsV2, loadFonts, fontsReady]);
   return <Context.Provider value={value}>

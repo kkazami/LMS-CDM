@@ -9,3 +9,5 @@ Manrope Regular (400), Medium (500), SemiBold (600), Bold (700), and ExtraBold (
 Fonts load only for the enabled authenticated ICS presentation. Existing screens outside that scope retain their font behavior. A local font-load failure falls back to system typography so coursework remains usable.
 
 `DMSerifDisplay-Italic.ttf` is a lossless WOFF2-to-TTF conversion (fontTools 4.62.1) of `apps/web/src/fonts/DMSerifDisplay-Italic.woff2` (source: `ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf`, same OFL). The ICS login heading loads it with Manrope Medium so "starts here." matches the web login.
+
+`Lora-SemiBold.ttf` is the static weight-600 TrueType font for Lora (SIL Open Font License 1.1, bundled in `Lora-OFL.txt`, source: Google Fonts `ofl/lora`). It loads only for authenticated ITE accounts and is applied exclusively to the ITE student and teacher dashboard greeting headings.

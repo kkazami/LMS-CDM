@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   Linking,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -62,6 +63,10 @@ import { FadeInView } from '../../../../src/components/motion/FadeInView';
 import { SurfacePressable } from '../../../../src/components/motion/SurfacePressable';
 import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
 import { iteInk, iteSeparator, iteTint, iteType } from '../../../../src/lib/ite-design';
+import {
+  computeIteGreetingMetrics,
+  getIteGreetingFontStyle,
+} from '../../../../src/lib/ite-typography';
 import { IcsKnowledgeExchangeCard } from '../../../../src/components/institute/IcsKnowledgeExchangeCard';
 import { IbeStudentProgramSection } from '../../../../src/components/institute/IbeStudentProgramSection';
 import type { Course, Announcement, TaskItem, Grade, LmsCalendarEvent } from '@lms/types';
@@ -80,7 +85,10 @@ function StudentDashboard() {
   const clearRewardReceipt = useAuthStore((s) => s.clearRewardReceipt);
   const theme = useTheme();
   const isIte = theme.code === 'ite';
+  const { width: screenWidth } = useWindowDimensions();
   const { fontsReady } = useMobilePresentation();
+  const iteGreetingMetrics = computeIteGreetingMetrics(screenWidth);
+  const iteGreetingFont = getIteGreetingFontStyle(theme.code, fontsReady);
   const iteAccent = iteInk(theme.isDark);
   const iteSoftTint = iteTint(theme.isDark);
   const focusedHome = isIcsUser(user) && process.env.EXPO_PUBLIC_ICS_HOME_V2 !== 'false';
@@ -407,10 +415,18 @@ function StudentDashboard() {
           <View style={{ paddingTop: 6, paddingBottom: 20 }}>
             <Text
               accessibilityRole="header"
-              maxFontSizeMultiplier={1.3}
+              maxFontSizeMultiplier={iteGreetingMetrics.maxFontSizeMultiplier}
               style={[
-                { fontSize: 32, lineHeight: 39, letterSpacing: -0.6, fontWeight: '600', color: theme.colors.text },
-                fontsReady && { fontFamily: 'DMSerifDisplay-Regular', fontWeight: '400' },
+                {
+                  fontSize: iteGreetingMetrics.fontSize,
+                  lineHeight: iteGreetingMetrics.lineHeight,
+                  letterSpacing: iteGreetingMetrics.letterSpacing,
+                  fontWeight: '600',
+                  color: theme.colors.text,
+                  flexShrink: 1,
+                  paddingVertical: 2,
+                },
+                iteGreetingFont,
               ]}
             >
               {iteGreeting}
