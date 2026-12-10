@@ -33,15 +33,19 @@ import { useResponsive } from '../../../../src/hooks/useResponsive';
 import {
   Screen,
   AppHeader,
+  HeaderIconButton,
   Card,
   SectionTitle,
+  SegmentedControl,
   FormModal,
   ErrorBanner,
   SkeletonBlock,
 } from '../../../../src/components/ui';
 import { Badge } from '../../../../src/components/common/Badge';
 import { Button } from '../../../../src/components/common/Button';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
 import { isIteUser } from '../../../../src/lib/ite-eligibility';
+import { iteInk } from '../../../../src/lib/ite-design';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import type {
@@ -553,71 +557,36 @@ export default function TeacherMeetingsScreen() {
         showBack={true}
         onBack={() => router.back()}
         rightAction={
-          <TouchableOpacity
-            accessibilityRole="button"
+          <HeaderIconButton
             accessibilityLabel="Create New Meeting"
-            style={[styles.createHeaderBtn, { backgroundColor: theme.colors.primary }]}
             onPress={openCreateModal}
-            activeOpacity={0.8}
           >
-            <Plus size={16} color="#FFFFFF" />
-            <Text style={styles.createHeaderBtnText}>New</Text>
-          </TouchableOpacity>
+            <Plus size={24} color={iteInk(theme.isDark)} />
+          </HeaderIconButton>
         }
       />
 
       {/* Filter Tabs */}
-      <View style={[styles.filterBar, { borderBottomColor: theme.colors.border }]}>
-        {(['ALL', 'LIVE', 'UPCOMING', 'PAST'] as TabFilter[]).map((tab) => {
-          const isSelected = activeTab === tab;
-          const count =
-            tab === 'ALL'
-              ? meetings.length
-              : tab === 'LIVE'
-              ? liveMeetings.length
-              : tab === 'UPCOMING'
-              ? upcomingMeetings.length
-              : pastMeetings.length;
-
-          return (
-            <TouchableOpacity
-              key={tab}
-              accessibilityRole="button"
-              accessibilityLabel={`Filter by ${tab}`}
-              style={[
-                styles.filterTab,
-                isSelected && {
-                  backgroundColor: `${theme.colors.primary}18`,
-                  borderColor: theme.colors.primary,
-                },
-              ]}
-              onPress={() => setActiveTab(tab)}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  {
-                    color: isSelected
-                      ? theme.colors.primary
-                      : theme.colors.textSecondary,
-                    fontWeight: isSelected ? '700' : '500',
-                  },
-                ]}
-              >
-                {tab} ({count})
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
+        <SegmentedControl
+          accessibilityLabel="Filter meetings"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'ALL', label: 'All', badge: meetings.length || undefined },
+            { value: 'LIVE', label: 'Live', badge: liveMeetings.length || undefined },
+            { value: 'UPCOMING', label: 'Upcoming', badge: upcomingMeetings.length || undefined },
+            { value: 'PAST', label: 'Past', badge: pastMeetings.length || undefined },
+          ]}
+        />
       </View>
 
       {/* Main List */}
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <SkeletonBlock height={120} style={{ marginBottom: 12 }} />
-          <SkeletonBlock height={120} style={{ marginBottom: 12 }} />
-          <SkeletonBlock height={120} />
+        <View style={{ padding: 20, gap: 14 }}>
+          <SkeletonBlock height={120} borderRadius={22} />
+          <SkeletonBlock height={120} borderRadius={22} />
+          <SkeletonBlock height={120} borderRadius={22} />
         </View>
       ) : (
         <FlatList
@@ -626,6 +595,7 @@ export default function TeacherMeetingsScreen() {
           renderItem={({ item }) => renderMeetingCard(item)}
           contentContainerStyle={[
             styles.listContent,
+            { paddingHorizontal: 20, paddingTop: 6, width: '100%', maxWidth: 760, alignSelf: 'center' },
             filteredMeetings.length === 0 && styles.listEmptyContent,
           ]}
           refreshControl={
@@ -648,30 +618,19 @@ export default function TeacherMeetingsScreen() {
             ) : undefined
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Video size={48} color={theme.colors.textSecondary} />
-              <Text
-                style={[styles.emptyTitle, { color: theme.colors.text }]}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-              >
-                {activeTab === 'LIVE'
+            <EmptyState
+              icon={Video}
+              title={
+                activeTab === 'LIVE'
                   ? 'No Live Meetings'
                   : activeTab === 'UPCOMING'
                   ? 'No Upcoming Meetings'
                   : activeTab === 'PAST'
                   ? 'No Past Meetings'
-                  : 'No Class Meetings Created'}
-              </Text>
-              <Text
-                style={[
-                  styles.emptySubtitle,
-                  { color: theme.colors.textSecondary },
-                ]}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-              >
-                Tap "+ New" in the header to create and schedule your first virtual class session.
-              </Text>
-            </View>
+                  : 'No Class Meetings Created'
+              }
+              message='Tap "+" in the header to create and schedule your first virtual class session.'
+            />
           }
         />
       )}

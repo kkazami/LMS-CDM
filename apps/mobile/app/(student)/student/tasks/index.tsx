@@ -27,6 +27,7 @@ import { SegmentedControl } from '../../../../src/components/ui/SegmentedControl
 import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
 import { EmptyState } from '../../../../src/components/common/EmptyState';
 import { icsInk } from '../../../../src/lib/ics-design';
+import { iteInk } from '../../../../src/lib/ite-design';
 import { schoolShortDate } from '../../../../src/lib/ics-calendar';
 import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
@@ -252,6 +253,10 @@ export default function StudentTasksScreen() {
               <HeaderIconButton onPress={() => openTask()} accessibilityLabel="Add new task">
                 <Plus size={24} color={icsInk(theme.isDark)} />
               </HeaderIconButton>
+            ) : isIte ? (
+              <HeaderIconButton onPress={() => openTask()} accessibilityLabel="Add new task">
+                <Plus size={24} color={iteInk(theme.isDark)} />
+              </HeaderIconButton>
             ) : (
             <HeaderIconButton
               onPress={() => openTask()}
@@ -266,99 +271,23 @@ export default function StudentTasksScreen() {
       />
 
       {isIte && (
-        <View
-          style={{
-            flexDirection: 'row',
-            backgroundColor: theme.colors.card,
-            borderBottomWidth: 1,
-            borderBottomColor: theme.colors.border,
-            paddingHorizontal: s(spacing.lg),
-            paddingVertical: s(spacing.sm),
-            gap: s(spacing.sm),
-          }}
-        >
-          <TouchableOpacity
-            accessibilityRole="tab"
-            accessibilityState={{ selected: iteSection === 'TASKS' }}
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: s(spacing.xs),
-              minHeight: 40,
-              borderRadius: radius.md,
-              backgroundColor:
-                iteSection === 'TASKS' ? theme.colors.primary : theme.colors.surfaceAlt,
-              borderWidth: 1,
-              borderColor:
-                iteSection === 'TASKS' ? theme.colors.primary : theme.colors.border,
-            }}
-            onPress={() => setIteSection('TASKS')}
-          >
-            <CheckSquare
-              size={s(15)}
-              color={iteSection === 'TASKS' ? getOnPrimaryColor(theme) : theme.colors.textSecondary}
-            />
-            <Text
-              style={{
-                fontSize: font(13),
-                fontWeight: '700',
-                color:
-                  iteSection === 'TASKS' ? getOnPrimaryColor(theme) : theme.colors.textSecondary,
-              }}
-              maxFontSizeMultiplier={maxFontSizeMultiplier}
-            >
-              Tasks ({tasks.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessibilityRole="tab"
-            accessibilityState={{ selected: iteSection === 'CALENDAR' }}
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: s(spacing.xs),
-              minHeight: 40,
-              borderRadius: radius.md,
-              backgroundColor:
-                iteSection === 'CALENDAR' ? theme.colors.primary : theme.colors.surfaceAlt,
-              borderWidth: 1,
-              borderColor:
-                iteSection === 'CALENDAR' ? theme.colors.primary : theme.colors.border,
-            }}
-            onPress={() => setIteSection('CALENDAR')}
-          >
-            <Calendar
-              size={s(15)}
-              color={
-                iteSection === 'CALENDAR' ? getOnPrimaryColor(theme) : theme.colors.textSecondary
-              }
-            />
-            <Text
-              style={{
-                fontSize: font(13),
-                fontWeight: '700',
-                color:
-                  iteSection === 'CALENDAR'
-                    ? getOnPrimaryColor(theme)
-                    : theme.colors.textSecondary,
-              }}
-              maxFontSizeMultiplier={maxFontSizeMultiplier}
-            >
-              Calendar
-            </Text>
-          </TouchableOpacity>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+          <SegmentedControl
+            accessibilityLabel="Tasks or Calendar"
+            value={iteSection}
+            onChange={setIteSection}
+            options={[
+              { value: 'TASKS', label: 'Tasks', badge: tasks.length },
+              { value: 'CALENDAR', label: 'Calendar' },
+            ]}
+          />
         </View>
       )}
 
       {isIte && iteSection === 'CALENDAR' ? (
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: s(spacing.lg) }}
+          contentContainerStyle={{ padding: 20 }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -373,7 +302,7 @@ export default function StudentTasksScreen() {
       ) : (
         <>
           {/* Filter Segmented Bar */}
-          {calm ? (
+          {calm || isIte ? (
             <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
               <SegmentedControl
                 accessibilityLabel="Task filter"
