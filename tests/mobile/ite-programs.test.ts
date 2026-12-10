@@ -270,3 +270,21 @@ test('getIteMoreMenuSections enforces strict role and institute gating for Leade
     []
   );
 });
+
+test('student Grades and Assignments open native screens instead of browser links', () => {
+  const studentSections = getIteMoreMenuSections(iteStudent('BEEd'), 'STUDENT');
+  const classes = studentSections.find((s) => s.title === 'Classes');
+  const allStudentItems = studentSections.flatMap((s) => s.items);
+
+  assert.ok(classes?.items.some((i) => i.title === 'Grades' && i.route === '/student/(tabs)/grades'));
+  assert.ok(
+    classes?.items.some((i) => i.title === 'Assignments & Quizzes' && i.route === '/student/assignments')
+  );
+  assert.ok(!allStudentItems.some((i) => i.webSubPath === '/grades' || i.webSubPath === '/assignments'));
+
+  const teacherItems = getIteMoreMenuSections(
+    { role: 'TEACHER', department: null, institute: { code: 'ite' } },
+    'TEACHER'
+  ).flatMap((s) => s.items);
+  assert.ok(!teacherItems.some((i) => i.route === '/student/(tabs)/grades' || i.route === '/student/assignments'));
+});

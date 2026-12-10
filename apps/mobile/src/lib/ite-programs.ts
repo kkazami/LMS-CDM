@@ -427,6 +427,20 @@ export function getIteMoreMenuSections(
           route: '/student/learning-materials',
         },
         {
+          id: 'student-grades',
+          icon: 'GraduationCap',
+          title: 'Grades',
+          accessibilityLabel: 'Grades',
+          route: '/student/(tabs)/grades',
+        },
+        {
+          id: 'student-assignments',
+          icon: 'ClipboardList',
+          title: 'Assignments & Quizzes',
+          accessibilityLabel: 'Assignments and Quizzes',
+          route: '/student/assignments',
+        },
+        {
           id: 'student-tasks',
           icon: 'CheckSquare',
           title: 'Tasks & Calendar',
@@ -501,22 +515,7 @@ export function getIteMoreMenuSections(
     {
       title: 'More on the web',
       isWebSection: true,
-      items: [
-        {
-          id: 'student-grades-web',
-          icon: 'Table',
-          title: 'Full Academic Gradebook',
-          accessibilityLabel: 'Open Academic Gradebook on web',
-          webSubPath: '/grades',
-        },
-        {
-          id: 'student-quizzes-web',
-          icon: 'FileText',
-          title: 'Quizzes & Forms',
-          accessibilityLabel: 'Open Quizzes on web',
-          webSubPath: '/assignments',
-        },
-      ],
+      items: [],
     },
   ];
 }
