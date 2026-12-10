@@ -4,13 +4,11 @@ export const ITE_NAV_LIFT = 6;
 export const ITE_NAV_OWL_GAP = 12;
 
 export type IteNavAction =
-  | 'TOGGLE'
-  | 'EXPAND'
-  | 'COLLAPSE'
-  | 'SELECT_TAB'
-  | 'OUTSIDE_TAP'
-  | 'MORE_OPEN'
-  | 'BACK_PRESS';
+  | 'toggle'
+  | 'tabSelected'
+  | 'outsideTap'
+  | 'moreSheetOpened'
+  | 'androidBack';
 
 export interface IteNavTransition {
   expanded: boolean;
@@ -19,22 +17,21 @@ export interface IteNavTransition {
 
 /**
  * Pure state machine for the collapsible ITE bottom navigation circle/pill.
+ * Once expanded, the pill stays open until explicitly toggled closed or dismissed
+ * via Android hardware back press.
  */
 export function reduceIteNavExpanded(
   expanded: boolean,
   action: IteNavAction
 ): IteNavTransition {
   switch (action) {
-    case 'TOGGLE':
+    case 'toggle':
       return { expanded: !expanded, consumed: true };
-    case 'EXPAND':
-      return { expanded: true, consumed: !expanded };
-    case 'COLLAPSE':
-    case 'SELECT_TAB':
-    case 'OUTSIDE_TAP':
-    case 'MORE_OPEN':
-      return { expanded: false, consumed: expanded };
-    case 'BACK_PRESS':
+    case 'tabSelected':
+    case 'outsideTap':
+    case 'moreSheetOpened':
+      return { expanded, consumed: false };
+    case 'androidBack':
       return expanded
         ? { expanded: false, consumed: true }
         : { expanded: false, consumed: false };
@@ -51,29 +48,41 @@ export interface TabBarClearanceMetrics {
 
 /**
  * Pure clearance calculator mirroring `useFloatingTabBarHeight`.
- * - `ics` and `ibe` keep their exact existing metrics.
- * - `ite` uses compact collapsed-circle bottom padding for screen content while
- *   keeping `fabBottom` strictly above both the 56px circle and the 64px expanded pill
- *   so floating overlays (like IteOwlDock) never overlap either state.
+ * - `ics` and `ibe` keep their exact existing metrics regardless of `expanded`.
+ * - `ite` switches bottom clearance between the compact 56px circle when collapsed
+ *   and the full 64px pill + lift when expanded, so the last item on every ITE screen
+ *   remains reachable while the pill stays open, and `IteOwlDock` clamps cleanly above
+ *   whichever state is active.
  */
 export function computeFloatingTabBarMetrics(
   code: string,
   insetBottom: number,
-  fontScale: number
+  fontScale: number,
+  expanded = false
 ): TabBarClearanceMetrics {
   const safeBottom = Math.max(0, insetBottom);
 
   if (code === 'ite') {
     const bottomAnchor = Math.max(safeBottom, 10) + ITE_NAV_LIFT;
+    if (expanded) {
+      const totalClearance = bottomAnchor + ITE_NAV_PILL_HEIGHT;
+      return {
+        barHeight: ITE_NAV_PILL_HEIGHT,
+        bottomLift: ITE_NAV_LIFT,
+        totalClearance,
+        contentPaddingBottom: totalClearance + 20,
+        fabBottom: totalClearance + ITE_NAV_OWL_GAP,
+      };
+    }
+
     const totalClearance = bottomAnchor + 22;
-    const contentPaddingBottom = totalClearance + 12;
-    const expandedTop = bottomAnchor + ITE_NAV_PILL_HEIGHT;
+    const circleTop = bottomAnchor + ITE_NAV_CIRCLE_SIZE;
     return {
       barHeight: ITE_NAV_CIRCLE_SIZE,
       bottomLift: ITE_NAV_LIFT,
       totalClearance,
-      contentPaddingBottom,
-      fabBottom: expandedTop + ITE_NAV_OWL_GAP,
+      contentPaddingBottom: totalClearance + 12,
+      fabBottom: circleTop + ITE_NAV_OWL_GAP,
     };
   }
 

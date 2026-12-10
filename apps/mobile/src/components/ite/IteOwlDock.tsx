@@ -37,6 +37,7 @@ import {
   spotToCoordinates,
   type IteOwlEdge,
 } from '../../lib/ite-owl-geometry';
+import { ITE_NAV_OWL_GAP } from '../../lib/ite-nav-layout';
 import { Text } from '../ui/Text';
 import { IteLazyOwl, type IteOwlMood } from './IteLazyOwl';
 
@@ -71,8 +72,9 @@ export function IteOwlDock() {
 
   const lastTouchRef = useRef(Date.now());
 
-  // Clamp above BOTH the collapsed 56px circle and the 64px expanded navigation pill.
-  const navClearance = Math.max(totalClearance, fabBottom - 12);
+  // Clamp dynamically above the collapsed 56px circle or the 64px expanded pill.
+  // When the pill expands, `bounds.maxY` decreases and the effect below moves a low-sitting owl upward.
+  const navClearance = Math.max(totalClearance, fabBottom - ITE_NAV_OWL_GAP);
 
   const bounds = useMemo(
     () =>

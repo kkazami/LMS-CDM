@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { InstituteTheme } from './theme';
 import { useTheme } from '../hooks/useTheme';
 import { computeFloatingTabBarMetrics } from './ite-nav-layout';
+import { useIteNavStore } from '../stores/ite-nav-store';
 
 /**
  * Returns a high-contrast on-primary color.
@@ -131,8 +132,9 @@ export function useFloatingTabBarHeight() {
   const insets = useSafeAreaInsets();
   const code = useTheme().code;
   const { fontScale } = useWindowDimensions();
+  const iteNavExpanded = useIteNavStore((s) => (code === 'ite' ? s.expanded : false));
   if (code === 'ite') {
-    return computeFloatingTabBarMetrics('ite', insets.bottom, fontScale);
+    return computeFloatingTabBarMetrics('ite', insets.bottom, fontScale, iteNavExpanded);
   }
   const isAnchored = code === 'ics' || code === 'ibe';
   const barHeight = isAnchored ? Math.max(56, Math.ceil(32 + 24 * Math.min(fontScale, 2))) : Math.max(76, Math.ceil(40 + 36 * Math.min(fontScale, 2)));

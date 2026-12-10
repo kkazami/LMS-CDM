@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Animated, {
   Extrapolation,
   ReduceMotion,
@@ -13,7 +13,6 @@ import Animated, {
 import {
   BackHandler,
   Platform,
-  Pressable as RNPressable,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -26,6 +25,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   MoreHorizontal,
+  X,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -37,13 +37,12 @@ import { useMoreMenu } from './MoreMenuDrawer';
 import { useTheme } from '../../hooks/useTheme';
 import { useAlertsStore } from '../../stores/alerts-store';
 import { useAuthStore } from '../../stores/auth-store';
-import { iteInk, tapHaptic } from '../../lib/ite-design';
+import { useIteNavStore } from '../../stores/ite-nav-store';
+import { iteInk, iteTint, tapHaptic } from '../../lib/ite-design';
 import {
   ITE_NAV_CIRCLE_SIZE,
   ITE_NAV_LIFT,
   ITE_NAV_PILL_HEIGHT,
-  reduceIteNavExpanded,
-  type IteNavAction,
 } from '../../lib/ite-nav-layout';
 
 const studentIcons: Record<string, LucideIcon> = {
@@ -74,6 +73,8 @@ const TAB_SPRING = { damping: 20, stiffness: 240, mass: 0.7, reduceMotion: Reduc
 const EXPAND_SPRING = { damping: 18, stiffness: 220, mass: 0.75, reduceMotion: ReduceMotion.System };
 const COLLAPSE_SPRING = { damping: 22, stiffness: 280, mass: 0.7, reduceMotion: ReduceMotion.System };
 const UNDERLINE = 22;
+const CLOSE_BUTTON_WIDTH = 44;
+const CLOSE_SLOT_TOTAL = CLOSE_BUTTON_WIDTH + 6; // 44px touch target + hairline divider spacing
 
 export function IteTabBar({
   state,
@@ -160,8 +161,8 @@ function IteExpandedTabSlot({
   onRef: (node: React.ComponentRef<typeof View> | null) => void;
   onSelect: () => void;
 }) {
-  const staggerStart = Math.min(0.45, 0.16 + index * 0.06);
-  const staggerEnd = Math.min(1, staggerStart + 0.45);
+  const staggerStart = Math.min(0.42, 0.14 + index * 0.055);
+  const staggerEnd = Math.min(1, staggerStart + 0.44);
 
   const itemAnimStyle = useAnimatedStyle(() => {
     const opacity = reduced
@@ -200,12 +201,12 @@ function IteExpandedTabSlot({
           tab.name === 'alerts' ? `${unread} unread notifications` : undefined
         }
         accessibilityState={{ selected: active }}
-        style={floating.tab}
+        style={[floating.tab, compact && floating.tabCompact]}
         onPress={onSelect}
         onLongPress={tab.longPress}
       >
         <View>
-          <Icon size={22} color={color} strokeWidth={active ? 2.3 : 1.8} />
+          <Icon size={21} color={color} strokeWidth={active ? 2.3 : 1.8} />
           {tab.name === 'alerts' && unread > 0 && (
             <View
               style={[
@@ -225,13 +226,13 @@ function IteExpandedTabSlot({
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.85}
-          maxFontSizeMultiplier={1.2}
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={1.15}
           style={[
             floating.label,
             {
               color,
-              fontSize: compact ? 10 : 11,
+              fontSize: compact ? 9.5 : 11,
               fontWeight: active ? '700' : '500',
             },
           ]}
@@ -259,51 +260,37 @@ function IteFloatingNavigation({
   const unread = useAlertsStore((s) => s.unreadCount);
   const fetchUnread = useAlertsStore((s) => s.fetchUnreadCount);
   const api = useAuthStore((s) => s.api);
+  const expanded = useIteNavStore((s) => s.expanded);
+  const dispatchNav = useIteNavStore((s) => s.dispatch);
   const tabRefs = useRef<Record<string, React.ComponentRef<typeof View> | null>>({});
-
-  const [expanded, setExpanded] = useState(false);
-
-  const dispatchNav = useCallback((action: IteNavAction): boolean => {
-    let consumed = false;
-    setExpanded((prev) => {
-      const next = reduceIteNavExpanded(prev, action);
-      consumed = next.consumed;
-      return next.expanded;
-    });
-    return consumed;
-  }, []);
 
   useEffect(() => {
     void fetchUnread(api);
   }, [api, fetchUnread]);
 
-  // Collapse automatically when the More sheet opens.
-  useEffect(() => {
-    if (isOpen) dispatchNav('MORE_OPEN');
-  }, [dispatchNav, isOpen]);
-
-  // Collapse on Android hardware back button when expanded.
+  // Collapse on Android hardware back button ONLY when expanded.
   useEffect(() => {
     if (Platform.OS !== 'android' || !expanded) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      dispatchNav('BACK_PRESS');
-      return true;
+      return dispatchNav('androidBack');
     });
     return () => sub.remove();
   }, [dispatchNav, expanded]);
 
+  const compact = width < 360;
+  const horizontalMargin = compact ? 16 : 28;
   const expandedWidth = Math.max(
     ITE_NAV_CIRCLE_SIZE,
-    Math.min(width - 28, 520)
+    Math.min(width - horizontalMargin, 520)
   );
-  const rowWidth = Math.max(0, expandedWidth - 12);
+  const tabsRowWidth = Math.max(0, expandedWidth - 12 - CLOSE_SLOT_TOTAL);
 
   const activeIndex = tabs.findIndex((tab) =>
     tab.name === 'more' ? isOpen : !isOpen && tab.selected
   );
   const safeActiveIndex = activeIndex >= 0 ? activeIndex : 0;
 
-  const progress = useSharedValue(0);
+  const progress = useSharedValue(expanded ? 1 : 0);
   const position = useSharedValue(safeActiveIndex);
   const underlineVisible = useSharedValue(activeIndex >= 0 ? 1 : 0);
 
@@ -329,7 +316,7 @@ function IteFloatingNavigation({
       : withTiming(activeIndex >= 0 ? 1 : 0, { duration: 160 });
   }, [activeIndex, position, reduced, underlineVisible]);
 
-  const slot = tabs.length ? rowWidth / tabs.length : 0;
+  const slot = tabs.length ? tabsRowWidth / tabs.length : 0;
 
   const pillContainerStyle = useAnimatedStyle(() => {
     const p = progress.value;
@@ -370,6 +357,21 @@ function IteFloatingNavigation({
     ],
   }), [reduced]);
 
+  const closeBtnStyle = useAnimatedStyle(() => ({
+    opacity: reduced
+      ? progress.value > 0.5
+        ? 1
+        : 0
+      : interpolate(progress.value, [0.45, 0.9], [0, 1], Extrapolation.CLAMP),
+    transform: [
+      {
+        scale: reduced
+          ? 1
+          : interpolate(progress.value, [0.45, 0.9], [0.75, 1], Extrapolation.CLAMP),
+      },
+    ],
+  }), [reduced]);
+
   const underlineStyle = useAnimatedStyle(
     () => ({
       opacity:
@@ -381,6 +383,7 @@ function IteFloatingNavigation({
   );
 
   const accent = iteInk(theme.isDark);
+  const tint = iteTint(theme.isDark);
   const iconMap = teacher ? teacherIcons : studentIcons;
   const activeTab = tabs[safeActiveIndex] ?? tabs[0];
   const ActiveIcon =
@@ -390,92 +393,80 @@ function IteFloatingNavigation({
   const surfaceBorder = theme.isDark
     ? 'rgba(96, 165, 250, 0.24)'
     : 'rgba(29, 78, 216, 0.16)';
+  const dividerColor = theme.isDark
+    ? 'rgba(255, 255, 255, 0.12)'
+    : 'rgba(15, 23, 42, 0.1)';
   const bottomPadding = Math.max(insets.bottom, 10) + ITE_NAV_LIFT;
 
   return (
     <View
       testID="ite-tab-bar"
       pointerEvents="box-none"
-      style={StyleSheet.absoluteFill}
+      style={[floating.anchor, { paddingBottom: bottomPadding }]}
     >
-      {/* Tap outside to collapse when expanded */}
-      {expanded && (
-        <RNPressable
-          testID="ite-tab-bar-backdrop"
-          accessibilityRole="button"
-          accessibilityLabel="Close navigation"
-          onPress={() => {
-            tapHaptic('light');
-            dispatchNav('OUTSIDE_TAP');
-          }}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-
-      <View
-        pointerEvents="box-none"
-        style={[floating.anchor, { paddingBottom: bottomPadding }]}
+      <Animated.View
+        style={[
+          floating.morphSurface,
+          {
+            backgroundColor: surfaceBg,
+            borderColor: surfaceBorder,
+          },
+          pillContainerStyle,
+        ]}
       >
+        {/* Collapsed 56px Circle Button */}
         <Animated.View
-          style={[
-            floating.morphSurface,
-            {
-              backgroundColor: surfaceBg,
-              borderColor: surfaceBorder,
-            },
-            pillContainerStyle,
-          ]}
+          pointerEvents={expanded ? 'none' : 'auto'}
+          accessibilityElementsHidden={expanded}
+          importantForAccessibility={expanded ? 'no-hide-descendants' : 'yes'}
+          style={[StyleSheet.absoluteFill, floating.circleCenter, circleIconStyle]}
         >
-          {/* Collapsed 56px Circle Button */}
-          <Animated.View
-            pointerEvents={expanded ? 'none' : 'auto'}
-            style={[StyleSheet.absoluteFill, floating.circleCenter, circleIconStyle]}
+          <Pressable
+            testID="ite-nav-circle-trigger"
+            accessibilityRole="button"
+            accessibilityLabel="Open navigation"
+            accessibilityHint={
+              unread > 0
+                ? `${activeTab?.label || 'Active'} tab, ${unread} unread notifications`
+                : `${activeTab?.label || 'Active'} tab`
+            }
+            accessibilityState={{ expanded: false }}
+            onPress={() => {
+              tapHaptic('selection');
+              dispatchNav('toggle');
+            }}
+            style={floating.circleHit}
           >
-            <Pressable
-              testID="ite-nav-circle-trigger"
-              accessibilityRole="button"
-              accessibilityLabel={expanded ? 'Close navigation' : 'Open navigation'}
-              accessibilityHint={
-                unread > 0
-                  ? `${activeTab?.label || 'Active'} tab, ${unread} unread notifications`
-                  : `${activeTab?.label || 'Active'} tab`
-              }
-              accessibilityState={{ expanded }}
-              onPress={() => {
-                tapHaptic('selection');
-                dispatchNav('TOGGLE');
-              }}
-              style={floating.circleHit}
-            >
-              <View>
-                <ActiveIcon size={24} color={accent} strokeWidth={2.2} />
-                {unread > 0 && (
-                  <View
-                    style={[
-                      floating.circleBadge,
-                      {
-                        backgroundColor: theme.isDark ? '#FF453A' : '#FF3B30',
-                        borderColor: surfaceBg,
-                      },
-                    ]}
-                  >
-                    <Text style={floating.badgeText}>
-                      {unread > 99 ? '99+' : unread}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </Pressable>
-          </Animated.View>
+            <View>
+              <ActiveIcon size={24} color={accent} strokeWidth={2.2} />
+              {unread > 0 && (
+                <View
+                  style={[
+                    floating.circleBadge,
+                    {
+                      backgroundColor: theme.isDark ? '#FF453A' : '#FF3B30',
+                      borderColor: surfaceBg,
+                    },
+                  ]}
+                >
+                  <Text style={floating.badgeText}>
+                    {unread > 99 ? '99+' : unread}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        </Animated.View>
 
-          {/* Expanded Full-Width Pill Tabs */}
-          <View
-            pointerEvents={expanded ? 'auto' : 'none'}
-            accessibilityElementsHidden={!expanded}
-            importantForAccessibility={expanded ? 'yes' : 'no-hide-descendants'}
-            style={[floating.expandedRow, { width: expandedWidth }]}
-          >
-            {rowWidth > 0 && (
+        {/* Expanded Full-Width Pill Tabs + Trailing Collapse Button */}
+        <View
+          pointerEvents={expanded ? 'auto' : 'none'}
+          accessibilityElementsHidden={!expanded}
+          importantForAccessibility={expanded ? 'yes' : 'no-hide-descendants'}
+          style={[floating.expandedRow, { width: expandedWidth }]}
+        >
+          <View style={floating.tabsContainer}>
+            {tabsRowWidth > 0 && (
               <Animated.View
                 pointerEvents="none"
                 style={[floating.underline, { backgroundColor: accent }, underlineStyle]}
@@ -495,7 +486,7 @@ function IteFloatingNavigation({
                   icon={Icon}
                   isDark={theme.isDark}
                   textMuted={theme.colors.textMuted}
-                  compact={width < 360}
+                  compact={compact}
                   progress={progress}
                   reduced={reduced}
                   onRef={(node) => {
@@ -503,9 +494,10 @@ function IteFloatingNavigation({
                   }}
                   onSelect={() => {
                     tapHaptic('selection');
-                    dispatchNav('SELECT_TAB');
+                    dispatchNav('tabSelected');
                     if (tab.name === 'more') {
                       toolsReturnFocus.current = tabRefs.current[tab.name];
+                      dispatchNav('moreSheetOpened');
                       openMenu();
                       return;
                     }
@@ -515,8 +507,27 @@ function IteFloatingNavigation({
               );
             })}
           </View>
-        </Animated.View>
-      </View>
+
+          <Animated.View style={[floating.closeWrap, closeBtnStyle]}>
+            <View style={[floating.closeDivider, { backgroundColor: dividerColor }]} />
+            <Pressable
+              testID="ite-nav-collapse-button"
+              accessibilityRole="button"
+              accessibilityLabel="Close navigation"
+              accessibilityState={{ expanded: true }}
+              onPress={() => {
+                tapHaptic('selection');
+                dispatchNav('toggle');
+              }}
+              style={floating.closeHit}
+            >
+              <View style={[floating.closeCircle, { backgroundColor: tint }]}>
+                <X size={18} color={accent} strokeWidth={2.4} aria-hidden />
+              </View>
+            </Pressable>
+          </Animated.View>
+        </View>
+      </Animated.View>
     </View>
   );
 }
@@ -559,9 +570,15 @@ const floating = StyleSheet.create({
     paddingHorizontal: 6,
     height: ITE_NAV_PILL_HEIGHT,
   },
+  tabsContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: ITE_NAV_PILL_HEIGHT,
+  },
   underline: {
     position: 'absolute',
-    left: 6,
+    left: 0,
     bottom: 7,
     width: UNDERLINE,
     height: 3,
@@ -574,16 +591,45 @@ const floating = StyleSheet.create({
   },
   tab: {
     width: '100%',
-    minWidth: 48,
+    minWidth: 44,
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
     paddingBottom: 4,
   },
+  tabCompact: {
+    gap: 2,
+    paddingHorizontal: 0,
+  },
   label: {
-    lineHeight: 14,
+    lineHeight: 13,
     textAlign: 'center',
+  },
+  closeWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: ITE_NAV_PILL_HEIGHT,
+    paddingLeft: 2,
+  },
+  closeDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+    marginRight: 3,
+  },
+  closeHit: {
+    width: CLOSE_BUTTON_WIDTH,
+    minWidth: 44,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   circleBadge: {
     position: 'absolute',
