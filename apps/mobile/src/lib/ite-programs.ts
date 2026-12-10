@@ -42,6 +42,8 @@ export interface IteUniqueProgramFeature {
   webSubPath: string;
   /** Canonical institute-prefixed web route path. */
   webPath: string;
+  /** Native Expo Router path when implemented natively in the mobile app. */
+  nativeRoute?: string;
   icon: IteProgramFeatureIcon;
 }
 
@@ -52,6 +54,7 @@ export interface IteProgramToolEntry {
   description: string;
   webSubPath: string;
   webPath: string;
+  nativeRoute?: string;
   icon: IteProgramFeatureIcon;
 }
 
@@ -227,6 +230,7 @@ export const ITE_LESSON_PLAN_BUILDER_TOOL: Readonly<IteProgramToolEntry> = {
     'Interactive lesson planner with DepEd ILAW, 4A\u2019s, 5E\u2019s, and 6E\u2019s frameworks.',
   webSubPath: '/lesson-plans',
   webPath: '/ite/lesson-plans',
+  nativeRoute: '/student/lesson-plans',
   icon: 'FileText',
 };
 
@@ -276,6 +280,7 @@ export function getIteProgramToolsForUser(
       description: uniqueFeature.description,
       webSubPath: uniqueFeature.webSubPath,
       webPath: uniqueFeature.webPath,
+      nativeRoute: uniqueFeature.nativeRoute,
       icon: uniqueFeature.icon,
     },
     ITE_LESSON_PLAN_BUILDER_TOOL,
@@ -507,15 +512,27 @@ export function getIteMoreMenuSections(
       ? [
           {
             title: 'Program tools',
-            items: programTools.map((tool) => ({
-              id: tool.id,
-              icon: tool.icon,
-              title: tool.title,
-              subtitle: tool.subtitle,
-              accessibilityLabel: `${tool.title} on web`,
-              accessibilityHint: tool.description,
-              webSubPath: tool.webSubPath,
-            })),
+            items: programTools.map((tool) =>
+              tool.nativeRoute
+                ? {
+                    id: tool.id,
+                    icon: tool.icon,
+                    title: tool.title,
+                    subtitle: tool.subtitle,
+                    accessibilityLabel: tool.title,
+                    accessibilityHint: tool.description,
+                    route: tool.nativeRoute,
+                  }
+                : {
+                    id: tool.id,
+                    icon: tool.icon,
+                    title: tool.title,
+                    subtitle: tool.subtitle,
+                    accessibilityLabel: `${tool.title} on web`,
+                    accessibilityHint: tool.description,
+                    webSubPath: tool.webSubPath,
+                  }
+            ),
           },
         ]
       : []),
