@@ -216,6 +216,7 @@ export const ITE_UNIQUE_PROGRAM_FEATURES: Readonly<
       'Interactive 2D anatomical models, biological systems, and physical processes for BSEd Science pre-service educators.',
     webSubPath: '/visual-kit',
     webPath: '/ite/visual-kit',
+    nativeRoute: '/student/visual-kit',
     icon: 'FlaskConical',
   },
 };

@@ -39,6 +39,13 @@ import {
   moveInPlaylist,
 } from '../../apps/mobile/src/data/ite-nursery-library/rules';
 import { parseYouTubeUrl } from '../../apps/mobile/src/data/ite-nursery-library/youtube';
+import { VISUAL_KIT_DIAGRAMS } from '../../apps/mobile/src/data/ite-visual-kit/data';
+import {
+  deserializeBestScores,
+  scoreLabelingAnswers,
+  serializeBestScores,
+  shufflePartNames,
+} from '../../apps/mobile/src/data/ite-visual-kit/rules';
 
 const iteStudent = (department: string | null | undefined) => ({
   role: 'STUDENT',
@@ -226,4 +233,53 @@ test('BECEd Nursery Song Library resolves to native /student/nursery-library rou
     pls = moveInPlaylist(created.playlist.id, 'leron-leron-sinta', 'up', pls);
     assert.deepEqual(pls[0]?.itemIds, ['leron-leron-sinta', 'bahay-kubo']);
   }
+});
+
+test('BSEd SCIENCE Visual Learning Kit resolves to native /student/visual-kit route and scores quizzes accurately', () => {
+  const sections = getIteMoreMenuSections(iteStudent('BSEd SCIENCE'), 'STUDENT');
+  const programSection = sections.find((s) => s.title === 'Program tools');
+  assert.ok(programSection);
+  const vkItem = programSection.items.find((i) => i.id === 'interactive-educational-charts');
+  assert.ok(vkItem);
+  assert.equal(vkItem.route, '/student/visual-kit');
+  assert.equal(vkItem.webSubPath, undefined);
+
+  // Other programs must NOT see Visual Kit
+  for (const other of ['BECEd', 'BEEd', 'BTLEd ICT'] as const) {
+    const otherTools = getIteProgramToolsForUser(iteStudent(other), 'STUDENT');
+    assert.equal(otherTools.some((t) => t.id === 'interactive-educational-charts'), false);
+  }
+
+  // Pure Visual Kit rules verification
+  assert.equal(VISUAL_KIT_DIAGRAMS.length, 6);
+  const heart = VISUAL_KIT_DIAGRAMS.find((d) => d.id === 'human-heart');
+  assert.ok(heart);
+  const normalBank = shufflePartNames(heart.parts, { hardMode: false, rng: () => 0.5 });
+  assert.equal(normalBank.length, heart.parts.length);
+  const hardBank = shufflePartNames(heart.parts, {
+    hardMode: true,
+    area: heart.area,
+    rng: () => 0.5,
+  });
+  assert.equal(hardBank.length, heart.parts.length + 2);
+
+  const answers: Record<string, string | null> = {};
+  for (const p of heart.parts) answers[p.id] = p.name;
+  const perfect = scoreLabelingAnswers(answers, heart.parts);
+  assert.equal(perfect.score, heart.parts.length);
+  assert.equal(perfect.percentage, 100);
+  assert.equal(perfect.isComplete, true);
+
+  const raw = serializeBestScores({
+    version: 1,
+    scores: {
+      'human-heart': {
+        score: heart.parts.length,
+        total: heart.parts.length,
+        percentage: 100,
+        completedAt: '2026-12-11T00:00:00.000Z',
+      },
+    },
+  });
+  assert.equal(deserializeBestScores(raw).scores['human-heart']?.percentage, 100);
 });
