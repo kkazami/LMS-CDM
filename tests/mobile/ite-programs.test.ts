@@ -288,3 +288,26 @@ test('student Grades and Assignments open native screens instead of browser link
   ).flatMap((s) => s.items);
   assert.ok(!teacherItems.some((i) => i.route === '/student/(tabs)/grades' || i.route === '/student/assignments'));
 });
+
+test('teacher Analytics and Gradebooks open native screens while keeping web-only teacher tools', () => {
+  const teacherSections = getIteMoreMenuSections(
+    { role: 'PROFESSOR', department: null, institute: { code: 'ite' } },
+    'TEACHER'
+  );
+  const classes = teacherSections.find((s) => s.title === 'Classes');
+  const teachingTools = teacherSections.find((s) => s.title === 'Teaching tools');
+  const moreWeb = teacherSections.find((s) => s.title === 'More on the web');
+  const allTeacherItems = teacherSections.flatMap((s) => s.items);
+
+  assert.ok(classes?.items.some((i) => i.title === 'Gradebooks' && i.route === '/teacher/gradebooks'));
+  assert.ok(
+    teachingTools?.items.some((i) => i.title === 'Student Analytics' && i.route === '/teacher/(tabs)/analytics')
+  );
+  assert.ok(!allTeacherItems.some((i) => i.webSubPath === '/analytics' || i.webSubPath === '/courses'));
+  assert.ok(moreWeb?.items.some((i) => i.title === 'Quiz & Form Builder' && i.webSubPath === '/assignments'));
+  assert.ok(moreWeb?.items.some((i) => i.title === 'Season EXP Manager' && i.webSubPath === '/manage-leaderboard'));
+  assert.ok(moreWeb?.items.some((i) => i.title === 'Archived Classes' && i.webSubPath === '/courses/archived'));
+
+  const studentItems = getIteMoreMenuSections(iteStudent('BTLEd ICT'), 'STUDENT').flatMap((s) => s.items);
+  assert.ok(!studentItems.some((i) => i.route === '/teacher/gradebooks' || i.route === '/teacher/(tabs)/analytics'));
+});

@@ -355,11 +355,25 @@ export function getIteMoreMenuSections(
             accessibilityLabel: 'Grading Queue',
             route: '/teacher/(tabs)/courses',
           },
+          {
+            id: 'teacher-gradebooks',
+            icon: 'Table',
+            title: 'Gradebooks',
+            accessibilityLabel: 'Gradebooks',
+            route: '/teacher/gradebooks',
+          },
         ],
       },
       {
         title: 'Teaching tools',
         items: [
+          {
+            id: 'teacher-analytics',
+            icon: 'BarChart2',
+            title: 'Student Analytics',
+            accessibilityLabel: 'Student Analytics',
+            route: '/teacher/(tabs)/analytics',
+          },
           {
             id: 'teacher-notes',
             icon: 'NotebookPen',
@@ -373,20 +387,6 @@ export function getIteMoreMenuSections(
         title: 'More on the web',
         isWebSection: true,
         items: [
-          {
-            id: 'teacher-analytics-web',
-            icon: 'BarChart2',
-            title: 'Student Analytics & Risk',
-            accessibilityLabel: 'Student Analytics on web',
-            webSubPath: '/analytics',
-          },
-          {
-            id: 'teacher-gradebook-web',
-            icon: 'Table',
-            title: 'Full Gradebook Matrix',
-            accessibilityLabel: 'Full Gradebook on web',
-            webSubPath: '/courses',
-          },
           {
             id: 'teacher-form-builder-web',
             icon: 'FileText',
