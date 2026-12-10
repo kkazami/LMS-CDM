@@ -129,12 +129,12 @@ export const FLOATING_TAB_BAR_MARGIN_HORIZONTAL = 18;
 export function useFloatingTabBarHeight() {
   const insets = useSafeAreaInsets();
   const code = useTheme().code;
-  const isAnchored = code === 'ics' || code === 'ibe';
+  const isAnchored = code === 'ics' || code === 'ibe' || code === 'ite';
   const { fontScale } = useWindowDimensions();
   const barHeight = isAnchored ? Math.max(56, Math.ceil(32 + 24 * Math.min(fontScale, 2))) : Math.max(76, Math.ceil(40 + 36 * Math.min(fontScale, 2)));
   const bottomLift = isAnchored ? 0 : Math.max(insets.bottom, 12) + 6;
-  // ICS floats its bar over the content: 64px pill, lifted 6px above max(inset, 10).
-  const icsFloat = code === 'ics' ? 64 - barHeight + 6 + Math.max(insets.bottom, 10) - insets.bottom : 0;
+  // ICS and ITE float their bar over the content: 64px pill, lifted 6px above max(inset, 10).
+  const icsFloat = code === 'ics' || code === 'ite' ? 64 - barHeight + 6 + Math.max(insets.bottom, 10) - insets.bottom : 0;
   const totalClearance = barHeight + bottomLift + (isAnchored ? insets.bottom : 0) + icsFloat;
   const contentPaddingBottom = totalClearance + 20;
   const fabBottom = totalClearance + 12;

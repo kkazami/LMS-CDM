@@ -11,11 +11,13 @@ let fontLoad: Promise<void> | undefined;
 export function MobilePresentationProvider({ children, subtree }: { children: React.ReactNode; subtree: 'student' | 'teacher' }) {
   const auth = useAuthStore();
   const eligible = selectMobilePresentation(auth, subtree, process.env.EXPO_PUBLIC_ICS_UI_V2 === 'true') === 'ics';
+  const isIteFonts = !auth.isLoading && auth.isAuthenticated && Boolean(auth.token) && auth.user?.institute?.code?.trim().toLowerCase() === 'ite';
+  const loadFonts = eligible || isIteFonts;
   const isIcsV2 = eligible;
   const [fontsReady, setFontsReady] = useState(false);
   const toolsReturnFocus = useRef<React.ComponentRef<typeof View> | null>(null);
   useEffect(() => {
-    if (!eligible) return;
+    if (!loadFonts) return;
     let current = true;
     fontLoad ??= Font.loadAsync({
       'Manrope-Regular': require('../../../assets/fonts/Manrope-Regular.ttf'),
@@ -29,9 +31,9 @@ export function MobilePresentationProvider({ children, subtree }: { children: Re
       // Keep coursework usable with system fonts if local font loading fails.
     });
     return () => { current = false; };
-  }, [eligible]);
+  }, [loadFonts]);
   const identity = `${auth.user?.id}:${auth.user?.institute.code}:${auth.user?.role}:${studentScope().epoch}`;
-  const value = useMemo(() => ({ isIcsV2, fontsReady: eligible && fontsReady, toolsReturnFocus }), [isIcsV2, eligible, fontsReady]);
+  const value = useMemo(() => ({ isIcsV2, fontsReady: loadFonts && fontsReady, toolsReturnFocus }), [isIcsV2, loadFonts, fontsReady]);
   return <Context.Provider value={value}>
     <React.Fragment key={identity}>{children}</React.Fragment>
   </Context.Provider>;
