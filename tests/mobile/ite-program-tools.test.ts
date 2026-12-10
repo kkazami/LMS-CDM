@@ -31,6 +31,14 @@ import {
   isAllowedMirrorUrl,
   isOfficialDepedUrl,
 } from '../../apps/mobile/src/data/ite-matatag/rules';
+import { getNurseryLibraryData } from '../../apps/mobile/src/data/ite-nursery-library/data';
+import {
+  addToPlaylist,
+  createPlaylist,
+  filterItems,
+  moveInPlaylist,
+} from '../../apps/mobile/src/data/ite-nursery-library/rules';
+import { parseYouTubeUrl } from '../../apps/mobile/src/data/ite-nursery-library/youtube';
 
 const iteStudent = (department: string | null | undefined) => ({
   role: 'STUDENT',
@@ -178,4 +186,44 @@ test('BEEd MATATAG Curriculum Reference Hub resolves to native /student/matatag 
     true
   );
   assert.equal(isAllowedMirrorUrl('javascript:alert(1)'), false);
+});
+
+test('BECEd Nursery Song Library resolves to native /student/nursery-library route and validates YouTube & playlists', () => {
+  const sections = getIteMoreMenuSections(iteStudent('BECEd'), 'STUDENT');
+  const programSection = sections.find((s) => s.title === 'Program tools');
+  assert.ok(programSection);
+  const nurseryItem = programSection.items.find((i) => i.id === 'nursery-songs-youtube-categories');
+  assert.ok(nurseryItem);
+  assert.equal(nurseryItem.route, '/student/nursery-library');
+  assert.equal(nurseryItem.webSubPath, undefined);
+
+  // Other programs must NOT see Nursery Library
+  for (const other of ['BEEd', 'BTLEd ICT', 'BSEd SCIENCE'] as const) {
+    const otherTools = getIteProgramToolsForUser(iteStudent(other), 'STUDENT');
+    assert.equal(otherTools.some((t) => t.id === 'nursery-songs-youtube-categories'), false);
+  }
+
+  // Pure Nursery rules & YouTube parser verification
+  const lib = getNurseryLibraryData();
+  assert.equal(lib.categories.length, 8);
+  assert.ok(lib.items.length > 0);
+  const folk = filterItems(lib.items, { categoryId: 'filipino-folk-songs' }, lib.categories);
+  assert.ok(folk.length > 0 && folk.every((i) => i.categoryId === 'filipino-folk-songs'));
+
+  const parsedYt = parseYouTubeUrl('https://youtu.be/dQw4w9WgXcQ?t=45');
+  assert.ok(parsedYt && parsedYt.kind === 'video');
+  assert.equal(parsedYt.videoId, 'dQw4w9WgXcQ');
+  assert.equal(parsedYt.startSeconds, 45);
+  assert.equal(parseYouTubeUrl('javascript:alert(1)'), null);
+  assert.equal(parseYouTubeUrl('https://evil.example.com/watch?v=dQw4w9WgXcQ'), null);
+
+  const created = createPlaylist('Morning Circle', []);
+  assert.equal(created.ok, true);
+  if (created.ok) {
+    let pls = [created.playlist];
+    pls = addToPlaylist(created.playlist.id, 'bahay-kubo', pls);
+    pls = addToPlaylist(created.playlist.id, 'leron-leron-sinta', pls);
+    pls = moveInPlaylist(created.playlist.id, 'leron-leron-sinta', 'up', pls);
+    assert.deepEqual(pls[0]?.itemIds, ['leron-leron-sinta', 'bahay-kubo']);
+  }
 });

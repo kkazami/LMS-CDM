@@ -185,6 +185,7 @@ export const ITE_UNIQUE_PROGRAM_FEATURES: Readonly<
       'Curated early childhood songs, action rhymes, and classroom video categories for young learners.',
     webSubPath: '/nursery-library',
     webPath: '/ite/nursery-library',
+    nativeRoute: '/student/nursery-library',
     icon: 'Music',
   },
   BEEd: {
