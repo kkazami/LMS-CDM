@@ -13,7 +13,25 @@ export type IteProgramFeatureIcon =
   | 'Music'
   | 'BookOpen'
   | 'Cpu'
-  | 'FlaskConical';
+  | 'FlaskConical'
+  | 'FileText';
+
+export type IteMenuIconName =
+  | IteProgramFeatureIcon
+  | 'Archive'
+  | 'Award'
+  | 'BarChart2'
+  | 'CheckSquare'
+  | 'ClipboardList'
+  | 'FileCheck'
+  | 'Film'
+  | 'FolderDown'
+  | 'GraduationCap'
+  | 'Layers'
+  | 'NotebookPen'
+  | 'Table'
+  | 'Trophy'
+  | 'Video';
 
 export interface IteUniqueProgramFeature {
   id: string;
@@ -25,6 +43,33 @@ export interface IteUniqueProgramFeature {
   /** Canonical institute-prefixed web route path. */
   webPath: string;
   icon: IteProgramFeatureIcon;
+}
+
+export interface IteProgramToolEntry {
+  id: string;
+  title: string;
+  subtitle?: string;
+  description: string;
+  webSubPath: string;
+  webPath: string;
+  icon: IteProgramFeatureIcon;
+}
+
+export interface IteMoreMenuItem {
+  id: string;
+  icon: IteMenuIconName;
+  title: string;
+  subtitle?: string;
+  accessibilityLabel: string;
+  accessibilityHint?: string;
+  route?: string;
+  webSubPath?: string;
+}
+
+export interface IteMoreMenuSection {
+  title: string;
+  items: IteMoreMenuItem[];
+  isWebSection?: boolean;
 }
 
 export interface IteProgramUserLike {
@@ -171,6 +216,21 @@ export const ITE_UNIQUE_PROGRAM_FEATURES: Readonly<
 };
 
 /**
+ * Shared Lesson Plan Builder tool available on web to students in all 4 eligible
+ * ITE degree programs (`apps/web/src/lib/ite-programs/features.ts`).
+ */
+export const ITE_LESSON_PLAN_BUILDER_TOOL: Readonly<IteProgramToolEntry> = {
+  id: 'lesson-plan-builder',
+  title: 'Lesson Plan Builder',
+  subtitle: 'DepEd ILAW, 4A\u2019s, 5E\u2019s & 6E\u2019s',
+  description:
+    'Interactive lesson planner with DepEd ILAW, 4A\u2019s, 5E\u2019s, and 6E\u2019s frameworks.',
+  webSubPath: '/lesson-plans',
+  webPath: '/ite/lesson-plans',
+  icon: 'FileText',
+};
+
+/**
  * Resolves the single unique ITE program feature for the given user.
  *
  * Strictly returns `null` for:
@@ -198,6 +258,31 @@ export function getIteUniqueProgramFeatureForUser(
 }
 
 /**
+ * Returns the program-scoped web tools for an eligible ITE student:
+ * their program's 1 unique tool plus the shared Lesson Plan Builder.
+ * Returns `[]` for non-ITE users, teachers, GENERAL EDUCATION, or unresolved programs.
+ */
+export function getIteProgramToolsForUser(
+  user: IteProgramUserLike | null | undefined,
+  menuRole?: 'STUDENT' | 'TEACHER'
+): IteProgramToolEntry[] {
+  const uniqueFeature = getIteUniqueProgramFeatureForUser(user, menuRole);
+  if (!uniqueFeature) return [];
+  return [
+    {
+      id: uniqueFeature.id,
+      title: uniqueFeature.title,
+      subtitle: uniqueFeature.programCode,
+      description: uniqueFeature.description,
+      webSubPath: uniqueFeature.webSubPath,
+      webPath: uniqueFeature.webPath,
+      icon: uniqueFeature.icon,
+    },
+    ITE_LESSON_PLAN_BUILDER_TOOL,
+  ];
+}
+
+/**
  * Builds the final web URL the same way `IteMoreMenu.handleOpenWeb` does:
  * `${baseUrl}/${instituteCode}${subPath}`.
  */
@@ -210,4 +295,228 @@ export function buildIteWebUrl(
   const code = (instituteCode?.trim() || 'ite').toLowerCase();
   const normalizedSubPath = subPath.startsWith('/') ? subPath : `/${subPath}`;
   return `${normalizedBase}/${code}${normalizedSubPath}`;
+}
+
+function matchesExpectedRole(
+  user: IteProgramUserLike | null | undefined,
+  menuRole: 'STUDENT' | 'TEACHER'
+): boolean {
+  const rawRole = (user?.role ?? '').trim().toUpperCase();
+  if (!rawRole) return true;
+  if (menuRole === 'STUDENT') return rawRole === 'STUDENT';
+  return rawRole === 'TEACHER' || rawRole === 'PROFESSOR';
+}
+
+/**
+ * Returns the exact titled sections rendered by `IteMoreMenu` for the given user and role.
+ * Strictly returns `[]` for non-ITE users (ICS, IBE, missing institute) or role mismatches.
+ */
+export function getIteMoreMenuSections(
+  user: IteProgramUserLike | null | undefined,
+  menuRole: 'STUDENT' | 'TEACHER'
+): IteMoreMenuSection[] {
+  if (!user || !isIteUser({ institute: { code: user.institute?.code ?? undefined } })) {
+    return [];
+  }
+  if (!matchesExpectedRole(user, menuRole)) {
+    return [];
+  }
+
+  if (menuRole === 'TEACHER') {
+    return [
+      {
+        title: 'Classes',
+        items: [
+          {
+            id: 'teacher-meetings',
+            icon: 'Video',
+            title: 'Class Meetings',
+            accessibilityLabel: 'Class Meetings',
+            route: '/teacher/meetings',
+          },
+          {
+            id: 'teacher-lecture-videos',
+            icon: 'Film',
+            title: 'Lecture Videos',
+            accessibilityLabel: 'Lecture Videos',
+            route: '/teacher/lecture-videos',
+          },
+          {
+            id: 'teacher-syllabus',
+            icon: 'FolderDown',
+            title: 'Syllabus & Materials',
+            accessibilityLabel: 'Syllabus & Materials',
+            route: '/teacher/(tabs)/courses',
+          },
+          {
+            id: 'teacher-grading-queue',
+            icon: 'FileCheck',
+            title: 'Grading Queue',
+            accessibilityLabel: 'Grading Queue',
+            route: '/teacher/(tabs)/courses',
+          },
+        ],
+      },
+      {
+        title: 'Teaching tools',
+        items: [
+          {
+            id: 'teacher-notes',
+            icon: 'NotebookPen',
+            title: 'My Notes',
+            accessibilityLabel: 'My Notes',
+            route: '/teacher/notes',
+          },
+        ],
+      },
+      {
+        title: 'More on the web',
+        isWebSection: true,
+        items: [
+          {
+            id: 'teacher-analytics-web',
+            icon: 'BarChart2',
+            title: 'Student Analytics & Risk',
+            accessibilityLabel: 'Student Analytics on web',
+            webSubPath: '/analytics',
+          },
+          {
+            id: 'teacher-gradebook-web',
+            icon: 'Table',
+            title: 'Full Gradebook Matrix',
+            accessibilityLabel: 'Full Gradebook on web',
+            webSubPath: '/courses',
+          },
+          {
+            id: 'teacher-form-builder-web',
+            icon: 'FileText',
+            title: 'Quiz & Form Builder',
+            accessibilityLabel: 'Quiz & Form Builder on web',
+            webSubPath: '/assignments',
+          },
+          {
+            id: 'teacher-season-exp-web',
+            icon: 'Trophy',
+            title: 'Season EXP Manager',
+            accessibilityLabel: 'Leaderboard Season Manager on web',
+            webSubPath: '/manage-leaderboard',
+          },
+          {
+            id: 'teacher-archived-classes-web',
+            icon: 'Archive',
+            title: 'Archived Classes',
+            accessibilityLabel: 'Archived Classes on web',
+            webSubPath: '/courses/archived',
+          },
+        ],
+      },
+    ];
+  }
+
+  const programTools = getIteProgramToolsForUser(user, 'STUDENT');
+
+  return [
+    {
+      title: 'Classes',
+      items: [
+        {
+          id: 'student-learning-materials',
+          icon: 'BookOpen',
+          title: 'Learning Materials',
+          accessibilityLabel: 'Learning Materials',
+          route: '/student/learning-materials',
+        },
+        {
+          id: 'student-tasks',
+          icon: 'CheckSquare',
+          title: 'Tasks & Calendar',
+          accessibilityLabel: 'Tasks & Calendar',
+          route: '/student/tasks',
+        },
+        {
+          id: 'student-meetings',
+          icon: 'Video',
+          title: 'Class Meetings',
+          accessibilityLabel: 'Class Meetings',
+          route: '/student/meetings',
+        },
+        {
+          id: 'student-lecture-videos',
+          icon: 'Film',
+          title: 'Lecture Videos',
+          accessibilityLabel: 'Lecture Videos',
+          route: '/student/lecture-videos',
+        },
+      ],
+    },
+    {
+      title: 'Study tools',
+      items: [
+        {
+          id: 'student-notes',
+          icon: 'NotebookPen',
+          title: 'My Notes',
+          accessibilityLabel: 'My Notes',
+          route: '/student/notes',
+        },
+        {
+          id: 'student-flashcards',
+          icon: 'Layers',
+          title: 'Flashcards',
+          accessibilityLabel: 'Flashcards',
+          route: '/student/flashcards',
+        },
+        {
+          id: 'student-leaderboards',
+          icon: 'Trophy',
+          title: 'Leaderboards',
+          accessibilityLabel: 'Leaderboards',
+          route: '/student/leaderboard',
+        },
+        {
+          id: 'student-achievements',
+          icon: 'Award',
+          title: 'Badges & Rewards',
+          accessibilityLabel: 'Badges and Rewards',
+          route: '/student/achievements',
+        },
+      ],
+    },
+    ...(programTools.length > 0
+      ? [
+          {
+            title: 'Program tools',
+            items: programTools.map((tool) => ({
+              id: tool.id,
+              icon: tool.icon,
+              title: tool.title,
+              subtitle: tool.subtitle,
+              accessibilityLabel: `${tool.title} on web`,
+              accessibilityHint: tool.description,
+              webSubPath: tool.webSubPath,
+            })),
+          },
+        ]
+      : []),
+    {
+      title: 'More on the web',
+      isWebSection: true,
+      items: [
+        {
+          id: 'student-grades-web',
+          icon: 'Table',
+          title: 'Full Academic Gradebook',
+          accessibilityLabel: 'Open Academic Gradebook on web',
+          webSubPath: '/grades',
+        },
+        {
+          id: 'student-quizzes-web',
+          icon: 'FileText',
+          title: 'Quizzes & Forms',
+          accessibilityLabel: 'Open Quizzes on web',
+          webSubPath: '/assignments',
+        },
+      ],
+    },
+  ];
 }

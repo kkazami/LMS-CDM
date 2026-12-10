@@ -15,11 +15,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
+  Archive,
   Award,
   BarChart2,
   BookOpen,
   CheckSquare,
   ChevronRight,
+  ClipboardList,
   Cpu,
   ExternalLink,
   FileCheck,
@@ -27,6 +29,7 @@ import {
   Film,
   FlaskConical,
   FolderDown,
+  GraduationCap,
   Layers,
   LogOut,
   Moon,
@@ -55,32 +58,32 @@ import { courseCoverSource } from '../../lib/course-cover';
 import { iteInk, iteTint, iteType } from '../../lib/ite-design';
 import {
   buildIteWebUrl,
-  getIteUniqueProgramFeatureForUser,
-  type IteProgramFeatureIcon,
+  getIteMoreMenuSections,
+  type IteMenuIconName,
 } from '../../lib/ite-programs';
 import { ProfileEditModal } from '../profile/ProfileEditModal';
 import type { MoreMenuContextType } from './MoreMenuDrawer';
 
-interface MenuItemDef {
-  icon: LucideIcon;
-  title: string;
-  subtitle?: string;
-  accessibilityLabel: string;
-  accessibilityHint?: string;
-  route?: string;
-  webSubPath?: string;
-}
-
-interface MenuSectionDef {
-  title: string;
-  items: MenuItemDef[];
-}
-
-const PROGRAM_FEATURE_ICONS: Record<IteProgramFeatureIcon, LucideIcon> = {
-  Music,
+const MENU_ICONS: Record<IteMenuIconName, LucideIcon> = {
+  Archive,
+  Award,
+  BarChart2,
   BookOpen,
+  CheckSquare,
+  ClipboardList,
   Cpu,
+  FileCheck,
+  FileText,
+  Film,
   FlaskConical,
+  FolderDown,
+  GraduationCap,
+  Layers,
+  Music,
+  NotebookPen,
+  Table,
+  Trophy,
+  Video,
 };
 
 function focus(target: React.ComponentRef<typeof View> | null) {
@@ -183,166 +186,9 @@ export function IteMoreMenu({
     router.replace('/(auth)/login');
   };
 
-  const programFeature = getIteUniqueProgramFeatureForUser(user, role);
-
-  // Titled inset-grouped sections matching the ICS menu layout while keeping
-  // exact feature parity for every ITE student and teacher item.
-  const sections: MenuSectionDef[] = teacher
-    ? [
-        {
-          title: 'Classes',
-          items: [
-            {
-              icon: Video,
-              title: 'Class Meetings',
-              accessibilityLabel: 'Class Meetings',
-              route: '/teacher/meetings',
-            },
-            {
-              icon: Film,
-              title: 'Lecture Videos',
-              accessibilityLabel: 'Lecture Videos',
-              route: '/teacher/lecture-videos',
-            },
-            {
-              icon: FolderDown,
-              title: 'Syllabus & Materials',
-              accessibilityLabel: 'Syllabus & Materials',
-              route: '/teacher/(tabs)/courses',
-            },
-            {
-              icon: FileCheck,
-              title: 'Grading Queue',
-              accessibilityLabel: 'Grading Queue',
-              route: '/teacher/(tabs)/courses',
-            },
-          ],
-        },
-        {
-          title: 'Teaching tools',
-          items: [
-            {
-              icon: NotebookPen,
-              title: 'My Notes',
-              accessibilityLabel: 'My Notes',
-              route: '/teacher/notes',
-            },
-          ],
-        },
-      ]
-    : [
-        {
-          title: 'Classes',
-          items: [
-            {
-              icon: BookOpen,
-              title: 'Learning Materials',
-              accessibilityLabel: 'Learning Materials',
-              route: '/student/learning-materials',
-            },
-            {
-              icon: CheckSquare,
-              title: 'Tasks & Calendar',
-              accessibilityLabel: 'Tasks & Calendar',
-              route: '/student/tasks',
-            },
-            {
-              icon: Video,
-              title: 'Class Meetings',
-              accessibilityLabel: 'Class Meetings',
-              route: '/student/meetings',
-            },
-            {
-              icon: Film,
-              title: 'Lecture Videos',
-              accessibilityLabel: 'Lecture Videos',
-              route: '/student/lecture-videos',
-            },
-          ],
-        },
-        {
-          title: 'Study tools',
-          items: [
-            {
-              icon: NotebookPen,
-              title: 'My Notes',
-              accessibilityLabel: 'My Notes',
-              route: '/student/notes',
-            },
-            {
-              icon: Layers,
-              title: 'Flashcards',
-              accessibilityLabel: 'Flashcards',
-              route: '/student/flashcards',
-            },
-            {
-              icon: Award,
-              title: 'Badges & Rewards',
-              accessibilityLabel: 'Badges and Rewards',
-              route: '/student/achievements',
-            },
-          ],
-        },
-        ...(programFeature
-          ? [
-              {
-                title: 'Program tools',
-                items: [
-                  {
-                    icon: PROGRAM_FEATURE_ICONS[programFeature.icon],
-                    title: programFeature.title,
-                    subtitle: programFeature.programCode,
-                    accessibilityLabel: `${programFeature.title} on web`,
-                    accessibilityHint: programFeature.description,
-                    webSubPath: programFeature.webSubPath,
-                  },
-                ],
-              },
-            ]
-          : []),
-      ];
-
-  const webItems: MenuItemDef[] = teacher
-    ? [
-        {
-          icon: BarChart2,
-          title: 'Student Analytics & Risk',
-          accessibilityLabel: 'Student Analytics on web',
-          webSubPath: '/analytics',
-        },
-        {
-          icon: Table,
-          title: 'Full Gradebook Matrix',
-          accessibilityLabel: 'Full Gradebook on web',
-          webSubPath: '/courses',
-        },
-        {
-          icon: FileText,
-          title: 'Quiz & Form Builder',
-          accessibilityLabel: 'Quiz & Form Builder on web',
-          webSubPath: '/assignments',
-        },
-        {
-          icon: Trophy,
-          title: 'Season EXP Manager',
-          accessibilityLabel: 'Leaderboard Season Manager on web',
-          webSubPath: '/manage-leaderboard',
-        },
-      ]
-    : [
-        {
-          icon: Table,
-          title: 'Full Academic Gradebook',
-          accessibilityLabel: 'Open Academic Gradebook on web',
-          webSubPath: '/grades',
-        },
-        {
-          icon: FileText,
-          title: 'Quizzes & Forms',
-          accessibilityLabel: 'Open Quizzes on web',
-          webSubPath: '/assignments',
-        },
-      ];
+  const sections = getIteMoreMenuSections(user, role);
+  const nonWebSections = sections.filter((section) => !section.isWebSection);
+  const webSection = sections.find((section) => section.isWebSection);
 
   const instituteName = getCanonicalInstituteName(
     user?.institute?.code,
@@ -492,14 +338,14 @@ export function IteMoreMenu({
             </GroupedSection>
 
             {/* Grouped sections: Classes, Study/Teaching tools, and optional Program tools */}
-            {sections.map((section) => (
+            {nonWebSections.map((section) => (
               <GroupedSection key={section.title} title={section.title}>
                 {section.items.map((item) => (
                   <ListRow
-                    key={item.title}
+                    key={item.id}
                     title={item.title}
                     subtitle={item.subtitle}
-                    icon={item.icon}
+                    icon={MENU_ICONS[item.icon]}
                     iconBackground={tint}
                     iconColor={accent}
                     accessibilityLabel={item.accessibilityLabel}
@@ -525,17 +371,19 @@ export function IteMoreMenu({
 
             {/* More on the web */}
             <GroupedSection
-              title="More on the web"
+              title={webSection?.items.length ? webSection.title : undefined}
               footer={`${user?.institute?.code?.toUpperCase() || 'ITE'} · CdM LMS Mobile`}
             >
-              {webItems.map((item) => (
+              {(webSection?.items ?? []).map((item) => (
                 <ListRow
-                  key={item.title}
+                  key={item.id}
                   title={item.title}
-                  icon={item.icon}
+                  subtitle={item.subtitle}
+                  icon={MENU_ICONS[item.icon]}
                   iconBackground={tint}
                   iconColor={accent}
                   accessibilityLabel={item.accessibilityLabel}
+                  accessibilityHint={item.accessibilityHint}
                   chevron={false}
                   accessory={
                     <ExternalLink

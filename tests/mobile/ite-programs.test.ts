@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  ITE_LESSON_PLAN_BUILDER_TOOL,
   ITE_STUDENT_PROGRAM_CODES,
   ITE_UNIQUE_PROGRAM_FEATURES,
   buildIteWebUrl,
   classifyIteStudentProgramCode,
+  getIteMoreMenuSections,
+  getIteProgramToolsForUser,
   getIteUniqueProgramFeatureForUser,
 } from '../../apps/mobile/src/lib/ite-programs';
 
@@ -200,4 +203,70 @@ test('program features are strictly disjoint across the 4 ITE programs', () => {
     subPaths.add(feature.webSubPath);
     webPaths.add(feature.webPath);
   }
+});
+
+test('getIteProgramToolsForUser includes Lesson Plan Builder only for the 4 resolved ITE student programs', () => {
+  for (const program of ITE_STUDENT_PROGRAM_CODES) {
+    const tools = getIteProgramToolsForUser(iteStudent(program), 'STUDENT');
+    assert.equal(tools.length, 2);
+    assert.equal(tools[0].id, ITE_UNIQUE_PROGRAM_FEATURES[program].id);
+    assert.equal(tools[1].id, ITE_LESSON_PLAN_BUILDER_TOOL.id);
+    assert.equal(tools[1].webPath, '/ite/lesson-plans');
+  }
+
+  for (const invalid of [null, undefined, '', 'GENERAL EDUCATION', 'BSCS']) {
+    assert.deepEqual(getIteProgramToolsForUser(iteStudent(invalid), 'STUDENT'), []);
+  }
+  assert.deepEqual(
+    getIteProgramToolsForUser({ role: 'PROFESSOR', department: 'BECEd', institute: { code: 'ite' } }, 'TEACHER'),
+    []
+  );
+  assert.deepEqual(
+    getIteProgramToolsForUser({ role: 'STUDENT', department: 'BECEd', institute: { code: 'ics' } }, 'STUDENT'),
+    []
+  );
+  assert.deepEqual(
+    getIteProgramToolsForUser({ role: 'STUDENT', department: 'BECEd', institute: { code: 'ibe' } }, 'STUDENT'),
+    []
+  );
+});
+
+test('getIteMoreMenuSections enforces strict role and institute gating for Leaderboards and menu items', () => {
+  const studentSections = getIteMoreMenuSections(iteStudent('BTLEd ICT'), 'STUDENT');
+  const studentItems = studentSections.flatMap((s) => s.items);
+  const studyTools = studentSections.find((s) => s.title === 'Study tools');
+  assert.ok(studyTools?.items.some((i) => i.title === 'Leaderboards' && i.route === '/student/leaderboard'));
+  assert.ok(studentItems.every((i) => !i.route?.startsWith('/teacher/')));
+
+  const teacherSections = getIteMoreMenuSections(
+    { role: 'PROFESSOR', department: null, institute: { code: 'ite' } },
+    'TEACHER'
+  );
+  const teacherItems = teacherSections.flatMap((s) => s.items);
+  assert.ok(!teacherItems.some((i) => i.route === '/student/leaderboard'));
+  assert.ok(teacherItems.every((i) => !i.route?.startsWith('/student/')));
+  assert.ok(teacherItems.some((i) => i.title === 'Archived Classes' && i.webSubPath === '/courses/archived'));
+
+  // ICS, IBE, and mismatched roles receive no ITE menu sections
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'STUDENT', department: 'BSCS', institute: { code: 'ics' } }, 'STUDENT'),
+    []
+  );
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'STUDENT', department: 'BSBA HRM', institute: { code: 'ibe' } }, 'STUDENT'),
+    []
+  );
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'PROFESSOR', department: null, institute: { code: 'ics' } }, 'TEACHER'),
+    []
+  );
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'PROFESSOR', department: null, institute: { code: 'ibe' } }, 'TEACHER'),
+    []
+  );
+  assert.deepEqual(getIteMoreMenuSections(iteStudent('BEEd'), 'TEACHER'), []);
+  assert.deepEqual(
+    getIteMoreMenuSections({ role: 'PROFESSOR', department: null, institute: { code: 'ite' } }, 'STUDENT'),
+    []
+  );
 });

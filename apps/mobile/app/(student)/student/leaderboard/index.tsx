@@ -36,6 +36,7 @@ import {
 } from '../../../../src/components/ui';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { radius, spacing } from '../../../../src/lib/theme';
+import { iteInk, iteTint } from '../../../../src/lib/ite-design';
 import type { LeaderboardEntry, StudentBadge } from '@lms/types';
 
 type ActiveTab = 'leaderboard' | 'badges';
@@ -52,6 +53,9 @@ function HallOfFame() {
   const user = useAuthStore((s) => s.user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const isIte = theme.code === 'ite';
+  const accentColor = isIte ? iteInk(theme.isDark) : theme.colors.primary;
+  const accentSoftBg = isIte ? iteTint(theme.isDark) : `${theme.colors.primary}12`;
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('leaderboard');
@@ -188,7 +192,7 @@ function HallOfFame() {
             {isAnonymized ? (
               <EyeOff size={s(18)} color={theme.colors.textSecondary} />
             ) : (
-              <Eye size={s(18)} color={theme.colors.primary} />
+              <Eye size={s(18)} color={accentColor} />
             )}
             <Text
               style={[styles.privacyTitle, { color: theme.colors.text, fontSize: font(14) }]}
@@ -224,8 +228,8 @@ function HallOfFame() {
           style={[
             styles.selfRankCard,
             {
-              backgroundColor: `${theme.colors.primary}12`,
-              borderColor: theme.colors.primary,
+              backgroundColor: accentSoftBg,
+              borderColor: accentColor,
               borderRadius: radius.lg,
               padding: s(spacing.md),
               marginBottom: s(spacing.lg),
@@ -271,7 +275,7 @@ function HallOfFame() {
             <View style={[styles.selfRankMetrics, { gap: s(spacing.lg) }]}>
               <View style={styles.metricItem}>
                 <Text
-                  style={[styles.metricValue, { color: theme.colors.primary, fontSize: font(16) }]}
+                  style={[styles.metricValue, { color: accentColor, fontSize: font(16) }]}
                   maxFontSizeMultiplier={maxFontSizeMultiplier}
                 >
                   {selfRankEntry.totalPoints.toLocaleString()}
@@ -823,7 +827,7 @@ function HallOfFame() {
             styles.tabItem,
             { paddingVertical: s(spacing.md) },
             activeTab === 'leaderboard' && {
-              borderBottomColor: theme.colors.primary,
+              borderBottomColor: accentColor,
               borderBottomWidth: 3,
             },
           ]}
@@ -832,7 +836,7 @@ function HallOfFame() {
         >
           <Trophy
             size={s(18)}
-            color={activeTab === 'leaderboard' ? theme.colors.primary : theme.colors.textSecondary}
+            color={activeTab === 'leaderboard' ? accentColor : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -841,7 +845,7 @@ function HallOfFame() {
                 fontSize: font(14),
                 color:
                   activeTab === 'leaderboard'
-                    ? theme.colors.primary
+                    ? accentColor
                     : theme.colors.textSecondary,
                 fontWeight: activeTab === 'leaderboard' ? '700' : '500',
               },
@@ -860,7 +864,7 @@ function HallOfFame() {
             styles.tabItem,
             { paddingVertical: s(spacing.md) },
             activeTab === 'badges' && {
-              borderBottomColor: theme.colors.primary,
+              borderBottomColor: accentColor,
               borderBottomWidth: 3,
             },
           ]}
@@ -869,7 +873,7 @@ function HallOfFame() {
         >
           <Award
             size={s(18)}
-            color={activeTab === 'badges' ? theme.colors.primary : theme.colors.textSecondary}
+            color={activeTab === 'badges' ? accentColor : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -878,7 +882,7 @@ function HallOfFame() {
                 fontSize: font(14),
                 color:
                   activeTab === 'badges'
-                    ? theme.colors.primary
+                    ? accentColor
                     : theme.colors.textSecondary,
                 fontWeight: activeTab === 'badges' ? '700' : '500',
               },
