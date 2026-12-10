@@ -37,6 +37,10 @@ import {
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { iteInk, iteTint } from '../../../../src/lib/ite-design';
+import {
+  filterAchievementsForInstitute,
+  summarizeAchievements,
+} from '../../../../src/lib/ite-achievements';
 import type { LeaderboardEntry, StudentBadge } from '@lms/types';
 
 type ActiveTab = 'leaderboard' | 'badges';
@@ -143,15 +147,30 @@ function HallOfFame() {
     }
   };
 
+  const visibleBadges = useMemo(
+    () => (theme.code === 'ite' ? filterAchievementsForInstitute(theme.code, badges) : badges),
+    [theme.code, badges],
+  );
+
   // Filtered badges
   const filteredBadges = useMemo(() => {
-    if (selectedCategory === 'ALL') return badges;
-    return badges.filter((b) => b.category === selectedCategory);
-  }, [badges, selectedCategory]);
+    if (selectedCategory === 'ALL') return visibleBadges;
+    return visibleBadges.filter((b) => b.category === selectedCategory);
+  }, [visibleBadges, selectedCategory]);
+
+  const iteBadgesSummary = useMemo(
+    () => (theme.code === 'ite' ? summarizeAchievements(visibleBadges) : null),
+    [theme.code, visibleBadges],
+  );
 
   const unlockedBadgesCount = useMemo(() => {
-    return badges.filter((b) => b.isUnlocked).length;
-  }, [badges]);
+    return iteBadgesSummary ? iteBadgesSummary.unlockedCount : badges.filter((b) => b.isUnlocked).length;
+  }, [iteBadgesSummary, badges]);
+
+  const totalBadgesCount = iteBadgesSummary ? iteBadgesSummary.totalCount : badges.length;
+  const badgesProgressPercent = iteBadgesSummary
+    ? iteBadgesSummary.progressPercent
+    : Math.round((unlockedBadgesCount / (badges.length || 1)) * 100);
 
   // Current student rank
   const selfRankEntry = useMemo(() => {
@@ -653,13 +672,13 @@ function HallOfFame() {
               style={[styles.badgeStatsValue, { color: theme.colors.primary, fontSize: font(22) }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             >
-              {unlockedBadgesCount} / {badges.length}
+              {unlockedBadgesCount} / {totalBadgesCount}
             </Text>
             <Text
               style={[styles.badgeStatsLabel, { color: theme.colors.textSecondary, fontSize: font(13), marginTop: 4 }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             >
-              Badges Unlocked ({Math.round((unlockedBadgesCount / (badges.length || 1)) * 100)}%)
+              Badges Unlocked ({badgesProgressPercent}%)
             </Text>
           </View>
           <View
