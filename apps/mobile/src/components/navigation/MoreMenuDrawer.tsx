@@ -61,6 +61,7 @@ import { getWebBaseUrl } from '../../lib/constants';
 import { ProfileEditModal } from '../profile/ProfileEditModal';
 import { IcsMoreMenu } from './IcsMoreMenu';
 import { IbeMoreMenu } from './IbeMoreMenu';
+import { IteMoreMenu } from './IteMoreMenu';
 
 export interface MoreMenuContextType {
   isOpen: boolean;
@@ -90,6 +91,9 @@ export function MoreMenuDrawer({ role, children }: MoreMenuDrawerProps) {
   }
   if (theme.code === 'ibe') {
     return <IbeMoreMenu role={role} context={MoreMenuContext}>{children}</IbeMoreMenu>;
+  }
+  if (theme.code === 'ite') {
+    return <IteMoreMenu role={role} context={MoreMenuContext}>{children}</IteMoreMenu>;
   }
   return <LegacyMoreMenuDrawer role={role}>{children}</LegacyMoreMenuDrawer>;
 }
