@@ -206,6 +206,7 @@ export const ITE_UNIQUE_PROGRAM_FEATURES: Readonly<
     description: 'Code Playground, Hardware Explorer, LAN Cable Guide',
     webSubPath: '/ict-lab',
     webPath: '/ite/ict-lab',
+    nativeRoute: '/student/ict-lab',
     icon: 'Cpu',
   },
   'BSEd SCIENCE': {

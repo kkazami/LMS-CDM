@@ -46,6 +46,14 @@ import {
   serializeBestScores,
   shufflePartNames,
 } from '../../apps/mobile/src/data/ite-visual-kit/rules';
+import { getHardwarePartsData, getLanCableData } from '../../apps/mobile/src/data/ite-ict-lab/data';
+import {
+  buildMobilePlaygroundHtml,
+  computeProjectByteSize,
+  generateHardwareQuizQuestions,
+  parsePlaygroundConsoleMessage,
+  simulateCableTester,
+} from '../../apps/mobile/src/data/ite-ict-lab/rules';
 
 const iteStudent = (department: string | null | undefined) => ({
   role: 'STUDENT',
@@ -282,4 +290,89 @@ test('BSEd SCIENCE Visual Learning Kit resolves to native /student/visual-kit ro
     },
   });
   assert.equal(deserializeBestScores(raw).scores['human-heart']?.percentage, 100);
+});
+
+test('BTLEd ICT Lab resolves to native /student/ict-lab route and runs playground, quiz, and cable tester helpers', () => {
+  const sections = getIteMoreMenuSections(iteStudent('BTLEd ICT'), 'STUDENT');
+  const programSection = sections.find((s) => s.title === 'Program tools');
+  assert.ok(programSection);
+  const ictItem = programSection.items.find((i) => i.id === 'ict-lab');
+  assert.ok(ictItem);
+  assert.equal(ictItem.route, '/student/ict-lab');
+  assert.equal(ictItem.webSubPath, undefined);
+
+  // Other programs must NOT see ICT Lab
+  for (const other of ['BECEd', 'BEEd', 'BSEd SCIENCE'] as const) {
+    const otherTools = getIteProgramToolsForUser(iteStudent(other), 'STUDENT');
+    assert.equal(otherTools.some((t) => t.id === 'ict-lab'), false);
+  }
+
+  // All 4 programs now resolve ALL Program Tools to native routes (zero browser webSubPath)
+  for (const program of ITE_STUDENT_PROGRAM_CODES) {
+    const secs = getIteMoreMenuSections(iteStudent(program), 'STUDENT');
+    const progSec = secs.find((s) => s.title === 'Program tools');
+    assert.ok(progSec);
+    assert.equal(progSec.items.length, 2);
+    for (const item of progSec.items) {
+      assert.ok(item.route?.startsWith('/student/'), `Expected native route for ${item.id}`);
+      assert.equal(item.webSubPath, undefined, `Expected no webSubPath for ${item.id}`);
+    }
+  }
+
+  // Pure ICT Lab helpers verification
+  const htmlDoc = buildMobilePlaygroundHtml('<h1>Hi</h1>', 'h1{color:blue}', 'console.log(1)', 1);
+  assert.ok(htmlDoc.includes('Content-Security-Policy'));
+  assert.ok(computeProjectByteSize('<h1>Hi</h1>', '', '') > 0);
+  const parsedMsg = parsePlaygroundConsoleMessage(
+    JSON.stringify({ source: 'cdm-ict-playground', level: 'log', args: ['hello', 42], timestamp: 123 })
+  );
+  assert.deepEqual(parsedMsg, { level: 'log', text: 'hello 42', timestamp: 123 });
+  assert.equal(parsePlaygroundConsoleMessage('{"source":"other"}'), null);
+
+  const hw = getHardwarePartsData();
+  const qs = generateHardwareQuizQuestions(hw.parts, 'NAME_THE_PART', 10, () => 0.4);
+  assert.equal(qs.length, 10);
+  assert.ok(qs.every((q) => q.options.length === 4 && q.options.includes(q.partName)));
+
+  const lan = getLanCableData();
+  const t568a = lan.standards.find((s) => s.id === 'T568A')!.pins.map((p) => p.wire);
+  const t568b = lan.standards.find((s) => s.id === 'T568B')!.pins.map((p) => p.wire);
+  assert.equal(
+    simulateCableTester({
+      endAPins: t568b,
+      endBPins: t568b,
+      cableTypes: lan.cableTypes,
+      faults: lan.faults,
+    }).classification,
+    'straight-through'
+  );
+  assert.equal(
+    simulateCableTester({
+      endAPins: t568a,
+      endBPins: t568b,
+      cableTypes: lan.cableTypes,
+      faults: lan.faults,
+    }).classification,
+    'crossover'
+  );
+  assert.equal(
+    simulateCableTester({
+      endAPins: t568b,
+      endBPins: t568b,
+      openPins: [3],
+      cableTypes: lan.cableTypes,
+      faults: lan.faults,
+    }).classification,
+    'open'
+  );
+  assert.equal(
+    simulateCableTester({
+      endAPins: t568b,
+      endBPins: t568b,
+      shortedPinPair: [4, 5],
+      cableTypes: lan.cableTypes,
+      faults: lan.faults,
+    }).classification,
+    'short'
+  );
 });
