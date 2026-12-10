@@ -40,6 +40,11 @@ import { useAuthStore } from '../stores/auth-store';
 import { useFloatingTabBarHeight } from '../lib/design-system';
 import { iteInk, iteSemantics, iteTint, iteType } from '../lib/ite-design';
 import { evaluateIteProgramToolAccess } from '../lib/ite-program-guard';
+import {
+  getMatatagHeaderMeta,
+  resolveMatatagBack,
+} from '../lib/ite-tool-back';
+import { useIteToolBackNavigation } from '../hooks/useIteToolBackNavigation';
 import { getMatatagData } from '../data/ite-matatag/data';
 import { BEED_COURSE_DESCRIPTIONS, type CompetencyItem, type MatatagDocument } from '../data/ite-matatag/types';
 import {
@@ -66,12 +71,6 @@ export function IteMatatagScreen() {
     () => evaluateIteProgramToolAccess(user, 'BEEd'),
     [user]
   );
-
-  useEffect(() => {
-    if (!access.allowed) {
-      router.replace('/student/(tabs)/dashboard' as never);
-    }
-  }, [access.allowed, router]);
 
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -178,6 +177,27 @@ export function IteMatatagScreen() {
     setTimeout(() => setRefreshing(false), 300);
   }, []);
 
+  const backAction = useMemo(() => resolveMatatagBack({ activeTab }), [activeTab]);
+  const headerMeta = useMemo(() => getMatatagHeaderMeta({ activeTab }), [activeTab]);
+
+  const handleStepBack = useCallback(() => {
+    if (backAction.type === 'to-guides') {
+      setActiveTab('guides');
+    }
+  }, [backAction.type]);
+
+  const { handleBack, allowImmediateRedirect } = useIteToolBackNavigation({
+    hasInToolStep: backAction.type !== 'exit',
+    onStepBack: handleStepBack,
+  });
+
+  useEffect(() => {
+    if (!access.allowed) {
+      allowImmediateRedirect();
+      router.replace('/student/(tabs)/dashboard' as never);
+    }
+  }, [access.allowed, allowImmediateRedirect, router]);
+
   if (!access.allowed) {
     return null;
   }
@@ -185,9 +205,11 @@ export function IteMatatagScreen() {
   return (
     <Screen>
       <AppHeader
-        title="MATATAG Reference Hub"
+        title={headerMeta.title}
         subtitle="BEEd · DepEd Elementary Curriculum Guides"
-        onBack={() => router.back()}
+        showBack={true}
+        backAccessibilityLabel={headerMeta.backLabel}
+        onBack={handleBack}
       />
 
       <KeyboardAvoidingView

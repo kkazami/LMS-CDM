@@ -45,6 +45,11 @@ import { useAuthStore } from '../stores/auth-store';
 import { useFloatingTabBarHeight } from '../lib/design-system';
 import { iteInk, iteSemantics, iteTint, iteType } from '../lib/ite-design';
 import { evaluateIteProgramToolAccess } from '../lib/ite-program-guard';
+import {
+  getVisualKitHeaderMeta,
+  resolveVisualKitBack,
+} from '../lib/ite-tool-back';
+import { useIteToolBackNavigation } from '../hooks/useIteToolBackNavigation';
 import { readIteToolStorage, writeIteToolStorage } from '../lib/ite-tool-storage';
 import { VISUAL_KIT_DIAGRAMS } from '../data/ite-visual-kit/data';
 import {
@@ -96,12 +101,6 @@ export function IteVisualKitScreen() {
     () => evaluateIteProgramToolAccess(user, 'BSEd SCIENCE'),
     [user]
   );
-
-  useEffect(() => {
-    if (!access.allowed) {
-      router.replace('/student/(tabs)/dashboard' as never);
-    }
-  }, [access.allowed, router]);
 
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -289,6 +288,37 @@ export function IteVisualKitScreen() {
     }
   }, []);
 
+  const backAction = useMemo(
+    () => resolveVisualKitBack({ activeDiagramId, mode }),
+    [activeDiagramId, mode]
+  );
+
+  const headerMeta = useMemo(
+    () => getVisualKitHeaderMeta({ activeDiagramId, mode }, activeDiagram?.title),
+    [activeDiagramId, mode, activeDiagram?.title]
+  );
+
+  const handleStepBack = useCallback(() => {
+    if (backAction.type === 'to-explore') {
+      setMode('explore');
+    } else if (backAction.type === 'to-hub') {
+      setActiveDiagramId(null);
+      setMode('explore');
+    }
+  }, [backAction.type]);
+
+  const { handleBack, allowImmediateRedirect } = useIteToolBackNavigation({
+    hasInToolStep: backAction.type !== 'exit',
+    onStepBack: handleStepBack,
+  });
+
+  useEffect(() => {
+    if (!access.allowed) {
+      allowImmediateRedirect();
+      router.replace('/student/(tabs)/dashboard' as never);
+    }
+  }, [access.allowed, allowImmediateRedirect, router]);
+
   if (!access.allowed) {
     return null;
   }
@@ -296,20 +326,15 @@ export function IteVisualKitScreen() {
   return (
     <Screen>
       <AppHeader
-        title={activeDiagram ? activeDiagram.title : 'Visual Learning Kit'}
+        title={headerMeta.title}
         subtitle={
           activeDiagram
             ? `BSEd SCIENCE · ${activeDiagram.area}`
             : 'BSEd SCIENCE · Interactive 2D Science Models'
         }
-        onBack={() => {
-          if (activeDiagram) {
-            setActiveDiagramId(null);
-            setMode('explore');
-          } else {
-            router.back();
-          }
-        }}
+        showBack={true}
+        backAccessibilityLabel={headerMeta.backLabel}
+        onBack={handleBack}
       />
 
       <ScrollView

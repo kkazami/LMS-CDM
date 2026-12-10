@@ -39,7 +39,15 @@ function WireSwatch({ wire, palette }: { wire: LanWire; palette: Record<string, 
   );
 }
 
-export function IteIctLanCableGuide() {
+export interface IteIctLanCableGuideProps {
+  section?: LanSection;
+  onSectionChange?: (section: LanSection) => void;
+}
+
+export function IteIctLanCableGuide({
+  section: controlledSection,
+  onSectionChange,
+}: IteIctLanCableGuideProps = {}) {
   const theme = useTheme();
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -53,7 +61,12 @@ export function IteIctLanCableGuide() {
   const t568a = data.standards.find((s) => s.id === 'T568A') ?? data.standards[0]!;
   const t568b = data.standards.find((s) => s.id === 'T568B') ?? data.standards[1] ?? t568a;
 
-  const [section, setSection] = useState<LanSection>('standards');
+  const [internalSection, setInternalSection] = useState<LanSection>('standards');
+  const section = controlledSection ?? internalSection;
+  const setSection = (next: LanSection) => {
+    setInternalSection(next);
+    onSectionChange?.(next);
+  };
 
   // Wiring practice state
   const [practiceStd, setPracticeStd] = useState<'T568A' | 'T568B'>('T568B');

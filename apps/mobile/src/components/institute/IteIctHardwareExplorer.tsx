@@ -28,7 +28,15 @@ import {
 
 type ExplorerTab = 'explore' | 'quiz';
 
-export function IteIctHardwareExplorer() {
+export interface IteIctHardwareExplorerProps {
+  tab?: ExplorerTab;
+  onTabChange?: (tab: ExplorerTab) => void;
+}
+
+export function IteIctHardwareExplorer({
+  tab: controlledTab,
+  onTabChange,
+}: IteIctHardwareExplorerProps = {}) {
   const theme = useTheme();
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -40,7 +48,12 @@ export function IteIctHardwareExplorer() {
     [data.parts]
   );
 
-  const [tab, setTab] = useState<ExplorerTab>('explore');
+  const [internalTab, setInternalTab] = useState<ExplorerTab>('explore');
+  const tab = controlledTab ?? internalTab;
+  const setTab = (next: ExplorerTab) => {
+    setInternalTab(next);
+    onTabChange?.(next);
+  };
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedPartId, setSelectedPartId] = useState<string>('cpu');
   const [showSafety, setShowSafety] = useState(false);

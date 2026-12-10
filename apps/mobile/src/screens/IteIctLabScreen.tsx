@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -26,6 +27,13 @@ import { useAuthStore } from '../stores/auth-store';
 import { useFloatingTabBarHeight } from '../lib/design-system';
 import { iteInk, iteTint, iteType } from '../lib/ite-design';
 import { evaluateIteProgramToolAccess } from '../lib/ite-program-guard';
+import {
+  getIctLabHeaderMeta,
+  resolveIctLabBack,
+  type IctHardwareSubTab,
+  type IctLanSubSection,
+} from '../lib/ite-tool-back';
+import { useIteToolBackNavigation } from '../hooks/useIteToolBackNavigation';
 import { parseIctModule } from '../data/ite-ict-lab/rules';
 import type { IctLabModuleId } from '../data/ite-ict-lab/types';
 
@@ -78,21 +86,100 @@ export function IteIctLabScreen() {
     [user]
   );
 
-  useEffect(() => {
-    if (!access.allowed) {
-      router.replace('/student/(tabs)/dashboard' as never);
-    }
-  }, [access.allowed, router]);
-
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
 
   const [activeModule, setActiveModule] = useState<IctLabModuleId | null>(() =>
     parseIctModule(typeof params.module === 'string' ? params.module : undefined)
   );
+  const [hardwareTab, setHardwareTab] = useState<IctHardwareSubTab>('explore');
+  const [lanSection, setLanSection] = useState<IctLanSubSection>('standards');
+  const [codeDirty, setCodeDirty] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const activeMeta = MODULE_CARDS.find((m) => m.id === activeModule);
+
+  const backState = useMemo(
+    () => ({ activeModule, hardwareTab, lanSection, codeDirty }),
+    [activeModule, hardwareTab, lanSection, codeDirty]
+  );
+
+  const backAction = useMemo(() => resolveIctLabBack(backState), [backState]);
+  const headerMeta = useMemo(() => getIctLabHeaderMeta(backState), [backState]);
+
+  const leaveModuleToHub = useCallback(() => {
+    setActiveModule(null);
+    setHardwareTab('explore');
+    setLanSection('standards');
+    setCodeDirty(false);
+  }, []);
+
+  const handleStepBack = useCallback(() => {
+    switch (backAction.type) {
+      case 'hardware-to-explore':
+        setHardwareTab('explore');
+        break;
+      case 'lan-to-standards':
+        setLanSection('standards');
+        break;
+      case 'confirm-discard-code':
+        Alert.alert(
+          'Discard changes?',
+          'You have unsaved edits in Code Playground. Leave and discard your changes?',
+          [
+            { text: 'Stay', style: 'cancel' },
+            {
+              text: 'Discard',
+              style: 'destructive',
+              onPress: leaveModuleToHub,
+            },
+          ]
+        );
+        break;
+      case 'to-hub':
+        leaveModuleToHub();
+        break;
+      default:
+        break;
+    }
+  }, [backAction.type, leaveModuleToHub]);
+
+  const handleSwitchModule = useCallback(
+    (nextModule: IctLabModuleId) => {
+      if (nextModule === activeModule) return;
+      const apply = () => {
+        setActiveModule(nextModule);
+        setHardwareTab('explore');
+        setLanSection('standards');
+        setCodeDirty(false);
+      };
+      if (activeModule === 'code-playground' && codeDirty) {
+        Alert.alert(
+          'Discard changes?',
+          'Switching modules will discard your unsaved Code Playground edits.',
+          [
+            { text: 'Stay', style: 'cancel' },
+            { text: 'Discard', style: 'destructive', onPress: apply },
+          ]
+        );
+        return;
+      }
+      apply();
+    },
+    [activeModule, codeDirty]
+  );
+
+  const { handleBack, allowImmediateRedirect } = useIteToolBackNavigation({
+    hasInToolStep: backAction.type !== 'exit',
+    onStepBack: handleStepBack,
+  });
+
+  useEffect(() => {
+    if (!access.allowed) {
+      allowImmediateRedirect();
+      router.replace('/student/(tabs)/dashboard' as never);
+    }
+  }, [access.allowed, allowImmediateRedirect, router]);
 
   if (!access.allowed) {
     return null;
@@ -101,19 +188,15 @@ export function IteIctLabScreen() {
   return (
     <Screen>
       <AppHeader
-        title={activeMeta ? activeMeta.title : 'ICT Lab'}
+        title={headerMeta.title}
         subtitle={
           activeMeta
             ? `BTLEd ICT · ${activeMeta.subtitle}`
             : 'BTLEd ICT · Playground, Hardware & Networking'
         }
-        onBack={() => {
-          if (activeModule) {
-            setActiveModule(null);
-          } else {
-            router.back();
-          }
-        }}
+        showBack={true}
+        backAccessibilityLabel={headerMeta.backLabel}
+        onBack={handleBack}
       />
 
       <KeyboardAvoidingView
@@ -219,7 +302,7 @@ export function IteIctLabScreen() {
               <SegmentedControl<IctLabModuleId>
                 accessibilityLabel="Switch ICT Lab module"
                 value={activeModule}
-                onChange={setActiveModule}
+                onChange={handleSwitchModule}
                 options={[
                   { value: 'code-playground', label: 'Code' },
                   { value: 'hardware-explorer', label: 'Hardware' },
@@ -227,9 +310,21 @@ export function IteIctLabScreen() {
                 ]}
               />
 
-              {activeModule === 'code-playground' && <IteIctCodePlayground />}
-              {activeModule === 'hardware-explorer' && <IteIctHardwareExplorer />}
-              {activeModule === 'lan-cable-guide' && <IteIctLanCableGuide />}
+              {activeModule === 'code-playground' && (
+                <IteIctCodePlayground onDirtyChange={setCodeDirty} />
+              )}
+              {activeModule === 'hardware-explorer' && (
+                <IteIctHardwareExplorer
+                  tab={hardwareTab}
+                  onTabChange={setHardwareTab}
+                />
+              )}
+              {activeModule === 'lan-cable-guide' && (
+                <IteIctLanCableGuide
+                  section={lanSection}
+                  onSectionChange={setLanSection}
+                />
+              )}
             </View>
           )}
         </ScrollView>

@@ -50,6 +50,11 @@ import { useAuthStore } from '../stores/auth-store';
 import { useFloatingTabBarHeight } from '../lib/design-system';
 import { iteInk, iteSemantics, iteTint, iteType } from '../lib/ite-design';
 import { evaluateIteProgramToolAccess } from '../lib/ite-program-guard';
+import {
+  getNurseryLibraryHeaderMeta,
+  resolveNurseryLibraryBack,
+} from '../lib/ite-tool-back';
+import { useIteToolBackNavigation } from '../hooks/useIteToolBackNavigation';
 import { readIteToolStorage, writeIteToolStorage } from '../lib/ite-tool-storage';
 import { getNurseryLibraryData } from '../data/ite-nursery-library/data';
 import {
@@ -108,12 +113,6 @@ export function IteNurseryLibraryScreen() {
     () => evaluateIteProgramToolAccess(user, 'BECEd'),
     [user]
   );
-
-  useEffect(() => {
-    if (!access.allowed) {
-      router.replace('/student/(tabs)/dashboard' as never);
-    }
-  }, [access.allowed, router]);
 
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -632,6 +631,55 @@ export function IteNurseryLibraryScreen() {
     [playlists, activePlaylistId]
   );
 
+  const backAction = useMemo(
+    () =>
+      resolveNurseryLibraryBack({
+        hasPlayingMedia: Boolean(playingMedia),
+        hasPlaylistPicker: Boolean(playlistPickerItemId),
+        hasVideoModal: videoModalOpen,
+        isRenamingPlaylist: Boolean(renamingPlaylistId),
+        activeTab,
+      }),
+    [playingMedia, playlistPickerItemId, videoModalOpen, renamingPlaylistId, activeTab]
+  );
+
+  const headerMeta = useMemo(() => getNurseryLibraryHeaderMeta(activeTab), [activeTab]);
+
+  const handleStepBack = useCallback(() => {
+    switch (backAction.type) {
+      case 'close-player':
+        setPlayingMedia(null);
+        break;
+      case 'close-playlist-picker':
+        setPlaylistPickerItemId(null);
+        break;
+      case 'close-video-modal':
+        setVideoModalOpen(false);
+        break;
+      case 'cancel-rename':
+        setRenamingPlaylistId(null);
+        setRenameText('');
+        break;
+      case 'to-library':
+        setActiveTab('library');
+        break;
+      default:
+        break;
+    }
+  }, [backAction.type]);
+
+  const { handleBack, allowImmediateRedirect } = useIteToolBackNavigation({
+    hasInToolStep: backAction.type !== 'exit',
+    onStepBack: handleStepBack,
+  });
+
+  useEffect(() => {
+    if (!access.allowed) {
+      allowImmediateRedirect();
+      router.replace('/student/(tabs)/dashboard' as never);
+    }
+  }, [access.allowed, allowImmediateRedirect, router]);
+
   if (!access.allowed) {
     return null;
   }
@@ -639,9 +687,11 @@ export function IteNurseryLibraryScreen() {
   return (
     <Screen>
       <AppHeader
-        title="Nursery Song Library"
+        title={headerMeta.title}
         subtitle="BECEd · Curated Rhymes, Songs & Classroom Media"
-        onBack={() => router.back()}
+        showBack={true}
+        backAccessibilityLabel={headerMeta.backLabel}
+        onBack={handleBack}
       />
 
       <KeyboardAvoidingView

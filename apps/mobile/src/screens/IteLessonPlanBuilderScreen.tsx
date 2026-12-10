@@ -48,6 +48,11 @@ import { useFloatingTabBarHeight } from '../lib/design-system';
 import { iteInk, iteSemantics, iteTint, iteType } from '../lib/ite-design';
 import { evaluateIteProgramToolAccess } from '../lib/ite-program-guard';
 import {
+  getLessonPlanHeaderMeta,
+  resolveLessonPlanBack,
+} from '../lib/ite-tool-back';
+import { useIteToolBackNavigation } from '../hooks/useIteToolBackNavigation';
+import {
   deleteIteToolStorage,
   readIteToolStorage,
   writeIteToolStorage,
@@ -119,12 +124,6 @@ export function IteLessonPlanBuilderScreen() {
     () => evaluateIteProgramToolAccess(user, 'ALL_ITE_PROGRAMS'),
     [user]
   );
-
-  useEffect(() => {
-    if (!access.allowed) {
-      router.replace('/student/(tabs)/dashboard' as never);
-    }
-  }, [access.allowed, router]);
 
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -397,6 +396,61 @@ export function IteLessonPlanBuilderScreen() {
     }
   }, []);
 
+  const flushPendingDraft = useCallback(() => {
+    if (
+      !activeFrameworkId ||
+      hydratedFrameworkRef.current !== activeFrameworkId ||
+      !user?.id ||
+      !access.allowed
+    ) {
+      return;
+    }
+    const serialized = serializeDraft(formValues);
+    void writeIteToolStorage(
+      user.id,
+      user.institute?.code,
+      getDraftStorageKey(activeFrameworkId),
+      serialized
+    );
+  }, [activeFrameworkId, formValues, user?.id, user?.institute?.code, access.allowed]);
+
+  const backAction = useMemo(
+    () => resolveLessonPlanBack({ activeFrameworkId, activeMode }),
+    [activeFrameworkId, activeMode]
+  );
+
+  const headerMeta = useMemo(
+    () =>
+      getLessonPlanHeaderMeta(
+        { activeFrameworkId, activeMode },
+        activeFrameworkId ? framework.name : undefined
+      ),
+    [activeFrameworkId, activeMode, framework.name]
+  );
+
+  const handleStepBack = useCallback(() => {
+    flushPendingDraft();
+    if (backAction.type === 'to-build') {
+      setActiveMode('build');
+    } else if (backAction.type === 'to-hub') {
+      setActiveFrameworkId(null);
+      setActiveMode('build');
+    }
+  }, [backAction.type, flushPendingDraft]);
+
+  const { handleBack, allowImmediateRedirect } = useIteToolBackNavigation({
+    hasInToolStep: backAction.type !== 'exit',
+    onStepBack: handleStepBack,
+    onBeforeExit: flushPendingDraft,
+  });
+
+  useEffect(() => {
+    if (!access.allowed) {
+      allowImmediateRedirect();
+      router.replace('/student/(tabs)/dashboard' as never);
+    }
+  }, [access.allowed, allowImmediateRedirect, router]);
+
   if (!access.allowed) {
     return null;
   }
@@ -404,20 +458,15 @@ export function IteLessonPlanBuilderScreen() {
   return (
     <Screen>
       <AppHeader
-        title={activeFrameworkId ? framework.name : 'Lesson Plan Builder'}
+        title={headerMeta.title}
         subtitle={
           activeFrameworkId
             ? `${access.programCode} · ${framework.count} ${framework.unitLabel}`
             : `ITE ${access.programCode} · DepEd ILAW, 4A\u2019s, 5E\u2019s & 6E\u2019s`
         }
-        onBack={() => {
-          if (activeFrameworkId) {
-            setActiveFrameworkId(null);
-            setActiveMode('build');
-          } else {
-            router.back();
-          }
-        }}
+        showBack={true}
+        backAccessibilityLabel={headerMeta.backLabel}
+        onBack={handleBack}
       />
 
       <KeyboardAvoidingView

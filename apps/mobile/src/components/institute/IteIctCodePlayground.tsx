@@ -26,7 +26,11 @@ import {
 
 type EditorTab = 'html' | 'css' | 'js';
 
-export function IteIctCodePlayground() {
+export interface IteIctCodePlaygroundProps {
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+export function IteIctCodePlayground({ onDirtyChange }: IteIctCodePlaygroundProps = {}) {
   const theme = useTheme();
   const accent = iteInk(theme.isDark);
   const tint = iteTint(theme.isDark);
@@ -54,6 +58,16 @@ export function IteIctCodePlayground() {
     htmlCode !== currentExample.html ||
     cssCode !== currentExample.css ||
     jsCode !== currentExample.js;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyChange?.(false);
+    };
+  }, [onDirtyChange]);
 
   const byteSize = useMemo(
     () => computeProjectByteSize(htmlCode, cssCode, jsCode),
