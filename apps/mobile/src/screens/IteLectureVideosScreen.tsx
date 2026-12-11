@@ -39,10 +39,13 @@ import {
 } from '../components/ui';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
+import { EmptyState } from '../components/common/EmptyState';
 import { Input } from '../components/common/Input';
+import { SurfacePressable } from '../components/motion/SurfacePressable';
 import { isIteUser } from '../lib/ite-eligibility';
 import { API_BASE_URL } from '../lib/constants';
 import { getOnPrimaryColor } from '../lib/design-system';
+import { iteFill, iteInk, iteSeparator, iteTint, iteType } from '../lib/ite-design';
 import { radius, spacing } from '../lib/theme';
 import { TOUCH_TARGET } from '../lib/typography';
 import type { IteLectureVideoItem, IteLectureCourseSummary } from '@lms/api-client';
@@ -279,9 +282,8 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
                 if (!newCourseId && courses[0]) setNewCourseId(courses[0].id);
                 setShowCreateModal(true);
               }}
-              style={{ backgroundColor: theme.colors.primary }}
             >
-              <Plus size={s(20)} color={getOnPrimaryColor(theme)} />
+              <Plus size={24} color={iteInk(theme.isDark)} />
             </HeaderIconButton>
           ) : undefined
         }
@@ -290,85 +292,80 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
       {/* Course Filter Pills */}
       {courses.length > 0 && (
         <View
-          style={[
-            styles.filterBar,
-            {
-              backgroundColor: theme.colors.card,
-              borderBottomColor: theme.colors.border,
-              paddingVertical: s(spacing.sm),
-            },
-          ]}
+          style={{
+            backgroundColor: theme.colors.background,
+            paddingVertical: 8,
+          }}
         >
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{
-              paddingHorizontal: s(spacing.lg),
-              gap: s(spacing.xs),
+              paddingHorizontal: 20,
+              gap: 8,
             }}
           >
-            <TouchableOpacity
+            <SurfacePressable
               accessibilityRole="tab"
               accessibilityState={{ selected: selectedCourseId === 'ALL' }}
               style={[
                 styles.filterChip,
                 {
-                  paddingHorizontal: s(spacing.md),
-                  paddingVertical: s(spacing.xs),
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
                   borderRadius: radius.full,
+                  borderWidth: 0,
                   backgroundColor:
-                    selectedCourseId === 'ALL' ? theme.colors.primary : theme.colors.surfaceAlt,
-                  borderColor:
-                    selectedCourseId === 'ALL' ? theme.colors.primary : theme.colors.border,
+                    selectedCourseId === 'ALL' ? theme.colors.primary : iteFill(theme.isDark),
                 },
               ]}
               onPress={() => setSelectedCourseId('ALL')}
             >
               <Text
                 style={{
-                  fontSize: font(12),
+                  fontSize: 13,
                   fontWeight: selectedCourseId === 'ALL' ? '700' : '500',
                   color:
                     selectedCourseId === 'ALL'
                       ? getOnPrimaryColor(theme)
-                      : theme.colors.textSecondary,
+                      : theme.colors.text,
                 }}
                 maxFontSizeMultiplier={maxFontSizeMultiplier}
               >
                 All Courses ({lectures.length})
               </Text>
-            </TouchableOpacity>
+            </SurfacePressable>
 
             {courses.map((course) => {
               const isSelected = selectedCourseId === course.id;
               return (
-                <TouchableOpacity
+                <SurfacePressable
                   key={course.id}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isSelected }}
                   style={[
                     styles.filterChip,
                     {
-                      paddingHorizontal: s(spacing.md),
-                      paddingVertical: s(spacing.xs),
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
                       borderRadius: radius.full,
-                      backgroundColor: isSelected ? theme.colors.primary : theme.colors.surfaceAlt,
-                      borderColor: isSelected ? theme.colors.primary : theme.colors.border,
+                      borderWidth: 0,
+                      backgroundColor: isSelected ? theme.colors.primary : iteFill(theme.isDark),
                     },
                   ]}
                   onPress={() => setSelectedCourseId(course.id)}
                 >
                   <Text
                     style={{
-                      fontSize: font(12),
+                      fontSize: 13,
                       fontWeight: isSelected ? '700' : '500',
-                      color: isSelected ? getOnPrimaryColor(theme) : theme.colors.textSecondary,
+                      color: isSelected ? getOnPrimaryColor(theme) : theme.colors.text,
                     }}
                     maxFontSizeMultiplier={maxFontSizeMultiplier}
                   >
                     {course.code}
                   </Text>
-                </TouchableOpacity>
+                </SurfacePressable>
               );
             })}
           </ScrollView>
@@ -376,7 +373,7 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
       )}
 
       {error && (
-        <View style={{ paddingHorizontal: s(spacing.lg), paddingTop: s(spacing.md) }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
           <ErrorBanner
             message={error}
             onRetry={() => fetchLectures()}
@@ -386,10 +383,10 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
       )}
 
       {loading ? (
-        <View style={{ padding: s(spacing.lg), gap: s(spacing.md) }}>
-          <SkeletonBlock width="100%" height={s(140)} borderRadius={radius.lg} />
-          <SkeletonBlock width="100%" height={s(140)} borderRadius={radius.lg} />
-          <SkeletonBlock width="100%" height={s(140)} borderRadius={radius.lg} />
+        <View style={{ padding: 20, gap: 14, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+          <SkeletonBlock width="100%" height={140} borderRadius={22} />
+          <SkeletonBlock width="100%" height={140} borderRadius={22} />
+          <SkeletonBlock width="100%" height={140} borderRadius={22} />
         </View>
       ) : (
         <FlatList
@@ -404,43 +401,24 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
             />
           }
           contentContainerStyle={{
-            padding: s(spacing.lg),
-            gap: s(spacing.md),
-            paddingBottom: s(spacing.xxxl),
+            paddingHorizontal: 20,
+            paddingTop: 10,
+            gap: 14,
+            paddingBottom: 40,
+            width: '100%',
+            maxWidth: 760,
+            alignSelf: 'center',
           }}
           ListEmptyComponent={
-            <Card
-              style={[
-                styles.emptyCard,
-                {
-                  padding: s(spacing.xxxl),
-                  borderRadius: radius.lg,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              <Film size={s(40)} color={theme.colors.textSecondary} />
-              <Text
-                style={[
-                  styles.emptyTitle,
-                  { color: theme.colors.text, fontSize: font(16), marginTop: s(spacing.md) },
-                ]}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-              >
-                No Lecture Videos Yet
-              </Text>
-              <Text
-                style={[
-                  styles.emptySubtitle,
-                  { color: theme.colors.textSecondary, fontSize: font(13), marginTop: s(spacing.xs) },
-                ]}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-              >
-                {isInstructor
+            <EmptyState
+              icon={Film}
+              title="No Lecture Videos Yet"
+              message={
+                isInstructor
                   ? 'Tap the + button in the top right to publish a recorded lecture video for your class.'
-                  : 'Recorded lectures posted by your ITE instructors will appear here.'}
-              </Text>
-            </Card>
+                  : 'Recorded lectures posted by your ITE instructors will appear here.'
+              }
+            />
           }
           renderItem={({ item }) => {
             const progress = item.myProgress;
@@ -453,14 +431,14 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
                   styles.lectureCard,
                   {
                     backgroundColor: theme.colors.card,
-                    borderColor: theme.colors.border,
-                    borderRadius: radius.lg,
-                    padding: s(spacing.lg),
+                    borderWidth: 0,
+                    borderRadius: 22,
+                    padding: 16,
                   },
                 ]}
               >
                 <View style={styles.cardTopRow}>
-                  <View style={[styles.badgeGroup, { gap: s(spacing.xs) }]}>
+                  <View style={[styles.badgeGroup, { gap: 6 }]}>
                     <Badge label={item.courseCode} variant="primary" size="sm" />
                     <Badge label={item.sourceLabel} variant="default" size="sm" />
                     {!isInstructor && isCompleted && (
@@ -476,21 +454,21 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
                   </View>
 
                   {item.canManage && (
-                    <TouchableOpacity
+                    <SurfacePressable
                       accessibilityRole="button"
                       accessibilityLabel={`Delete ${item.title}`}
                       onPress={() => handleDeleteLecture(item)}
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
-                      <Trash2 size={s(17)} color={theme.colors.danger} />
-                    </TouchableOpacity>
+                      <Trash2 size={18} color={theme.colors.danger} />
+                    </SurfacePressable>
                   )}
                 </View>
 
                 <Text
                   style={[
-                    styles.lectureTitle,
-                    { color: theme.colors.text, fontSize: font(15), marginTop: s(spacing.sm) },
+                    iteType.headline,
+                    { color: theme.colors.text, marginTop: 10 },
                   ]}
                   maxFontSizeMultiplier={maxFontSizeMultiplier}
                 >
@@ -498,11 +476,7 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
                 </Text>
 
                 <Text
-                  style={{
-                    color: theme.colors.textSecondary,
-                    fontSize: font(12),
-                    marginTop: 2,
-                  }}
+                  style={[iteType.footnote, { color: iteInk(theme.isDark), marginTop: 2 }]}
                   maxFontSizeMultiplier={maxFontSizeMultiplier}
                 >
                   {item.courseTitle}
@@ -511,12 +485,10 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
 
                 {item.description ? (
                   <Text
-                    style={{
-                      color: theme.colors.textSecondary,
-                      fontSize: font(13),
-                      lineHeight: font(18),
-                      marginTop: s(spacing.xs),
-                    }}
+                    style={[
+                      iteType.subhead,
+                      { color: theme.colors.textSecondary, marginTop: 6 },
+                    ]}
                     numberOfLines={3}
                     maxFontSizeMultiplier={maxFontSizeMultiplier}
                   >
@@ -528,82 +500,83 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
                   style={[
                     styles.metaRow,
                     {
-                      marginTop: s(spacing.md),
-                      paddingTop: s(spacing.sm),
-                      borderTopColor: theme.colors.border,
+                      marginTop: 12,
+                      paddingTop: 10,
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: iteSeparator(theme.isDark),
                     },
                   ]}
                 >
-                  <View style={[styles.metaLeft, { gap: s(spacing.xs) }]}>
-                    <Clock size={s(13)} color={theme.colors.textSecondary} />
+                  <View style={[styles.metaLeft, { gap: 6 }]}>
+                    <Clock size={13} color={theme.colors.textSecondary} />
                     <Text
-                      style={{ color: theme.colors.textSecondary, fontSize: font(11.5) }}
+                      style={[iteType.caption, { color: theme.colors.textSecondary }]}
                       maxFontSizeMultiplier={maxFontSizeMultiplier}
                     >
-                      {formatDuration(item.durationSeconds)} &bull; {item.uploadedByName}
-                      {item.createdAt ? ` &bull; ${formatDate(item.createdAt)}` : ''}
+                      {formatDuration(item.durationSeconds)} · {item.uploadedByName}
+                      {item.createdAt ? ` · ${formatDate(item.createdAt)}` : ''}
                     </Text>
                   </View>
                 </View>
 
-                <View style={[styles.actionRow, { marginTop: s(spacing.md), gap: s(spacing.sm) }]}>
-                  <TouchableOpacity
+                <View style={[styles.actionRow, { marginTop: 12, gap: 10 }]}>
+                  <SurfacePressable
                     accessibilityRole="button"
                     accessibilityLabel={`Watch ${item.title}`}
                     style={[
                       styles.watchBtn,
                       {
                         backgroundColor: theme.colors.primary,
-                        borderRadius: radius.md,
-                        paddingVertical: s(spacing.sm),
-                        paddingHorizontal: s(spacing.md),
-                        gap: s(spacing.xs),
+                        borderRadius: 14,
+                        paddingVertical: 11,
+                        paddingHorizontal: 16,
+                        gap: 6,
                       },
                     ]}
                     onPress={() => setActiveLecture(item)}
                   >
-                    <Play size={s(15)} color={getOnPrimaryColor(theme)} />
+                    <Play size={15} color={getOnPrimaryColor(theme)} />
                     <Text
                       style={{
                         color: getOnPrimaryColor(theme),
-                        fontSize: font(13),
-                        fontWeight: '700',
+                        fontSize: 14,
+                        fontWeight: '600',
                       }}
                       maxFontSizeMultiplier={maxFontSizeMultiplier}
                     >
                       Watch Lecture
                     </Text>
-                  </TouchableOpacity>
+                  </SurfacePressable>
 
                   {item.externalUrl ? (
-                    <TouchableOpacity
+                    <SurfacePressable
                       accessibilityRole="button"
                       accessibilityLabel={`Open ${item.title} externally`}
                       style={[
                         styles.extBtn,
                         {
-                          borderColor: theme.colors.border,
-                          backgroundColor: theme.colors.surfaceAlt,
-                          borderRadius: radius.md,
-                          paddingVertical: s(spacing.sm),
-                          paddingHorizontal: s(spacing.md),
-                          gap: s(spacing.xs),
+                          borderWidth: 0,
+                          backgroundColor: iteFill(theme.isDark),
+                          borderRadius: 14,
+                          paddingVertical: 11,
+                          paddingHorizontal: 14,
+                          gap: 6,
                         },
                       ]}
                       onPress={() => handleOpenExternal(item.externalUrl)}
                     >
-                      <ExternalLink size={s(14)} color={theme.colors.text} />
+                      <ExternalLink size={14} color={iteInk(theme.isDark)} />
                       <Text
                         style={{
-                          color: theme.colors.text,
-                          fontSize: font(12.5),
+                          color: iteInk(theme.isDark),
+                          fontSize: 14,
                           fontWeight: '600',
                         }}
                         maxFontSizeMultiplier={maxFontSizeMultiplier}
                       >
                         Open Link
                       </Text>
-                    </TouchableOpacity>
+                    </SurfacePressable>
                   ) : null}
                 </View>
               </Card>

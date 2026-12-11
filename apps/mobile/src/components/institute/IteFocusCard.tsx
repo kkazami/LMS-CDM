@@ -1,11 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import {
   Sparkles,
   TrendingUp,
@@ -16,10 +10,12 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react-native';
+import { Text } from '../ui/Text';
+import { SurfacePressable } from '../motion/SurfacePressable';
 import { useAuthStore } from '../../stores/auth-store';
 import { useTheme } from '../../hooks/useTheme';
-import { Card } from '../common/Card';
 import { TOUCH_TARGET } from '../../lib/typography';
+import { iteFill, iteInk, iteTint, iteType } from '../../lib/ite-design';
 import type { FocusSummaryResponse } from '@lms/api-client';
 
 interface IteFocusCardProps {
@@ -29,6 +25,8 @@ interface IteFocusCardProps {
 export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const accent = iteInk(theme.isDark);
+  const tint = iteTint(theme.isDark);
 
   const [summary, setSummary] = useState<FocusSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,50 +55,49 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
 
   if (loading) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.info}15` }]}>
-            <Sparkles size={18} color={theme.colors.info} />
+          <View style={[styles.iconBox, { backgroundColor: tint }]}>
+            <Sparkles size={20} color={accent} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Focus & Deep Work
           </Text>
         </View>
         <View style={styles.loadingBox}>
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 8 }]}>
             Loading focus sessions...
           </Text>
         </View>
-      </Card>
+      </View>
     );
   }
 
   if (error) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.warning}15` }]}>
-            <AlertCircle size={18} color={theme.colors.warning} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.warningBg }]}>
+            <AlertCircle size={20} color={theme.colors.warning} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Focus & Deep Work
           </Text>
         </View>
-        <Text style={[styles.errorText, { color: theme.colors.textSecondary }]}>
+        <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginBottom: 12 }]}>
           {error}
         </Text>
-        <TouchableOpacity
+        <SurfacePressable
           accessibilityRole="button"
           accessibilityLabel="Retry loading focus summary"
-          style={[styles.retryBtn, { borderColor: theme.colors.border, backgroundColor: theme.colors.cardSecondary }]}
+          style={[styles.retryBtn, { backgroundColor: iteFill(theme.isDark) }]}
           onPress={fetchSummary}
-          activeOpacity={0.7}
         >
-          <RefreshCw size={14} color={theme.colors.primary} />
-          <Text style={[styles.retryBtnText, { color: theme.colors.primary }]}>Retry</Text>
-        </TouchableOpacity>
-      </Card>
+          <RefreshCw size={14} color={accent} />
+          <Text style={[styles.retryBtnText, { color: accent }]}>Retry</Text>
+        </SurfacePressable>
+      </View>
     );
   }
 
@@ -112,16 +109,16 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
   const maxDailyMinutes = Math.max(15, ...summary.sevenDaySeries.map((d) => d.focusedMinutes || 0));
 
   return (
-    <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
       <View style={styles.headerRow}>
-        <View style={[styles.iconBox, { backgroundColor: `${theme.colors.info}15` }]}>
-          <Sparkles size={18} color={theme.colors.info} />
+        <View style={[styles.iconBox, { backgroundColor: tint }]}>
+          <Sparkles size={20} color={accent} />
         </View>
         <View style={styles.headerTextCol}>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Focus & Deep Work
           </Text>
-          <Text style={[styles.cardSubtitle, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 1 }]}>
             Weekly study streak & concentration insights
           </Text>
         </View>
@@ -129,10 +126,10 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
 
       {/* Main stats highlights */}
       <View style={styles.statsGrid}>
-        <View style={[styles.statBox, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border }]}>
+        <View style={[styles.statBox, { backgroundColor: theme.colors.cardSecondary }]}>
           <View style={styles.statIconRow}>
-            <Clock size={14} color={theme.colors.primary} />
-            <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>This Week</Text>
+            <Clock size={14} color={accent} />
+            <Text style={[iteType.caption, { color: theme.colors.textSecondary }]}>This Week</Text>
           </View>
           <Text style={[styles.statBigNumber, { color: theme.colors.text }]}>
             {summary.focusedMinutesThisWeek}
@@ -158,10 +155,10 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
           </View>
         </View>
 
-        <View style={[styles.statBox, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border }]}>
+        <View style={[styles.statBox, { backgroundColor: theme.colors.cardSecondary }]}>
           <View style={styles.statIconRow}>
             <CheckCircle2 size={14} color={theme.colors.success} />
-            <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>Sessions</Text>
+            <Text style={[iteType.caption, { color: theme.colors.textSecondary }]}>Sessions</Text>
           </View>
           <Text style={[styles.statBigNumber, { color: theme.colors.text }]}>
             {summary.completedSessionsThisWeek}
@@ -178,7 +175,7 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
       {/* 7-day mini bar chart */}
       {summary.sevenDaySeries && summary.sevenDaySeries.length > 0 && (
         <View style={styles.chartSection}>
-          <Text style={[styles.chartTitle, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.caption, { color: theme.colors.textSecondary, marginBottom: 10 }]}>
             Past 7 Days Focus Distribution
           </Text>
           <View style={styles.barsContainer}>
@@ -188,14 +185,14 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
 
               return (
                 <View key={day.date || idx} style={styles.barColumn}>
-                  <View style={styles.barTrack}>
+                  <View style={[styles.barTrack, { backgroundColor: theme.colors.cardSecondary }]}>
                     <View
                       style={[
                         styles.barFill,
                         {
                           height: `${heightPercent}%`,
-                          backgroundColor: hasActivity ? theme.colors.primary : theme.colors.surfaceAlt,
-                          opacity: hasActivity ? 1 : 0.4,
+                          backgroundColor: hasActivity ? theme.colors.primary : theme.colors.border,
+                          opacity: hasActivity ? 1 : 0.45,
                         },
                       ]}
                     />
@@ -209,69 +206,50 @@ export function IteFocusCard({ onRefreshTrigger }: IteFocusCardProps) {
           </View>
         </View>
       )}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 22,
     marginBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 12,
+    marginBottom: 14,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
   },
   headerTextCol: {
     flex: 1,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  cardSubtitle: {
-    fontSize: 12,
-    marginTop: 1,
   },
   loadingBox: {
     paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadingText: {
-    fontSize: 13,
-    marginTop: 8,
-  },
-  errorText: {
-    fontSize: 13,
-    marginBottom: 12,
-    marginTop: 4,
-  },
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: 12,
     alignSelf: 'flex-start',
     minHeight: TOUCH_TARGET,
   },
   retryBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   statsGrid: {
@@ -281,8 +259,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 14,
     padding: 12,
   },
   statIconRow: {
@@ -291,17 +268,13 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 4,
   },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
   statBigNumber: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '800',
     marginBottom: 2,
   },
   statUnit: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
   },
   diffRow: {
@@ -317,16 +290,11 @@ const styles = StyleSheet.create({
   chartSection: {
     marginTop: 4,
   },
-  chartTitle: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginBottom: 10,
-  },
   barsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    height: 64,
+    height: 68,
   },
   barColumn: {
     flex: 1,
@@ -336,17 +304,17 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     width: 14,
-    height: 44,
-    borderRadius: 6,
+    height: 46,
+    borderRadius: 7,
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
   barFill: {
     width: '100%',
-    borderRadius: 6,
+    borderRadius: 7,
   },
   barLabel: {
-    fontSize: 10,
-    marginTop: 4,
+    fontSize: 11,
+    marginTop: 5,
   },
 });

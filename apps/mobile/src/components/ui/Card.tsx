@@ -45,6 +45,7 @@ export function Card({
 }: CardProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
+  const useCalm = isIcsV2 || theme.code === 'ite';
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   const getBackgroundColor = () => {
@@ -67,7 +68,7 @@ export function Card({
           borderRadius: 16,
           shadowOpacity: theme.isDark ? 0.25 : 0.05,
         },
-        isIcsV2 && { borderRadius: 22, borderWidth: 0, shadowOpacity: theme.isDark ? 0 : 0.035, elevation: 1 },
+        useCalm && { borderRadius: 22, borderWidth: 0, shadowOpacity: theme.isDark ? 0 : 0.035, elevation: 1 },
         style,
       ]}
     >

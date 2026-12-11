@@ -25,6 +25,7 @@ import { useAlertsStore } from '../../stores/alerts-store';
 import { useMoreMenu } from './MoreMenuDrawer';
 import { IcsTabBar } from './IcsTabBar';
 import { IbeTabBar } from './IbeTabBar';
+import { IteTabBar } from './IteTabBar';
 import {
   getOnPrimaryColor,
   getInstituteGradients,
@@ -155,6 +156,7 @@ export function FloatingPillTabBar(props: FloatingPillTabBarProps) {
   const theme = useTheme();
   if (theme.code === 'ics') return <IcsTabBar {...props} />;
   if (theme.code === 'ibe') return <IbeTabBar {...props} />;
+  if (theme.code === 'ite') return <IteTabBar {...props} />;
   return <LegacyTabBar {...props} />;
 }
 

@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   Linking,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -56,6 +57,16 @@ import {
 import { IteParticipationCard } from '../../../../src/components/institute/IteParticipationCard';
 import { IteFocusCard } from '../../../../src/components/institute/IteFocusCard';
 import { IteSuggestionsCard } from '../../../../src/components/institute/IteSuggestionsCard';
+import { IteHeader } from '../../../../src/components/institute/IteHeader';
+import { IteCourseCard } from '../../../../src/components/institute/IteCourseCard';
+import { FadeInView } from '../../../../src/components/motion/FadeInView';
+import { SurfacePressable } from '../../../../src/components/motion/SurfacePressable';
+import { useMobilePresentation } from '../../../../src/components/presentation/MobilePresentation';
+import { iteInk, iteSeparator, iteTint, iteType } from '../../../../src/lib/ite-design';
+import {
+  computeIteGreetingMetrics,
+  getIteGreetingFontStyle,
+} from '../../../../src/lib/ite-typography';
 import { IcsKnowledgeExchangeCard } from '../../../../src/components/institute/IcsKnowledgeExchangeCard';
 import { IbeStudentProgramSection } from '../../../../src/components/institute/IbeStudentProgramSection';
 import type { Course, Announcement, TaskItem, Grade, LmsCalendarEvent } from '@lms/types';
@@ -73,6 +84,13 @@ function StudentDashboard() {
   const rewardReceipt = useAuthStore((s) => s.rewardReceipt);
   const clearRewardReceipt = useAuthStore((s) => s.clearRewardReceipt);
   const theme = useTheme();
+  const isIte = theme.code === 'ite';
+  const { width: screenWidth } = useWindowDimensions();
+  const { fontsReady } = useMobilePresentation();
+  const iteGreetingMetrics = computeIteGreetingMetrics(screenWidth);
+  const iteGreetingFont = getIteGreetingFontStyle(theme.code, fontsReady);
+  const iteAccent = iteInk(theme.isDark);
+  const iteSoftTint = iteTint(theme.isDark);
   const focusedHome = isIcsUser(user) && process.env.EXPO_PUBLIC_ICS_HOME_V2 !== 'false';
   const unreadCount = useAlertsStore(s => s.unreadCount);
   const [showCommunity, setShowCommunity] = useState(false);
@@ -351,20 +369,29 @@ function StudentDashboard() {
     },
   ].filter((tile) => tile.visible);
 
+  const greetingHour = new Date().getHours();
+  const iteGreeting = `Good ${greetingHour < 12 ? 'morning' : greetingHour < 18 ? 'afternoon' : 'evening'}, ${user?.name?.split(' ')[0] || 'Student'}.`;
+
   return (
-    <Screen
-      scroll
-      withTopInset={!focusedHome}
-      contentContainerStyle={[styles.scrollContent, { paddingBottom: contentPaddingBottom }]}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor={theme.colors.primary}
-          colors={[theme.colors.primary]}
-        />
-      }
-    >
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      {isIte && <IteHeader teacher={false} title="Home" />}
+      <Screen
+        scroll
+        withTopInset={!focusedHome && !isIte}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isIte && { paddingHorizontal: 20, paddingTop: 12, width: '100%', maxWidth: 760, alignSelf: 'center' },
+          { paddingBottom: contentPaddingBottom },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
+      >
       {/* Daily Reward Modal */}
       <LoginRewardModal
         visible={showRewardModal}
@@ -383,7 +410,50 @@ function StudentDashboard() {
       )}
 
       {focusedHome && <AppHeader title="Home" subtitle={`Welcome back, ${user?.name?.split(' ')[0] || 'student'}`} rightAction={<HeaderIconButton accessibilityLabel={`Open Inbox, ${unreadCount} unread`} onPress={() => router.push('/student/alerts' as any)}><Bell size={24} color={theme.colors.text} />{unreadCount > 0 && <Text style={{ color: theme.colors.text, fontSize: 12 }}>{unreadCount > 99 ? '99+' : unreadCount}</Text>}</HeaderIconButton>} />}
-      {!focusedHome && <>
+      {!focusedHome && isIte && (
+        <FadeInView duration={220} translateY={6}>
+          <View style={{ paddingTop: 6, paddingBottom: 20 }}>
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={iteGreetingMetrics.maxFontSizeMultiplier}
+              style={[
+                {
+                  fontSize: iteGreetingMetrics.fontSize,
+                  lineHeight: iteGreetingMetrics.lineHeight,
+                  letterSpacing: iteGreetingMetrics.letterSpacing,
+                  fontWeight: '600',
+                  color: theme.colors.text,
+                  flexShrink: 1,
+                  paddingVertical: 2,
+                },
+                iteGreetingFont,
+              ]}
+            >
+              {iteGreeting}
+            </Text>
+            <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 8 }]}>
+              {getCanonicalInstituteName(user?.institute?.code, user?.institute?.name || theme.name)}
+              {user?.studentNumber ? ` · ${user.studentNumber}` : ''}
+            </Text>
+            <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 4 }]}>
+              {loading
+                ? 'Loading your learning space…'
+                : `${courses.length} ${courses.length === 1 ? 'course' : 'courses'} · ${pendingTasks.length} pending ${pendingTasks.length === 1 ? 'task' : 'tasks'}${gwa != null ? ` · GWA ${gwa}` : ''}`}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: iteSoftTint }}>
+                <Flame size={14} color={iteAccent} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: iteAccent }}>{streak}d streak</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: iteSoftTint }}>
+                <Zap size={14} color={iteAccent} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: iteAccent }}>{exp != null ? `${exp} EXP` : '— EXP'}</Text>
+              </View>
+            </View>
+          </View>
+        </FadeInView>
+      )}
+      {!focusedHome && !isIte && <>
       {/* ── Compact Hero Card with Institute Gradient ── */}
       <LinearGradient
         colors={gradients.heroGradient}
@@ -480,33 +550,78 @@ function StudentDashboard() {
             </Text>
           </Card>
         ) : (
-          courses.slice(0, 3).map((course) => (
-            <TouchableOpacity
-              key={course.id}
-              style={[styles.courseRowCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
-              onPress={() => router.push({ pathname: '/student/courses/[courseId]' as any, params: { courseId: course.id } })}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.courseCodeBadge, { backgroundColor: `${theme.colors.primary}18` }]}>
-                <Text style={[styles.courseCodeText, { color: theme.isDark ? theme.colors.primary : theme.colors.text }]}>
-                  {course.code || 'CRS'}
-                </Text>
-              </View>
-              <View style={styles.courseInfo}>
-                <Text style={[styles.courseItemTitle, { color: theme.colors.text }]} numberOfLines={2}>
-                  {course.title}
-                </Text>
-                <Text style={[styles.courseInstructorText, { color: theme.colors.textSecondary }]}>
-                  {course.instructorName || 'Faculty Instructor'}
-                </Text>
-              </View>
-              <ChevronRight size={18} color={theme.colors.textSecondary} />
-            </TouchableOpacity>
+          courses.slice(0, 3).map((course, index) => (
+            isIte ? (
+              <IteCourseCard
+                key={course.id}
+                course={course}
+                index={index}
+                onPress={() => router.push({ pathname: '/student/courses/[courseId]' as any, params: { courseId: course.id } })}
+              />
+            ) : (
+              <TouchableOpacity
+                key={course.id}
+                style={[styles.courseRowCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
+                onPress={() => router.push({ pathname: '/student/courses/[courseId]' as any, params: { courseId: course.id } })}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.courseCodeBadge, { backgroundColor: `${theme.colors.primary}18` }]}>
+                  <Text style={[styles.courseCodeText, { color: theme.isDark ? theme.colors.primary : theme.colors.text }]}>
+                    {course.code || 'CRS'}
+                  </Text>
+                </View>
+                <View style={styles.courseInfo}>
+                  <Text style={[styles.courseItemTitle, { color: theme.colors.text }]} numberOfLines={2}>
+                    {course.title}
+                  </Text>
+                  <Text style={[styles.courseInstructorText, { color: theme.colors.textSecondary }]}>
+                    {course.instructorName || 'Faculty Instructor'}
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={theme.colors.textSecondary} />
+              </TouchableOpacity>
+            )
           ))
         )}
       </View>
 
       {/* ── Quick Action Grid Tiles (Evenly Stretched Last Row, Zero Overlap) ── */}
+      {isIte ? (
+        <View style={{ marginBottom: 22 }}>
+          <Text accessibilityRole="header" style={[iteType.headline, { color: theme.colors.text, marginBottom: 12 }]}>
+            Shortcuts
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {quickActionTiles.map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <SurfacePressable
+                  key={tile.id}
+                  style={{
+                    flexBasis: '47%',
+                    flexGrow: 1,
+                    backgroundColor: theme.colors.card,
+                    borderRadius: 20,
+                    padding: 16,
+                    minHeight: 96,
+                    justifyContent: 'space-between',
+                  }}
+                  onPress={() => router.push(tile.route as any)}
+                  accessibilityRole="button"
+                  accessibilityLabel={tile.label}
+                >
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: iteSoftTint, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon size={20} strokeWidth={1.8} color={iteAccent} />
+                  </View>
+                  <Text style={[iteType.callout, { color: theme.colors.text, fontWeight: '600', marginTop: 10 }]} numberOfLines={1}>
+                    {tile.label}
+                  </Text>
+                </SurfacePressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : (
       <View style={styles.quickGridContainer}>
         <View style={styles.quickGrid}>
           {(() => {
@@ -552,10 +667,15 @@ function StudentDashboard() {
           })()}
         </View>
       </View>
+      )}
 
       {!focusedHome && <>
       {/* ── Compact Stats Row (In Normal Layout Flow Below Tiles) ── */}
-      <View style={[styles.statsRow, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[
+        styles.statsRow,
+        { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
+        isIte && { borderRadius: 22, borderWidth: 0, elevation: 0, paddingVertical: 16, marginBottom: 22 },
+      ]}>
         <TouchableOpacity
           style={styles.statCol}
           onPress={() => router.push('/student/courses')}
@@ -571,7 +691,7 @@ function StudentDashboard() {
           </Text>
         </TouchableOpacity>
 
-        <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
+        <View style={[styles.statDivider, { backgroundColor: isIte ? iteSeparator(theme.isDark) : theme.colors.border }]} />
 
         <TouchableOpacity
           style={styles.statCol}
@@ -588,7 +708,7 @@ function StudentDashboard() {
           </Text>
         </TouchableOpacity>
 
-        <View style={[styles.statDivider, { backgroundColor: theme.colors.border }]} />
+        <View style={[styles.statDivider, { backgroundColor: isIte ? iteSeparator(theme.isDark) : theme.colors.border }]} />
 
         <TouchableOpacity
           style={styles.statCol}
@@ -597,7 +717,7 @@ function StudentDashboard() {
           accessibilityRole="button"
           accessibilityLabel={`GWA: ${gwa != null ? gwa : 'Not calculated'}`}
         >
-          <Text style={[styles.statNumber, { color: theme.colors.primary }]}>
+          <Text style={[styles.statNumber, { color: isIte ? iteAccent : theme.colors.primary }]}>
             {gwa != null ? gwa : '—'}
           </Text>
           <Text style={[styles.statLabel, { color: theme.colors.textSecondary }]}>
@@ -796,7 +916,11 @@ function StudentDashboard() {
           announcements.slice(0, 2).map((item) => (
             <TouchableOpacity
               key={item.id}
-              style={[styles.announcementRowCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
+              style={[
+                styles.announcementRowCard,
+                { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
+                isIte && { borderRadius: 22, borderWidth: 0, padding: 16 },
+              ]}
               onPress={() => router.push('/student/announcements' as any)}
               activeOpacity={0.85}
             >
@@ -822,7 +946,8 @@ function StudentDashboard() {
         )}
       </View>
       </>}
-    </Screen>
+      </Screen>
+    </View>
   );
 }
 

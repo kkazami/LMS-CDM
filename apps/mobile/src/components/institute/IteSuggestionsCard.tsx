@@ -1,11 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Lightbulb,
@@ -17,11 +11,13 @@ import {
   ChevronRight,
   RefreshCw,
 } from 'lucide-react-native';
+import { Text } from '../ui/Text';
+import { SurfacePressable } from '../motion/SurfacePressable';
 import { useAuthStore } from '../../stores/auth-store';
 import { useTheme } from '../../hooks/useTheme';
-import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
 import { TOUCH_TARGET } from '../../lib/typography';
+import { iteFill, iteInk, iteSeparator, iteTint, iteType } from '../../lib/ite-design';
 import type { StudySuggestion, SuggestionCategory } from '@lms/api-client';
 
 interface IteSuggestionsCardProps {
@@ -32,6 +28,8 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const accent = iteInk(theme.isDark);
+  const tint = iteTint(theme.isDark);
 
   const [suggestions, setSuggestions] = useState<StudySuggestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,6 +62,7 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
         return {
           icon: AlertCircle,
           color: theme.colors.danger,
+          bg: theme.colors.dangerBg,
           label: 'OVERDUE',
           badgeVariant: 'danger' as const,
         };
@@ -71,20 +70,23 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
         return {
           icon: Clock,
           color: theme.colors.warning,
+          bg: theme.colors.warningBg,
           label: 'DUE SOON',
           badgeVariant: 'warning' as const,
         };
       case 'ENGAGEMENT':
         return {
           icon: Compass,
-          color: theme.colors.info,
+          color: accent,
+          bg: tint,
           label: 'ACTIVITY',
           badgeVariant: 'info' as const,
         };
       case 'FOCUS':
         return {
           icon: Sparkles,
-          color: theme.colors.primary,
+          color: accent,
+          bg: tint,
           label: 'FOCUS',
           badgeVariant: 'primary' as const,
         };
@@ -93,6 +95,7 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
         return {
           icon: CheckCircle2,
           color: theme.colors.success,
+          bg: theme.colors.successBg,
           label: 'ON TRACK',
           badgeVariant: 'success' as const,
         };
@@ -111,50 +114,49 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
 
   if (loading) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.warning}15` }]}>
-            <Lightbulb size={18} color={theme.colors.warning} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.warningBg }]}>
+            <Lightbulb size={20} color={theme.colors.warning} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Study Suggestions
           </Text>
         </View>
         <View style={styles.loadingBox}>
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 8 }]}>
             Checking your course priorities...
           </Text>
         </View>
-      </Card>
+      </View>
     );
   }
 
   if (error) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.warning}15` }]}>
-            <Lightbulb size={18} color={theme.colors.warning} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.warningBg }]}>
+            <Lightbulb size={20} color={theme.colors.warning} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Study Suggestions
           </Text>
         </View>
-        <Text style={[styles.errorText, { color: theme.colors.textSecondary }]}>
+        <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginBottom: 12 }]}>
           {error}
         </Text>
-        <TouchableOpacity
+        <SurfacePressable
           accessibilityRole="button"
           accessibilityLabel="Retry loading study suggestions"
-          style={[styles.retryBtn, { borderColor: theme.colors.border, backgroundColor: theme.colors.cardSecondary }]}
+          style={[styles.retryBtn, { backgroundColor: iteFill(theme.isDark) }]}
           onPress={fetchSuggestions}
-          activeOpacity={0.7}
         >
-          <RefreshCw size={14} color={theme.colors.primary} />
-          <Text style={[styles.retryBtnText, { color: theme.colors.primary }]}>Retry</Text>
-        </TouchableOpacity>
-      </Card>
+          <RefreshCw size={14} color={accent} />
+          <Text style={[styles.retryBtnText, { color: accent }]}>Retry</Text>
+        </SurfacePressable>
+      </View>
     );
   }
 
@@ -163,37 +165,43 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
   }
 
   return (
-    <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
       <View style={styles.headerRow}>
-        <View style={[styles.iconBox, { backgroundColor: `${theme.colors.warning}15` }]}>
-          <Lightbulb size={18} color={theme.colors.warning} />
+        <View style={[styles.iconBox, { backgroundColor: tint }]}>
+          <Lightbulb size={20} color={accent} />
         </View>
         <View style={styles.headerTextCol}>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Smart Study Suggestions
           </Text>
-          <Text style={[styles.cardSubtitle, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 1 }]}>
             Prioritized tasks and weekly academic recommendations
           </Text>
         </View>
       </View>
 
       <View style={styles.list}>
-        {suggestions.slice(0, 3).map((item) => {
+        {suggestions.slice(0, 3).map((item, index) => {
           const cat = getCategoryDetails(item.category);
           const Icon = cat.icon;
 
           return (
-            <TouchableOpacity
+            <SurfacePressable
               key={item.id}
               accessibilityRole="button"
               accessibilityLabel={`${cat.label}: ${item.title}`}
-              style={[styles.itemCard, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border }]}
+              style={({ pressed }) => [
+                styles.itemRow,
+                index > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: iteSeparator(theme.isDark),
+                },
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={() => handleSuggestionPress(item)}
-              activeOpacity={0.75}
             >
-              <View style={[styles.itemIconCircle, { backgroundColor: `${cat.color}15` }]}>
-                <Icon size={16} color={cat.color} />
+              <View style={[styles.itemIconTile, { backgroundColor: cat.bg }]}>
+                <Icon size={17} color={cat.color} />
               </View>
 
               <View style={styles.itemContent}>
@@ -203,101 +211,81 @@ export function IteSuggestionsCard({ onRefreshTrigger }: IteSuggestionsCardProps
                 <Text style={[styles.itemTitle, { color: theme.colors.text }]} numberOfLines={1}>
                   {item.title}
                 </Text>
-                <Text style={[styles.itemDetail, { color: theme.colors.textSecondary }]} numberOfLines={2}>
+                <Text style={[iteType.footnote, { color: theme.colors.textSecondary }]} numberOfLines={2}>
                   {item.detail}
                 </Text>
               </View>
 
-              <ChevronRight size={16} color={theme.colors.textSecondary} style={styles.chevron} />
-            </TouchableOpacity>
+              <ChevronRight size={18} color={theme.colors.textMuted} style={styles.chevron} />
+            </SurfacePressable>
           );
         })}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 22,
     marginBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 12,
+    marginBottom: 10,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
   },
   headerTextCol: {
     flex: 1,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  cardSubtitle: {
-    fontSize: 12,
-    marginTop: 1,
   },
   loadingBox: {
     paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadingText: {
-    fontSize: 13,
-    marginTop: 8,
-  },
-  errorText: {
-    fontSize: 13,
-    marginBottom: 12,
-    marginTop: 4,
-  },
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: 12,
     alignSelf: 'flex-start',
     minHeight: TOUCH_TARGET,
   },
   retryBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   list: {
-    gap: 8,
+    marginTop: 2,
   },
-  itemCard: {
+  itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingVertical: 12,
   },
-  itemIconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  itemIconTile: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginRight: 12,
   },
   itemContent: {
     flex: 1,
+    gap: 2,
   },
   itemTagRow: {
     flexDirection: 'row',
@@ -305,13 +293,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   itemTitle: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    marginBottom: 2,
-  },
-  itemDetail: {
-    fontSize: 12,
-    lineHeight: 16,
   },
   chevron: {
     marginLeft: 8,

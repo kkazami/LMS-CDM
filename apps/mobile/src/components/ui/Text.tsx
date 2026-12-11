@@ -1,8 +1,10 @@
 import React, { createContext, forwardRef, useContext } from 'react';
 import { Text as NativeText, StyleSheet, type TextProps } from 'react-native';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
+import { useAuthStore } from '../../stores/auth-store';
 import { useThemeStore } from '../../stores/theme-store';
 import { icsTextInk } from '../../lib/mobile-presentation';
+import { iteInk } from '../../lib/ite-design';
 
 export type Text = React.ComponentRef<typeof NativeText>;
 const InheritedTypography = createContext<{ fontWeight?: string | number; fontFamily?: string }>({});
@@ -11,6 +13,8 @@ const InheritedTypography = createContext<{ fontWeight?: string | number; fontFa
 export const Text = forwardRef<Text, TextProps>(function Text({ style, ...props }, ref) {
   const { isIcsV2, fontsReady } = useMobilePresentation();
   const dark = useThemeStore(s => s.isDark);
+  const instituteCode = useAuthStore(s => s.user?.institute?.code);
+  const isIte = instituteCode?.trim().toLowerCase() === 'ite';
   const flattened = StyleSheet.flatten(style);
   const inherited = useContext(InheritedTypography);
   const weight = flattened?.fontWeight ?? inherited.fontWeight;
@@ -20,9 +24,13 @@ export const Text = forwardRef<Text, TextProps>(function Text({ style, ...props 
   const explicitFamily = flattened?.fontFamily ?? inherited.fontFamily;
   const typography = fontsReady && !explicitFamily
     ? { fontFamily: family, fontWeight: 'normal' as const } : undefined;
-  const ink = icsTextInk(flattened?.color, dark);
-  if (!isIcsV2 && !fontsReady) return <NativeText ref={ref} {...props} style={style} />;
+  const ink = isIcsV2
+    ? icsTextInk(flattened?.color, dark)
+    : isIte && typeof flattened?.color === 'string' && ['#2563eb', '#3b82f6'].includes(flattened.color.toLowerCase())
+    ? iteInk(dark)
+    : undefined;
+  if (!isIcsV2 && !fontsReady && !isIte) return <NativeText ref={ref} {...props} style={style} />;
   return <InheritedTypography.Provider value={{ fontWeight: weight, fontFamily: explicitFamily }}>
-    <NativeText ref={ref} {...props} style={[style, typography, isIcsV2 && ink && { color: ink }]} />
+    <NativeText ref={ref} {...props} style={[style, typography, ink && { color: ink }]} />
   </InheritedTypography.Provider>;
 });

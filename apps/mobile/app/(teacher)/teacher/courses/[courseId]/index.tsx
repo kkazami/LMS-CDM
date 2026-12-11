@@ -1,5 +1,6 @@
 import { useIcsStyles } from '../../../../../src/hooks/useIcsStyles';
 import { IcsCourseBanner, IcsCourseNavigation, IcsCourseShell, type IcsCourseTab } from '../../../../../src/components/institute/IcsCourseShell';
+import { IteCourseBanner, IteCourseNavigation, IteCourseShell, type IteCourseTab } from '../../../../../src/components/institute/IteCourseChrome';
 import { ClassDetailsSheet } from '../../../../../src/components/teacher/ClassDetailsSheet';
 import { IcsInstructorClasswork } from '../../../../../src/components/institute/IcsInstructorClasswork';
 import { CourseMeetingLinks } from '../../../../../src/components/institute/CourseMeetingLinks';
@@ -106,22 +107,33 @@ const icsTabs: IcsCourseTab<TeacherTab>[] = [
   { id: 'FORMS', label: 'Forms & Quizzes', Icon: ClipboardList },
 ];
 
+const iteTeacherTabs: IteCourseTab<TeacherTab>[] = [
+  { id: 'STREAM', label: 'Stream', Icon: MessageSquare },
+  { id: 'CLASSWORK', label: 'Classwork', Icon: BookOpen },
+  { id: 'BROADCAST', label: 'Broadcast', Icon: Radio },
+  { id: 'FORMS', label: 'Forms & Quizzes', Icon: ClipboardList },
+  { id: 'GRADEBOOK', label: 'Gradebook', Icon: BarChart2 },
+  { id: 'PEOPLE', label: 'Roster', Icon: Users },
+  { id: 'ATTENDANCE', label: 'Attendance', Icon: ClipboardCheck },
+  { id: 'PARTICIPATION', label: 'Participation', Icon: Activity },
+];
+
 export default function TeacherCourseDetailScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
   const { isIcsV2 } = useMobilePresentation();
+  const theme = useTheme();
   // In a v2 sheet the card must not cap its own height with a percentage (it would
   // resolve against the content-sized sheet and leave a gap at the bottom).
   const modalCardStyle = React.useMemo(() => {
-    if (!isIcsV2) return styles.modalCard;
+    if (!isIcsV2 && theme.code !== 'ite') return styles.modalCard;
     const { maxHeight: _maxHeight, ...rest } = StyleSheet.flatten(styles.modalCard) ?? {};
     return { ...rest, flexShrink: 1 };
-  }, [isIcsV2, styles.modalCard]);
+  }, [isIcsV2, theme.code, styles.modalCard]);
   const { courseId, initialTab } = useLocalSearchParams<{ courseId: string; initialTab?: string }>();
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
   const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token);
-  const theme = useTheme();
   const isIcs = isIcsUser(user);
   const { s, font, maxFontSizeMultiplier, bottomClearance } = useResponsive();
 
@@ -565,7 +577,7 @@ export default function TeacherCourseDetailScreen() {
   const content = (
     <ScreenWrapper>
       {/* Top Banner & Header Container with Safe Area Inset */}
-      {!isIcs && <ScreenHeaderContainer
+      {!isIcs && !isIte && <ScreenHeaderContainer
         style={[
           styles.headerBanner,
           {
@@ -856,7 +868,7 @@ export default function TeacherCourseDetailScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            padding: isIcs ? 0 : s(13),
+            padding: isIcs || isIte ? 0 : s(13),
             paddingBottom: bottomClearance,
           },
         ]}
@@ -876,7 +888,11 @@ export default function TeacherCourseDetailScreen() {
             onSaved={saved => setCourse(current => current && { ...current, yearLevel: saved.yearLevel, programCode: saved.programs.find(program => program.id === saved.programId)?.code.replace(' (inactive)', '') ?? null })} />}
           <IcsCourseNavigation tabs={icsTabs} active={activeTab} onSelect={setActiveTab} counts={{ PEOPLE: pendingEnrollments.length, CLASSWORK: pendingWork }} />
         </>}
-        <View style={isIcs && { padding: s(13) }}>
+        {isIte && <>
+          {course && <IteCourseBanner course={course} enrolledCount={people?.totalEnrolled ?? 0} />}
+          <IteCourseNavigation tabs={iteTeacherTabs} active={activeTab} onSelect={setActiveTab} counts={{ PEOPLE: pendingEnrollments.length }} />
+        </>}
+        <View style={(isIcs || isIte) && { padding: s(13) }}>
         {loadError && <ErrorBanner message={loadError} onRetry={onRefresh} retryAccessibilityLabel="Retry loading this class" />}
         <SavedDataHint visible={staleData && !loadError} label="class data" onRetry={onRefresh} />
         {loading ? (
@@ -2054,6 +2070,12 @@ export default function TeacherCourseDetailScreen() {
       )}
     </ScreenWrapper>
   );
+  if (isIte) {
+    return <IteCourseShell teacher title={iteTeacherTabs.find(entry => entry.id === activeTab)?.label || 'Class'} onBack={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/teacher/(tabs)/courses');
+    }}>{content}</IteCourseShell>;
+  }
   if (!isIcs) return content;
   return <IcsCourseShell teacher title={icsTabs.find(entry => entry.id === activeTab)?.label || 'Class'} onBack={() => {
     if (router.canGoBack()) router.back();
@@ -2062,11 +2084,12 @@ export default function TeacherCourseDetailScreen() {
 }
 
 
-/** Course page sheet: ICS v2 uses the animated full-screen sheet; others keep the slide-up modal. Both close on an outside tap. */
+/** Course page sheet: ICS v2 and ITE use the animated full-screen sheet; others keep the slide-up modal. Both close on an outside tap. */
 function CourseModal({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
   const { isIcsV2 } = useMobilePresentation();
+  const theme = useTheme();
   const styles = useIcsStyles(incumbentStyles, icsStyles);
-  if (isIcsV2) return <SheetModal visible={visible} onClose={onClose}>{children}</SheetModal>;
+  if (isIcsV2 || theme.code === 'ite') return <SheetModal visible={visible} onClose={onClose}>{children}</SheetModal>;
   return <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
     <View style={styles.modalOverlay}>
       <ModalBackdropPress onPress={onClose} />

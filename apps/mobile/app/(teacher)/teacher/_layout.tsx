@@ -17,6 +17,8 @@ export default function TeacherLayout() {
       <Stack.Screen name="practical-labs/index" />
       <Stack.Screen name="meetings/index" options={{ headerShown: false }} />
       <Stack.Screen name="lecture-videos/index" options={{ headerShown: false }} />
+      <Stack.Screen name="gradebooks/index" options={{ headerShown: false }} />
+      <Stack.Screen name="tasks/index" options={{ headerShown: false }} />
       <Stack.Screen name="knowledge-exchange/index" options={{ headerShown: false }} />
     </Stack></MobilePresentationProvider>
   );
