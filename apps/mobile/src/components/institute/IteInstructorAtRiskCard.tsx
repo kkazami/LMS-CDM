@@ -1,25 +1,20 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
-  ArrowRight,
+  ChevronRight,
   CheckCircle2,
   RefreshCw,
-  Activity,
   AlertCircle,
 } from 'lucide-react-native';
+import { Text } from '../ui/Text';
+import { SurfacePressable } from '../motion/SurfacePressable';
 import { useAuthStore } from '../../stores/auth-store';
 import { useTheme } from '../../hooks/useTheme';
-import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
 import { TOUCH_TARGET } from '../../lib/typography';
+import { iteFill, iteInk, iteSeparator, iteType } from '../../lib/ite-design';
 import type { InstructorAtRiskEntry } from '@lms/api-client';
 
 interface IteInstructorAtRiskCardProps {
@@ -30,6 +25,7 @@ export function IteInstructorAtRiskCard({ onRefreshTrigger }: IteInstructorAtRis
   const router = useRouter();
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const accent = iteInk(theme.isDark);
 
   const [entries, setEntries] = useState<InstructorAtRiskEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,150 +54,154 @@ export function IteInstructorAtRiskCard({ onRefreshTrigger }: IteInstructorAtRis
 
   if (loading) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.danger}15` }]}>
-            <AlertTriangle size={18} color={theme.colors.danger} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.dangerBg }]}>
+            <AlertTriangle size={20} color={theme.colors.danger} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             At-Risk Students
           </Text>
         </View>
         <View style={styles.loadingBox}>
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 8 }]}>
             Checking course engagement alerts...
           </Text>
         </View>
-      </Card>
+      </View>
     );
   }
 
   if (error) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.warning}15` }]}>
-            <AlertCircle size={18} color={theme.colors.warning} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.warningBg }]}>
+            <AlertCircle size={20} color={theme.colors.warning} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             At-Risk Students
           </Text>
         </View>
-        <Text style={[styles.errorText, { color: theme.colors.textSecondary }]}>
+        <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginBottom: 12 }]}>
           {error}
         </Text>
-        <TouchableOpacity
+        <SurfacePressable
           accessibilityRole="button"
           accessibilityLabel="Retry loading at risk students"
-          style={[styles.retryBtn, { borderColor: theme.colors.border, backgroundColor: theme.colors.cardSecondary }]}
+          style={[styles.retryBtn, { backgroundColor: iteFill(theme.isDark) }]}
           onPress={fetchAtRisk}
-          activeOpacity={0.7}
         >
-          <RefreshCw size={14} color={theme.colors.primary} />
-          <Text style={[styles.retryBtnText, { color: theme.colors.primary }]}>Retry</Text>
-        </TouchableOpacity>
-      </Card>
+          <RefreshCw size={14} color={accent} />
+          <Text style={[styles.retryBtnText, { color: accent }]}>Retry</Text>
+        </SurfacePressable>
+      </View>
     );
   }
 
   if (entries.length === 0) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.success}15` }]}>
-            <CheckCircle2 size={18} color={theme.colors.success} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.successBg }]}>
+            <CheckCircle2 size={20} color={theme.colors.success} />
           </View>
           <View style={styles.headerTextCol}>
-            <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+            <Text style={[iteType.headline, { color: theme.colors.text }]}>
               At-Risk Students (ITE)
             </Text>
-            <Text style={[styles.cardSubtitle, { color: theme.colors.textSecondary }]}>
+            <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 1 }]}>
               Academic intervention and engagement monitor
             </Text>
           </View>
         </View>
         <View style={styles.emptyContent}>
-          <Text style={[styles.emptyText, { color: theme.colors.success }]}>
+          <Text style={[iteType.subhead, { color: theme.colors.success, fontWeight: '600' }]}>
             No high-risk students identified across your active courses.
           </Text>
         </View>
-      </Card>
+      </View>
     );
   }
 
   return (
-    <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
       <View style={styles.headerRow}>
-        <View style={[styles.iconBox, { backgroundColor: `${theme.colors.danger}15` }]}>
-          <AlertTriangle size={18} color={theme.colors.danger} />
+        <View style={[styles.iconBox, { backgroundColor: theme.colors.dangerBg }]}>
+          <AlertTriangle size={20} color={theme.colors.danger} />
         </View>
         <View style={styles.headerTextCol}>
           <View style={styles.titleBadgeRow}>
-            <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+            <Text style={[iteType.headline, { color: theme.colors.text }]}>
               At-Risk Students
             </Text>
             <Badge label={`${entries.length} HIGH`} variant="danger" size="sm" />
           </View>
-          <Text style={[styles.cardSubtitle, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 1 }]}>
             Students needing immediate attention or follow-up
           </Text>
         </View>
       </View>
 
       <View style={styles.entryList}>
-        {entries.slice(0, 5).map((entry) => (
-          <TouchableOpacity
+        {entries.slice(0, 5).map((entry, index) => (
+          <SurfacePressable
             key={`${entry.studentId}-${entry.courseId}`}
             accessibilityRole="button"
             accessibilityLabel={`View participation for ${entry.name}`}
-            style={[styles.entryRow, { borderBottomColor: theme.colors.border }]}
+            style={({ pressed }) => [
+              styles.entryRow,
+              index > 0 && {
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: iteSeparator(theme.isDark),
+              },
+              pressed && { opacity: 0.7 },
+            ]}
             onPress={() => {
               router.push({
                 pathname: '/teacher/courses/[courseId]' as any,
                 params: { courseId: entry.courseId, initialTab: 'PARTICIPATION' },
               });
             }}
-            activeOpacity={0.75}
           >
             <View style={styles.entryContent}>
               <Text style={[styles.studentName, { color: theme.colors.text }]} numberOfLines={1}>
                 {entry.name}
               </Text>
-              <Text style={[styles.courseAndReason, { color: theme.colors.textSecondary }]} numberOfLines={1}>
-                {entry.courseTitle} &bull; {entry.reasons?.[0]?.detail || 'Requires intervention'}
+              <Text style={[iteType.footnote, { color: theme.colors.textSecondary }]} numberOfLines={1}>
+                {entry.courseTitle} · {entry.reasons?.[0]?.detail || 'Requires intervention'}
               </Text>
             </View>
             <View style={styles.viewAction}>
-              <Text style={[styles.viewText, { color: theme.colors.primary }]}>Review</Text>
-              <ArrowRight size={14} color={theme.colors.primary} />
+              <Text style={[styles.viewText, { color: accent }]}>Review</Text>
+              <ChevronRight size={16} color={accent} />
             </View>
-          </TouchableOpacity>
+          </SurfacePressable>
         ))}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 14,
+    borderRadius: 22,
+    marginBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     marginBottom: 10,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
   },
   headerTextCol: {
     flex: 1,
@@ -210,79 +210,57 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  cardSubtitle: {
-    fontSize: 12,
-    marginTop: 1,
+    gap: 8,
   },
   loadingBox: {
     paddingVertical: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadingText: {
-    fontSize: 13,
-    marginTop: 8,
-  },
-  errorText: {
-    fontSize: 13,
-    marginBottom: 10,
-  },
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: 12,
     alignSelf: 'flex-start',
     minHeight: TOUCH_TARGET,
   },
   retryBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   emptyContent: {
-    paddingVertical: 8,
-  },
-  emptyText: {
-    fontSize: 13,
-    fontWeight: '500',
+    paddingVertical: 6,
   },
   entryList: {
-    marginTop: 4,
+    marginTop: 2,
   },
   entryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: 12,
+    minHeight: 56,
   },
   entryContent: {
     flex: 1,
     marginRight: 12,
+    gap: 2,
   },
   studentName: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    marginBottom: 2,
-  },
-  courseAndReason: {
-    fontSize: 12,
   },
   viewAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 2,
   },
   viewText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

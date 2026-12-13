@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { ArrowLeft, ChevronLeft } from 'lucide-react-native';
 import { icsInk, icsType, tapHaptic } from '../../lib/ics-design';
+import { iteInk } from '../../lib/ite-design';
 import { useTheme } from '../../hooks/useTheme';
 import { useResponsive } from '../../hooks/useResponsive';
 import { TOUCH_TARGET } from '../../lib/typography';
@@ -37,16 +38,18 @@ export function HeaderIconButton({
   disabled = false,
 }: HeaderIconButtonProps) {
   const { isIcsV2 } = useMobilePresentation();
+  const theme = useTheme();
+  const useCalm = isIcsV2 || theme.code === 'ite';
   return (
     <TouchableOpacity
-      onPress={isIcsV2 ? () => { tapHaptic('selection'); onPress(); } : onPress}
+      onPress={useCalm ? () => { tapHaptic('selection'); onPress(); } : onPress}
       disabled={disabled}
       accessible={true}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       activeOpacity={0.7}
-      style={[styles.iconButton, isIcsV2 && { minWidth: 44, minHeight: 44, borderRadius: 22 }, style]}
+      style={[styles.iconButton, useCalm && { minWidth: 44, minHeight: 44, borderRadius: 22 }, style]}
     >
       {children}
     </TouchableOpacity>
@@ -84,6 +87,8 @@ export function AppHeader({
 }: AppHeaderProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
+  const isIte = theme.code === 'ite';
+  const useCalm = isIcsV2 || isIte;
   const router = useRouter();
   const { s, font, headerPaddingTop, maxFontSizeMultiplier } = useResponsive();
 
@@ -95,8 +100,8 @@ export function AppHeader({
     }
   };
 
-  if (isIcsV2) {
-    const ink = icsInk(theme.isDark);
+  if (useCalm) {
+    const ink = isIte ? iteInk(theme.isDark) : icsInk(theme.isDark);
     const bg = backgroundColor || theme.colors.background;
     // Detail screens: compact bar with a centered title, like an iOS navigation bar.
     if (showBack) {

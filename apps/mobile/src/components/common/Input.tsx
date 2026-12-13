@@ -18,13 +18,14 @@ export function Input({ label, error, ringColor, theme: propTheme, ...props }: I
   const hookTheme = useTheme();
   const { isIcsV2, fontsReady } = useMobilePresentation();
   const theme = propTheme || hookTheme;
+  const useCalm = isIcsV2 || theme.code === 'ite';
   const [isFocused, setIsFocused] = useState(false);
 
   const activeBorder = ringColor || theme.colors.ring;
 
   return (
     <View style={styles.container}>
-      {label && <Text style={[styles.label, { color: theme.colors.text }, isIcsV2 && { color: theme.colors.textSecondary, fontSize: 13, fontWeight: '600', marginLeft: 4 }]}>{label}</Text>}
+      {label && <Text style={[styles.label, { color: theme.colors.text }, useCalm && { color: theme.colors.textSecondary, fontSize: 13, fontWeight: '600', marginLeft: 4 }]}>{label}</Text>}
       <TextInput
         accessibilityLabel={props.accessibilityLabel ?? label}
         accessibilityHint={error ?? props.accessibilityHint}
@@ -34,7 +35,7 @@ export function Input({ label, error, ringColor, theme: propTheme, ...props }: I
             borderColor: error ? '#EF4444' : isFocused ? activeBorder : theme.colors.border,
             color: theme.colors.text,
             backgroundColor: theme.isDark ? theme.colors.surfaceAlt : theme.colors.surface,
-            ...(isIcsV2 ? {
+            ...(useCalm ? {
               borderRadius: 12, minHeight: 50, paddingHorizontal: 14,
               backgroundColor: theme.colors.cardSecondary,
               borderWidth: error || isFocused ? 1.5 : 0,

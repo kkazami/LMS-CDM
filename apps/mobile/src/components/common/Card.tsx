@@ -16,23 +16,24 @@ interface CardProps {
 export function Card({ title, subtitle, children, onPress, style, themedBorder = false }: CardProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
+  const useCalm = isIcsV2 || theme.code === 'ite';
 
   const CardContent = (
     <View
       style={[
         styles.card,
         { backgroundColor: theme.colors.card, borderColor: themedBorder ? theme.colors.primary : theme.colors.border },
-        isIcsV2 && { borderRadius: 16, borderWidth: 0, shadowOpacity: 0, elevation: 0 },
+        useCalm && { borderRadius: 16, borderWidth: 0, shadowOpacity: 0, elevation: 0 },
         style,
       ]}
     >
       {(title || subtitle) && (
-        <View style={[styles.header, isIcsV2 && { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 0 }]}>
-          {title && <Text style={[styles.title, { color: theme.colors.text }, isIcsV2 && { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]}>{title}</Text>}
-          {subtitle && <Text style={[styles.subtitle, { color: isIcsV2 ? theme.colors.textSecondary : theme.colors.sidebarMuted }]}>{subtitle}</Text>}
+        <View style={[styles.header, useCalm && { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, borderBottomWidth: 0 }]}>
+          {title && <Text style={[styles.title, { color: theme.colors.text }, useCalm && { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }]}>{title}</Text>}
+          {subtitle && <Text style={[styles.subtitle, { color: useCalm ? theme.colors.textSecondary : theme.colors.sidebarMuted }]}>{subtitle}</Text>}
         </View>
       )}
-      <View style={[styles.content, isIcsV2 && { padding: 16, paddingTop: title || subtitle ? 4 : 16 }]}>{children}</View>
+      <View style={[styles.content, useCalm && { padding: 16, paddingTop: title || subtitle ? 4 : 16 }]}>{children}</View>
     </View>
   );
 

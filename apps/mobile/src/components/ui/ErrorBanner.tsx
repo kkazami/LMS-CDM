@@ -42,7 +42,8 @@ export function ErrorBanner({
 }: ErrorBannerProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
-  useAnnouncement(message, isIcsV2);
+  const useCalm = isIcsV2 || theme.code === 'ite';
+  useAnnouncement(message, useCalm);
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   return (
@@ -52,8 +53,8 @@ export function ErrorBanner({
         {
           backgroundColor: theme.colors.dangerBg,
           borderColor: theme.colors.danger,
-          borderRadius: isIcsV2 ? 12 : radius.md,
-          borderWidth: isIcsV2 ? 0 : 1,
+          borderRadius: useCalm ? 12 : radius.md,
+          borderWidth: useCalm ? 0 : 1,
           paddingHorizontal: s(spacing.md),
           paddingVertical: s(spacing.sm),
         },
@@ -95,9 +96,9 @@ export function ErrorBanner({
             style={[
               styles.retryBtn,
               {
-                backgroundColor: isIcsV2 ? 'transparent' : theme.colors.card,
+                backgroundColor: useCalm ? 'transparent' : theme.colors.card,
                 borderColor: theme.colors.danger,
-                borderWidth: isIcsV2 ? 0 : 1,
+                borderWidth: useCalm ? 0 : 1,
                 borderRadius: radius.sm,
               },
             ]}
