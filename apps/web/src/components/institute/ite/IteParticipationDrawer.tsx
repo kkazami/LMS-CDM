@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Activity, ChevronLeft, X } from "lucide-react";
 import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
@@ -29,6 +30,7 @@ export default function IteParticipationDrawer({
 }: IteParticipationDrawerProps) {
   const isAllowed = canShowIteParticipationDrawer(instituteCode, userRole);
 
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [courses, setCourses] = useState<CourseParticipation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +39,10 @@ export default function IteParticipationDrawer({
   const drawerRef = useRef<HTMLDivElement>(null);
   const tabButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!isAllowed) return;
@@ -84,7 +90,7 @@ export default function IteParticipationDrawer({
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
-  if (!isAllowed) {
+  if (!isAllowed || !mounted) {
     return null;
   }
 
@@ -95,9 +101,9 @@ export default function IteParticipationDrawer({
       ? `My Participation (${atRiskCount} ${atRiskCount === 1 ? "course needs" : "courses need"} attention)`
       : "My Participation";
 
-  return (
+  return createPortal(
     <>
-      {/* Collapsed / toggle tab docked on the right edge (stays below chatbot bubble z-60 & panel z-70) */}
+      {/* Collapsed / toggle tab docked flush to the viewport right edge (below chatbot bubble z-60 & panel z-70) */}
       <button
         ref={tabButtonRef}
         type="button"
@@ -106,7 +112,7 @@ export default function IteParticipationDrawer({
         aria-expanded={isOpen}
         aria-controls={DRAWER_ID}
         aria-label={triggerAriaLabel}
-        className="fixed right-0 top-[54%] -translate-y-1/2 z-[55] flex flex-col items-center justify-center gap-1.5 rounded-l-2xl px-2.5 py-3 text-white shadow-lg border border-r-0 border-white/20 dark:border-white/15 cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 transition-[filter,transform] duration-200 motion-reduce:transition-none"
+        className="fixed right-0 top-[54%] -translate-y-1/2 z-[55] flex flex-col items-center justify-center gap-1.5 rounded-l-2xl pl-2.5 pr-[calc(0.625rem+env(safe-area-inset-right,0px))] py-3 text-white shadow-lg border border-r-0 border-white/20 dark:border-white/15 cursor-pointer hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 transition-[filter,transform] duration-200 motion-reduce:transition-none"
         style={{ backgroundColor: theme.colors.primary }}
       >
         <div className="relative flex items-center justify-center">
@@ -128,7 +134,7 @@ export default function IteParticipationDrawer({
         />
       </button>
 
-      {/* Soft backdrop */}
+      {/* Soft backdrop covering the entire viewport */}
       <div
         aria-hidden="true"
         onClick={handleClose}
@@ -137,64 +143,70 @@ export default function IteParticipationDrawer({
         }`}
       />
 
-      {/* Slide-over drawer (full-height right drawer on both narrow and desktop viewports) */}
-      <div
-        id={DRAWER_ID}
-        ref={drawerRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={DRAWER_TITLE_ID}
-        aria-hidden={!isOpen}
-        tabIndex={-1}
-        className={`fixed inset-y-0 right-0 z-[55] flex h-dvh w-[min(92vw,400px)] sm:w-[400px] flex-col bg-white dark:bg-[#161B27] border-l border-slate-200 dark:border-white/10 shadow-2xl transition-[transform,visibility] duration-300 ease-out motion-reduce:transition-none ${
-          isOpen ? "translate-x-0 visible" : "translate-x-full invisible pointer-events-none"
-        }`}
-      >
-        {/* Drawer header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-white/10 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: `${theme.colors.primary}1A` }}
-            >
-              <Activity className="h-4 w-4" style={{ color: theme.colors.primary }} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <h2
-                id={DRAWER_TITLE_ID}
-                className="text-sm font-semibold text-slate-900 dark:text-white truncate"
+      {/* Clipped viewport shell prevents any horizontal scrollbar while the drawer slides off-screen */}
+      <div className="fixed inset-0 z-[55] overflow-hidden pointer-events-none">
+        {/* Slide-over drawer (flush with viewport right edge, full height on all viewports) */}
+        <div
+          id={DRAWER_ID}
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={DRAWER_TITLE_ID}
+          aria-hidden={!isOpen}
+          tabIndex={-1}
+          className={`fixed inset-y-0 right-0 flex h-dvh w-[min(92vw,400px)] sm:w-[400px] flex-col bg-white dark:bg-[#161B27] border-l border-slate-200 dark:border-white/10 shadow-2xl pr-[env(safe-area-inset-right,0px)] transition-[transform,visibility] duration-300 ease-out motion-reduce:transition-none ${
+            isOpen
+              ? "translate-x-0 visible pointer-events-auto"
+              : "translate-x-full invisible pointer-events-none"
+          }`}
+        >
+          {/* Drawer header */}
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-white/10 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                style={{ backgroundColor: `${theme.colors.primary}1A` }}
               >
-                My Participation
-              </h2>
-              {atRiskCount > 0 && (
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  {atRiskCount} {atRiskCount === 1 ? "course needs" : "courses need"} attention
-                </p>
-              )}
+                <Activity className="h-4 w-4" style={{ color: theme.colors.primary }} aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id={DRAWER_TITLE_ID}
+                  className="text-sm font-semibold text-slate-900 dark:text-white truncate"
+                >
+                  My Participation
+                </h2>
+                {atRiskCount > 0 && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    {atRiskCount} {atRiskCount === 1 ? "course needs" : "courses need"} attention
+                  </p>
+                )}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close My Participation drawer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Close My Participation drawer"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
 
-        {/* Drawer body (shares the exact same fetch and content as StudentParticipationCard) */}
-        <div className="flex-1 overflow-y-auto p-5">
-          <StudentParticipationContent
-            theme={theme}
-            instituteCode={instituteCode}
-            courses={courses}
-            loading={loading}
-            error={error}
-            emptyMessage="No course participation data yet."
-          />
+          {/* Drawer body (shares the exact same fetch and content as StudentParticipationCard) */}
+          <div className="flex-1 overflow-y-auto p-5">
+            <StudentParticipationContent
+              theme={theme}
+              instituteCode={instituteCode}
+              courses={courses}
+              loading={loading}
+              error={error}
+              emptyMessage="No course participation data yet."
+            />
+          </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
 }
