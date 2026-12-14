@@ -66,10 +66,9 @@ export function IcsHeader({ teacher, title, onBack }: { teacher: boolean; title?
       </View>
       {/* ICS v2 inner pages keep only Notifications and the account menu. */}
       {!(isIcsV2 && onBack) && <SurfacePressable accessibilityRole="button" accessibilityLabel="Search classes" style={[styles.icon, isIcsV2 && styles.iconV2]} onPress={() => setSearchOpen(true)}><Search size={iconSize} color={iconColor} /></SurfacePressable>}
-      {isIcsV2
-        // Companion users open the assistant by tapping their companion, so only others get this button.
-        ? !onBack && !isCompanionUser(user) && <SurfacePressable accessibilityRole="button" accessibilityLabel="Open CdM Assistant Chatbot" style={[styles.icon, styles.iconV2]} onPress={() => openAssistant(true)}><MessageCircle size={iconSize} color={iconColor} /></SurfacePressable>
-        : <SurfacePressable accessibilityRole="button" accessibilityLabel={`Use ${theme.isDark ? 'light' : 'dark'} appearance`} style={styles.icon} onPress={event => { void toggleTheme({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); }}>{theme.isDark ? <Sun size={16} color={theme.colors.textSecondary} /> : <Moon size={16} color={theme.colors.textSecondary} />}</SurfacePressable>}
+      {/* Companion users open the assistant by tapping their companion, so only others get this button. */}
+      {isIcsV2 && !onBack && !isCompanionUser(user) && <SurfacePressable accessibilityRole="button" accessibilityLabel="Open CdM Assistant Chatbot" style={[styles.icon, styles.iconV2]} onPress={() => openAssistant(true)}><MessageCircle size={iconSize} color={iconColor} /></SurfacePressable>}
+      {!(isIcsV2 && onBack) && <SurfacePressable accessibilityRole="button" accessibilityLabel={`Use ${theme.isDark ? 'light' : 'dark'} appearance`} style={[styles.icon, isIcsV2 && styles.iconV2]} onPress={event => { void toggleTheme({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }); }}>{theme.isDark ? <Sun size={iconSize} color={iconColor} /> : <Moon size={iconSize} color={iconColor} />}</SurfacePressable>}
       <SurfacePressable accessibilityRole="button" accessibilityLabel={`Notifications, ${unread} unread`} style={[styles.icon, isIcsV2 && styles.iconV2]} onPress={() => router.navigate(`/${role}/(tabs)/alerts`)}>
         <Bell size={iconSize} color={iconColor} />{unread > 0 && <View style={[styles.dot, isIcsV2 && { top: 10, right: 9, backgroundColor: theme.isDark ? '#FF453A' : '#FF3B30', borderWidth: 1.5, borderColor: theme.colors.background, width: 9, height: 9, borderRadius: 5 }]} />}
       </SurfacePressable>
