@@ -1,16 +1,37 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageCircle, X, Send, Bot, User } from "lucide-react";
 import { useChatbot } from "@/lib/chatbot-context";
 import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
+import {
+  clampBubblePosition,
+  hasExceededDragThreshold,
+  readStoredChatbotPosition,
+  resolveStoredPosition,
+  snapBubbleToEdge,
+  writeStoredChatbotPosition,
+  type ChatbotDraggableConfig,
+  type ResolvedBubblePosition,
+  type StoredChatbotPosition,
+  type ViewportMetrics,
+} from "@/lib/ite-chatbot-drag";
 
 interface ChatbotWidgetProps {
   theme: InstituteTheme;
+  draggableConfig?: ChatbotDraggableConfig;
 }
 
-export default function ChatbotWidget({ theme }: ChatbotWidgetProps) {
+function getViewportMetrics(): ViewportMetrics {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const isDesktop = width >= 1024;
+  const bubbleSize = width >= 640 ? 56 : 48;
+  return { width, height, bubbleSize, isDesktop };
+}
+
+export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetProps) {
   const { messages, addMessage, isOpen, setIsOpen } = useChatbot();
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -19,6 +40,156 @@ export default function ChatbotWidget({ theme }: ChatbotWidgetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
+
+  // Opt-in drag state (only active when draggableConfig is provided, i.e., ITE students)
+  const [dragPos, setDragPos] = useState<ResolvedBubblePosition | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const storedPosRef = useRef<StoredChatbotPosition | null>(null);
+  const suppressClickRef = useRef(false);
+  const dragSessionRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    curX: number;
+    curY: number;
+    moved: boolean;
+  } | null>(null);
+
+  const storageKey = draggableConfig?.storageKey;
+  const avoidRightTab = draggableConfig?.avoidRightTab !== false;
+
+  // Hydrate stored drag position and watch viewport resize + reduced motion (effect-only, no SSR mismatch)
+  useEffect(() => {
+    if (!storageKey) {
+      setDragPos(null);
+      return;
+    }
+
+    const stored = readStoredChatbotPosition(storageKey);
+    storedPosRef.current = stored;
+    setDragPos(resolveStoredPosition(stored, getViewportMetrics(), avoidRightTab));
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+    mq.addEventListener?.("change", onMotionChange);
+
+    const onResize = () => {
+      setDragPos(resolveStoredPosition(storedPosRef.current, getViewportMetrics(), avoidRightTab));
+    };
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      mq.removeEventListener?.("change", onMotionChange);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [storageKey, avoidRightTab]);
+
+  const handleBubblePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!storageKey) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      dragSessionRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: rect.left,
+        originY: rect.top,
+        curX: rect.left,
+        curY: rect.top,
+        moved: false,
+      };
+    },
+    [storageKey]
+  );
+
+  const handleBubblePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      const session = dragSessionRef.current;
+      if (!session || session.pointerId !== e.pointerId) return;
+
+      if (!session.moved) {
+        if (!hasExceededDragThreshold(session.startX, session.startY, e.clientX, e.clientY)) {
+          return;
+        }
+        session.moved = true;
+        setIsDragging(true);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if capture is unsupported
+        }
+      }
+
+      const metrics = getViewportMetrics();
+      const clamped = clampBubblePosition(
+        session.originX + (e.clientX - session.startX),
+        session.originY + (e.clientY - session.startY),
+        metrics
+      );
+      session.curX = clamped.x;
+      session.curY = clamped.y;
+
+      setDragPos((prev) => ({
+        side: prev?.side ?? "right",
+        yRatio: prev?.yRatio ?? 1,
+        x: clamped.x,
+        y: clamped.y,
+      }));
+    },
+    []
+  );
+
+  const finishDragSession = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      const session = dragSessionRef.current;
+      if (!session || session.pointerId !== e.pointerId) return;
+      dragSessionRef.current = null;
+
+      if (!session.moved) return;
+
+      setIsDragging(false);
+      suppressClickRef.current = true;
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+
+      const snapped = snapBubbleToEdge(
+        session.curX,
+        session.curY,
+        getViewportMetrics(),
+        avoidRightTab
+      );
+      storedPosRef.current = { side: snapped.side, yRatio: snapped.yRatio };
+      setDragPos(snapped);
+      if (storageKey) {
+        writeStoredChatbotPosition(storageKey, {
+          side: snapped.side,
+          yRatio: snapped.yRatio,
+        });
+      }
+    },
+    [avoidRightTab, storageKey]
+  );
+
+  const handleDraggableBubbleClick = useCallback(() => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    setIsOpen(true);
+  }, [setIsOpen]);
 
   // Dialog behaviour: Esc closes, Tab stays inside the panel. The input is focused by the
   // effect below, so the hook does not move focus itself.
@@ -107,7 +278,7 @@ export default function ChatbotWidget({ theme }: ChatbotWidgetProps) {
   return (
     <>
       {/* ── Floating chat bubble ── */}
-      {!isOpen && (
+      {!isOpen && !draggableConfig && (
         <button
           id="chatbot-bubble"
           ref={bubbleRef}
@@ -120,6 +291,46 @@ export default function ChatbotWidget({ theme }: ChatbotWidgetProps) {
           {/* Pulse animation */}
           <span
             className="absolute inset-0 rounded-full animate-ping opacity-20"
+            style={{ backgroundColor: theme.colors.primary }}
+          />
+        </button>
+      )}
+      {!isOpen && draggableConfig && (
+        <button
+          id="chatbot-bubble"
+          ref={bubbleRef}
+          type="button"
+          onClick={handleDraggableBubbleClick}
+          onPointerDown={handleBubblePointerDown}
+          onPointerMove={handleBubblePointerMove}
+          onPointerUp={finishDragSession}
+          onPointerCancel={finishDragSession}
+          className={`fixed z-[60] flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-full shadow-lg hover:shadow-xl touch-none select-none ${
+            dragPos
+              ? ""
+              : "bottom-[calc(68px+env(safe-area-inset-bottom,0px))] right-4 lg:bottom-6 lg:right-6"
+          } ${
+            isDragging
+              ? "cursor-grabbing scale-105 transition-none"
+              : prefersReducedMotion
+                ? "cursor-grab transition-none hover:scale-110 active:scale-95"
+                : "cursor-grab transition-[left,top,transform,box-shadow] duration-200 ease-out hover:scale-110 active:scale-95"
+          }`}
+          style={
+            dragPos
+              ? {
+                  backgroundColor: theme.colors.primary,
+                  left: `${dragPos.x}px`,
+                  top: `${dragPos.y}px`,
+                }
+              : { backgroundColor: theme.colors.primary }
+          }
+          aria-label="Open CdM Assistant"
+        >
+          <MessageCircle className="h-6 w-6 text-white pointer-events-none" />
+          {/* Pulse animation */}
+          <span
+            className="absolute inset-0 rounded-full animate-ping opacity-20 pointer-events-none motion-reduce:animate-none"
             style={{ backgroundColor: theme.colors.primary }}
           />
         </button>
