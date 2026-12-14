@@ -23,6 +23,8 @@
   "linux": {
     "target": "AppImage",
     "icon": "assets/icon.png",
-    "category": "Education"
+    "category": "Education",
+    "executableName": "cdm-lms-admin",
+    "maintainer": "Colegio de Montalban"
   }
 }

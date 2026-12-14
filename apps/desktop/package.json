@@ -5,6 +5,7 @@
   "productName": "CdM LMS Admin Console",
   "description": "Administrator desktop console for CdM LMS.",
   "author": "Colegio de Montalban",
+  "homepage": "https://cdm-lms.vercel.app",
   "main": "dist/electron/main.js",
   "scripts": {
     "dev": "electron -r tsx electron/main.ts",
