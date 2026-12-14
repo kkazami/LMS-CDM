@@ -4,6 +4,7 @@ export interface ParticipationRiskItem {
 
 export const DEFAULT_HEADER_HEIGHT_MOBILE_PX = 48;
 export const DEFAULT_HEADER_HEIGHT_DESKTOP_PX = 56;
+export const HEADER_SEAM_OVERLAP_PX = 1;
 export const MIN_MEASURED_HEADER_HEIGHT_PX = 40;
 export const MAX_MEASURED_HEADER_HEIGHT_PX = 120;
 export const BOARD_MAX_HEIGHT_CAP_PX = 560;
@@ -47,8 +48,9 @@ export function countAtRiskParticipationCourses(
 }
 
 /**
- * Computes the top offset (px) for the hanging ribbon so it sits flush below the Topbar header.
- * Uses the measured header bottom when valid; falls back safely by viewport width otherwise.
+ * Computes the top offset (px) for the clip wrapper so the board and ribbon sit flush against
+ * the Topbar header's bottom edge with a 1px overlap (prevents sub-pixel gaps at 100%/110%/125% zoom).
+ * Because the assembly is z-[45] < Topbar z-50, the 1px overlap tucks cleanly behind the header.
  */
 export function computeRibbonTopOffset(
   measuredHeaderBottom: number | null | undefined,
@@ -60,11 +62,13 @@ export function computeRibbonTopOffset(
     measuredHeaderBottom >= MIN_MEASURED_HEADER_HEIGHT_PX &&
     measuredHeaderBottom <= MAX_MEASURED_HEADER_HEIGHT_PX
   ) {
-    return Math.round(measuredHeaderBottom);
+    return Math.max(0, Math.floor(measuredHeaderBottom) - HEADER_SEAM_OVERLAP_PX);
   }
-  return viewportWidth >= 640
-    ? DEFAULT_HEADER_HEIGHT_DESKTOP_PX
-    : DEFAULT_HEADER_HEIGHT_MOBILE_PX;
+  const fallback =
+    viewportWidth >= 640
+      ? DEFAULT_HEADER_HEIGHT_DESKTOP_PX
+      : DEFAULT_HEADER_HEIGHT_MOBILE_PX;
+  return Math.max(0, fallback - HEADER_SEAM_OVERLAP_PX);
 }
 
 /**
@@ -76,11 +80,11 @@ export function computeBoardMaxHeightPx(
   viewportHeight: number,
   isNarrowViewport: boolean
 ): number {
-  const ribbonAndTopGap = RIBBON_HEIGHT_PX + 10;
+  const ribbonClearance = RIBBON_HEIGHT_PX;
   const bottomReserve = isNarrowViewport ? 92 : 24;
   const available = Math.max(
     BOARD_MIN_HEIGHT_PX,
-    viewportHeight - headerHeight - ribbonAndTopGap - bottomReserve
+    viewportHeight - headerHeight - ribbonClearance - bottomReserve
   );
   return Math.min(
     Math.round(viewportHeight * 0.7),

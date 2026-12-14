@@ -11,6 +11,7 @@ import {
   DEFAULT_HEADER_HEIGHT_DESKTOP_PX,
   DEFAULT_HEADER_HEIGHT_MOBILE_PX,
   getAtRiskParticipationCourses,
+  HEADER_SEAM_OVERLAP_PX,
   isAtRiskParticipationCourse,
 } from "../ite-participation-drawer";
 
@@ -75,24 +76,38 @@ describe("ITE Participation Drawer badge count matches StudentParticipationCard 
 });
 
 describe("ITE Participation hanging ribbon header-offset and board height math", () => {
-  it("uses measured header bottom when valid and falls back safely by viewport width", () => {
-    assert.equal(computeRibbonTopOffset(57.4, 1280), 57);
-    assert.equal(computeRibbonTopOffset(48, 390), 48);
-    // Out-of-range or missing measurements fall back safely
-    assert.equal(computeRibbonTopOffset(null, 1280), DEFAULT_HEADER_HEIGHT_DESKTOP_PX);
-    assert.equal(computeRibbonTopOffset(undefined, 390), DEFAULT_HEADER_HEIGHT_MOBILE_PX);
-    assert.equal(computeRibbonTopOffset(0, 1280), DEFAULT_HEADER_HEIGHT_DESKTOP_PX);
-    assert.equal(computeRibbonTopOffset(500, 390), DEFAULT_HEADER_HEIGHT_MOBILE_PX);
+  it("overlaps the measured header bottom by 1px to prevent sub-pixel seams and falls back safely", () => {
+    assert.equal(HEADER_SEAM_OVERLAP_PX, 1);
+    assert.equal(computeRibbonTopOffset(57.4, 1280), 56);
+    assert.equal(computeRibbonTopOffset(56.8, 1280), 55);
+    assert.equal(computeRibbonTopOffset(48, 390), 47);
+    // Out-of-range or missing measurements fall back safely with the 1px seam overlap
+    assert.equal(
+      computeRibbonTopOffset(null, 1280),
+      DEFAULT_HEADER_HEIGHT_DESKTOP_PX - HEADER_SEAM_OVERLAP_PX
+    );
+    assert.equal(
+      computeRibbonTopOffset(undefined, 390),
+      DEFAULT_HEADER_HEIGHT_MOBILE_PX - HEADER_SEAM_OVERLAP_PX
+    );
+    assert.equal(
+      computeRibbonTopOffset(0, 1280),
+      DEFAULT_HEADER_HEIGHT_DESKTOP_PX - HEADER_SEAM_OVERLAP_PX
+    );
+    assert.equal(
+      computeRibbonTopOffset(500, 390),
+      DEFAULT_HEADER_HEIGHT_MOBILE_PX - HEADER_SEAM_OVERLAP_PX
+    );
   });
 
   it("caps board max-height to min(70dvh, 560px) and reserves MobileBottomNav space on narrow viewports", () => {
     // Tall desktop viewport caps at 560px
-    assert.equal(computeBoardMaxHeightPx(56, 1000, false), BOARD_MAX_HEIGHT_CAP_PX);
+    assert.equal(computeBoardMaxHeightPx(55, 1000, false), BOARD_MAX_HEIGHT_CAP_PX);
     // Medium desktop viewport uses 70% of height (490px)
-    assert.equal(computeBoardMaxHeightPx(56, 700, false), 490);
+    assert.equal(computeBoardMaxHeightPx(55, 700, false), 490);
     // Short mobile viewport leaves room for header + bottom ribbon + MobileBottomNav
-    const mobileMax = computeBoardMaxHeightPx(48, 600, true);
-    assert.ok(mobileMax <= 600 - 48 - 60 - 92, "Board must stay clear of MobileBottomNav");
+    const mobileMax = computeBoardMaxHeightPx(47, 600, true);
+    assert.ok(mobileMax <= 600 - 47 - 50 - 92, "Board must stay clear of MobileBottomNav");
     assert.ok(mobileMax >= 220, "Board keeps a usable scrollable minimum height");
   });
 

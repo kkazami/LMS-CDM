@@ -87,6 +87,7 @@ export default function IteParticipationDrawer({
     const headerEl =
       document.querySelector<HTMLElement>(".lms-shell header") ??
       document.querySelector<HTMLElement>("header");
+    const workspaceShellEl = document.querySelector<HTMLElement>(".dashboard-workspace-shell");
 
     const syncHeaderGeometry = () => {
       const measuredBottom = headerEl ? headerEl.getBoundingClientRect().bottom : null;
@@ -101,9 +102,10 @@ export default function IteParticipationDrawer({
     window.addEventListener("resize", syncHeaderGeometry);
 
     let observer: ResizeObserver | null = null;
-    if (headerEl && typeof ResizeObserver !== "undefined") {
+    if (typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(syncHeaderGeometry);
-      observer.observe(headerEl);
+      if (headerEl) observer.observe(headerEl);
+      if (workspaceShellEl) observer.observe(workspaceShellEl);
     }
 
     return () => {
@@ -274,10 +276,10 @@ export default function IteParticipationDrawer({
         style={{ transform: `translateY(${translateY}px)` }}
         className={`flex flex-col items-end ${styles.assembly} ${assemblyMotionClass}`}
       >
-        {/* Clean dashboard card wrapper */}
+        {/* Flush header-attached board wrapper (no top padding so top edge touches header exactly) */}
         <div
           ref={boardWrapRef}
-          className={`pt-2 transition-opacity duration-200 motion-reduce:transition-none ${
+          className={`relative z-10 transition-opacity duration-200 motion-reduce:transition-none ${
             isOpen ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -291,7 +293,7 @@ export default function IteParticipationDrawer({
             inert={!isOpen || undefined}
             tabIndex={-1}
             style={{ maxHeight: `${boardMaxHeight}px` }}
-            className={`relative flex w-[min(92vw,400px)] max-w-[calc(100vw-32px)] flex-col rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161B27] shadow-xl ${
+            className={`relative flex w-[min(92vw,400px)] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-t-none rounded-b-2xl border-x border-b border-t-0 border-slate-200/80 dark:border-[rgba(255,255,255,0.07)] bg-white dark:bg-[#1A1D27] shadow-[0_14px_28px_-6px_rgba(15,23,42,0.14),0_6px_12px_-4px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_32px_-6px_rgba(2,6,23,0.58),0_8px_14px_-4px_rgba(2,6,23,0.4)] ${
               isOpen
                 ? "pointer-events-auto visible"
                 : isSettledClosed
@@ -299,8 +301,14 @@ export default function IteParticipationDrawer({
                   : "pointer-events-none visible"
             }`}
           >
+            {/* Subtle connector strip along the top edge blending the board out of the header border */}
+            <div
+              aria-hidden="true"
+              className="h-[5px] w-full shrink-0 bg-slate-200/75 dark:bg-white/[0.06] border-b border-slate-200/60 dark:border-white/[0.05]"
+            />
+
             {/* Pinned board header */}
-            <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-slate-100 dark:border-white/10 shrink-0 rounded-t-2xl bg-slate-50/70 dark:bg-white/[0.02]">
+            <div className="flex items-center justify-between gap-3 px-5 pt-3.5 pb-3.5 border-b border-slate-200/70 dark:border-[rgba(255,255,255,0.07)] shrink-0 bg-slate-50/60 dark:bg-white/[0.02]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
@@ -350,7 +358,7 @@ export default function IteParticipationDrawer({
           </div>
         </div>
 
-        {/* Pull-tab bookmark ribbon attached to the bottom-right edge of the board */}
+        {/* Pull-tab bookmark ribbon tucked 6px behind the board/header edge so idle float & hover never create a gap */}
         <button
           ref={ribbonButtonRef}
           type="button"
@@ -359,7 +367,7 @@ export default function IteParticipationDrawer({
           aria-expanded={isOpen}
           aria-controls={BOARD_ID}
           aria-label={ribbonAriaLabel}
-          className={`group relative -mt-px mr-1.5 flex min-h-[48px] min-w-[44px] flex-col items-center justify-start pt-2 pb-3.5 px-2.5 text-white cursor-pointer pointer-events-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F1219] ${
+          className={`group relative z-0 -mt-[6px] mr-1.5 flex min-h-[54px] min-w-[44px] flex-col items-center justify-start pt-[14px] pb-3.5 px-2.5 text-white cursor-pointer pointer-events-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F1219] ${
             styles.ribbon
           } ${enableRibbonFloat ? styles.ribbonFloat : ""} ${
             !isTabVisible ? styles.ribbonPaused : ""
@@ -391,11 +399,11 @@ export default function IteParticipationDrawer({
             />
           </span>
 
-          {/* At-risk count badge (gentle one-time fade on first load when > 0; hidden at 0) */}
+        {/* At-risk count badge (gentle one-time fade on first load when > 0; hidden at 0) */}
           {atRiskCount > 0 && (
             <span
               aria-hidden="true"
-              className={`absolute -left-1.5 top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-slate-950 ring-2 ring-white dark:ring-[#161B27] shadow-xs ${
+              className={`absolute -left-1.5 top-[10px] z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-slate-950 ring-2 ring-white dark:ring-[#1A1D27] shadow-xs ${
                 shouldFadeBadge ? styles.badgeFadeOnce : ""
               }`}
             >
