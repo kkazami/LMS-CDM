@@ -5,6 +5,7 @@ import { MessageCircle, X, Send, Bot, User } from "lucide-react";
 import { useChatbot } from "@/lib/chatbot-context";
 import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
+import IteLazyOwl from "@/components/institute/ite/IteLazyOwl";
 import {
   clampBubblePosition,
   hasExceededDragThreshold,
@@ -27,7 +28,7 @@ function getViewportMetrics(): ViewportMetrics {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const isDesktop = width >= 1024;
-  const bubbleSize = width >= 640 ? 56 : 48;
+  const bubbleSize = width >= 640 ? 64 : 56;
   return { width, height, bubbleSize, isDesktop };
 }
 
@@ -45,6 +46,7 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
   const [dragPos, setDragPos] = useState<ResolvedBubblePosition | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [owlWakeNonce, setOwlWakeNonce] = useState(0);
   const storedPosRef = useRef<StoredChatbotPosition | null>(null);
   const suppressClickRef = useRef(false);
   const dragSessionRef = useRef<{
@@ -95,6 +97,7 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
       if (!storageKey) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
 
+      setOwlWakeNonce((n) => n + 1);
       const rect = e.currentTarget.getBoundingClientRect();
       dragSessionRef.current = {
         pointerId: e.pointerId,
@@ -301,11 +304,13 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
           ref={bubbleRef}
           type="button"
           onClick={handleDraggableBubbleClick}
+          onMouseEnter={() => setOwlWakeNonce((n) => n + 1)}
+          onFocus={() => setOwlWakeNonce((n) => n + 1)}
           onPointerDown={handleBubblePointerDown}
           onPointerMove={handleBubblePointerMove}
           onPointerUp={finishDragSession}
           onPointerCancel={finishDragSession}
-          className={`fixed z-[60] flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-full shadow-lg hover:shadow-xl touch-none select-none ${
+          className={`fixed z-[60] flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-transparent touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F1219] ${
             dragPos
               ? ""
               : "bottom-[calc(68px+env(safe-area-inset-bottom,0px))] right-4 lg:bottom-6 lg:right-6"
@@ -313,25 +318,23 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
             isDragging
               ? "cursor-grabbing scale-105 transition-none"
               : prefersReducedMotion
-                ? "cursor-grab transition-none hover:scale-110 active:scale-95"
-                : "cursor-grab transition-[left,top,transform,box-shadow] duration-200 ease-out hover:scale-110 active:scale-95"
+                ? "cursor-grab transition-none hover:scale-105 active:scale-95"
+                : "cursor-grab transition-[left,top,transform] duration-200 ease-out hover:scale-105 active:scale-95"
           }`}
           style={
             dragPos
               ? {
-                  backgroundColor: theme.colors.primary,
                   left: `${dragPos.x}px`,
                   top: `${dragPos.y}px`,
                 }
-              : { backgroundColor: theme.colors.primary }
+              : undefined
           }
           aria-label="Open CdM Assistant"
         >
-          <MessageCircle className="h-6 w-6 text-white pointer-events-none" />
-          {/* Pulse animation */}
-          <span
-            className="absolute inset-0 rounded-full animate-ping opacity-20 pointer-events-none motion-reduce:animate-none"
-            style={{ backgroundColor: theme.colors.primary }}
+          <IteLazyOwl
+            isDragging={isDragging}
+            isThinking={isTyping}
+            wakeNonce={owlWakeNonce}
           />
         </button>
       )}

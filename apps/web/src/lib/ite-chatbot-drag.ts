@@ -242,3 +242,84 @@ export function writeStoredChatbotPosition(
     // Ignore storage quota or private-mode errors
   }
 }
+
+// ── ITE Lazy Owl pure state & timing helpers (shared by web IteLazyOwl & unit tests) ──
+
+export type IteOwlMood = "idle" | "sleep" | "drag" | "thinking" | "happy";
+export type IteOwlTransientCue = "none" | "blink" | "yawn";
+export type IteOwlEyeState =
+  | "lazy"
+  | "blink"
+  | "sleep"
+  | "yawn"
+  | "wide"
+  | "thinking"
+  | "happy";
+
+export const OWL_BLINK_MIN_MS = 4000;
+export const OWL_BLINK_MAX_MS = 8000;
+export const OWL_BLINK_DURATION_MS = 250;
+export const OWL_YAWN_MIN_MS = 22000;
+export const OWL_YAWN_MAX_MS = 35000;
+export const OWL_YAWN_DURATION_MS = 1200;
+export const OWL_SLEEP_IDLE_MS = 45000;
+
+/**
+ * Random slow-blink interval in [4000, 8000] ms.
+ */
+export function getNextBlinkDelayMs(random: () => number = Math.random): number {
+  const r = clamp(random(), 0, 1);
+  return Math.round(OWL_BLINK_MIN_MS + r * (OWL_BLINK_MAX_MS - OWL_BLINK_MIN_MS));
+}
+
+/**
+ * Random idle yawn interval in [22000, 35000] ms.
+ */
+export function getNextYawnDelayMs(random: () => number = Math.random): number {
+  const r = clamp(random(), 0, 1);
+  return Math.round(OWL_YAWN_MIN_MS + r * (OWL_YAWN_MAX_MS - OWL_YAWN_MIN_MS));
+}
+
+/**
+ * Returns true once inactivity duration reaches or exceeds 45 seconds.
+ */
+export function shouldOwlSleep(
+  lastInteractionMs: number,
+  nowMs: number,
+  sleepAfterMs: number = OWL_SLEEP_IDLE_MS
+): boolean {
+  return nowMs - lastInteractionMs >= sleepAfterMs;
+}
+
+/**
+ * Resolves the active owl mood from interaction flags and inactivity state.
+ */
+export function resolveOwlMood(params: {
+  isDragging: boolean;
+  isThinking?: boolean;
+  isHappy?: boolean;
+  isSleeping: boolean;
+}): IteOwlMood {
+  if (params.isDragging) return "drag";
+  if (params.isThinking) return "thinking";
+  if (params.isHappy) return "happy";
+  if (params.isSleeping) return "sleep";
+  return "idle";
+}
+
+/**
+ * Resolves which eye artwork to render for a given mood and transient cue.
+ */
+export function resolveOwlEyeState(
+  mood: IteOwlMood,
+  cue: IteOwlTransientCue
+): IteOwlEyeState {
+  if (mood === "sleep") return "sleep";
+  if (mood === "drag") return "wide";
+  if (mood === "happy") return "happy";
+  if (mood === "thinking") return "thinking";
+  if (cue === "yawn") return "yawn";
+  if (cue === "blink") return "blink";
+  return "lazy";
+}
+
