@@ -1,4 +1,12 @@
-/** Only these existing ICS and IBE workspaces may be opened by the native feature shell. */
+const ALLOWED_ITE_PATHS = new Set([
+  '/ite/nursery-library',
+  '/ite/matatag',
+  '/ite/ict-lab',
+  '/ite/visual-kit',
+  '/ite/lesson-plans',
+]);
+
+/** Only these existing ICS, IBE, and ITE workspaces may be opened by the native feature shell. */
 export function mobileFeaturePath(value: string | null): string | null {
   if (!value || /[\\\s\x00-\x1f\x7f]/.test(value)) return null;
   const url = new URL(value, 'https://mobile.invalid');
@@ -15,6 +23,10 @@ export function mobileFeaturePath(value: string | null): string | null {
   if (value.startsWith('/ibe/')) {
     const allowedIbe = new RegExp(`^/ibe/(?:business-plan(?:/${segment})?|financial-statements(?:/${segment})?|hall-of-fame|learning-hub|mock-interview|wordwise|consultation|consultation-management|gradebooks|courses/archived|tasks|manage-leaderboard|teachers)$`);
     return allowedIbe.test(url.pathname) ? url.pathname + url.search + url.hash : null;
+  }
+  if (value.startsWith('/ite/')) {
+    if (value !== url.pathname || url.search || url.hash) return null;
+    return ALLOWED_ITE_PATHS.has(url.pathname) ? url.pathname : null;
   }
   return null;
 }
