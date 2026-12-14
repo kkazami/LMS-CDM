@@ -34,6 +34,7 @@ import {
   Clock,
   Crown,
 } from "lucide-react";
+import { appConfirm } from "@/components/common/AppDialogs";
 
 interface Student {
   enrollmentId: string;
@@ -264,9 +265,7 @@ export default function PeopleClient({
 
   const handleApproveAll = async () => {
     if (
-      confirm(
-        `Approve all ${pendingRequests.length} pending requests?`
-      )
+      await appConfirm({ title: 'Approve requests?', message: `Approve all ${pendingRequests.length} pending requests?`, confirmLabel: 'Approve all' })
     ) {
       await approveAllPending(courseId, instituteCode);
     }
@@ -275,7 +274,7 @@ export default function PeopleClient({
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
     if (selectedStudentIds.size === 0) {
-      alert("Select at least one student for the group.");
+      toast.error("Choose group members", "Select at least one student for the group.");
       return;
     }
 
@@ -297,7 +296,7 @@ export default function PeopleClient({
   };
 
   const handleDeleteGroup = async (groupId: string) => {
-    if (confirm("Delete this group? Students won't be removed from the course.")) {
+    if (await appConfirm({ title: 'Delete group?', message: "Students won't be removed from the course.", confirmLabel: 'Delete group', destructive: true })) {
       await deleteStudentGroup(groupId, courseId, instituteCode);
     }
   };

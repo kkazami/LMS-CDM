@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -87,6 +86,7 @@ import {
   type CustomNurseryVideo,
 } from '../data/ite-nursery-library/youtube';
 import type { NurseryAgeRange, Playlist } from '../data/ite-nursery-library/types';
+import { showAlert } from '../components/ui/AppDialog';
 
 type NurseryTab = 'library' | 'videos' | 'playlists';
 
@@ -533,7 +533,7 @@ export function IteNurseryLibraryScreen() {
 
   const handleDeleteCustomVideo = useCallback(
     (video: CustomNurseryVideo) => {
-      Alert.alert('Delete Saved Video?', `Remove "${video.title}" from your saved videos?`, [
+      showAlert('Delete Saved Video?', `Remove "${video.title}" from your saved videos?`, [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
@@ -582,7 +582,7 @@ export function IteNurseryLibraryScreen() {
 
   const handleDeletePlaylist = useCallback(
     (pl: Playlist) => {
-      Alert.alert('Delete Playlist?', `Delete "${pl.name}"?`, [
+      showAlert('Delete Playlist?', `Delete "${pl.name}"?`, [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
@@ -603,13 +603,13 @@ export function IteNurseryLibraryScreen() {
   const openExternal = useCallback(
     async (url: string) => {
       if (isOffline) {
-        Alert.alert('Offline', 'Connect to the internet to open YouTube.');
+        showAlert('Offline', 'Connect to the internet to open YouTube.');
         return;
       }
       try {
         await Linking.openURL(url);
       } catch {
-        Alert.alert('Unable to Open Link', url);
+        showAlert('Unable to Open Link', url);
       }
     },
     [isOffline]
@@ -618,7 +618,7 @@ export function IteNurseryLibraryScreen() {
   const openPlayer = useCallback(
     (title: string, embedUrl: string, canonicalUrl: string) => {
       if (isOffline) {
-        Alert.alert('Offline', 'YouTube playback requires an internet connection.');
+        showAlert('Offline', 'YouTube playback requires an internet connection.');
         return;
       }
       setPlayingMedia({ title, embedUrl, canonicalUrl });

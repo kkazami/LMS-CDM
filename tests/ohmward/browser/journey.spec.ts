@@ -82,7 +82,7 @@ test('failed saves survive search-result navigation; explicit retry after 401 pr
   const opened=await(await page.request.post('/api/ohmward/levels/CIR-01/attempts')).json();await page.request.patch(`/api/ohmward/attempts/${opened.id}`,{data:{revision:opened.revision,state:opened.state}});
   await page.getByLabel('Answer 1',{exact:true}).selectOption('switch');await expect(page.getByText('Save conflict',{exact:true})).toBeVisible();
   await page.route('**/api/ohmward/attempts/*',async route=>{if(route.request().method()==='GET')await new Promise(resolve=>setTimeout(resolve,500));await route.continue();});
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Reload saved version'}).click();await expect(page.getByLabel('Answer 1',{exact:true})).toBeDisabled();await expect(page.getByLabel('Answer 1',{exact:true})).toBeEnabled();await expect(page.getByLabel('Answer 1',{exact:true})).toHaveValue('led');
+  await page.getByRole('button',{name:'Reload saved version'}).click();await page.getByRole('dialog',{name:'Replace unsaved work?'}).getByRole('button',{name:'Replace',exact:true}).click();await expect(page.getByLabel('Answer 1',{exact:true})).toBeDisabled();await expect(page.getByLabel('Answer 1',{exact:true})).toBeEnabled();await expect(page.getByLabel('Answer 1',{exact:true})).toHaveValue('led');
 });
 
 test('same-tab login transition with genuinely missing cookie retains the original owner’s draft',async({page,context})=>{

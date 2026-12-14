@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ImagePlus, Link2, Play, Trash2 } from 'lucide-react';
 import { LAB_IMAGE_TYPES, type LabResource } from '@/lib/labs/resources';
 import { labRequest } from './types';
+import { isReadableError } from '@/lib/readable-error';
 
 const input = 'w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-600';
 export default function LabStepResourceEditor({ resources = [], stepNumber, onChange, onUploadBusy }: {
@@ -33,7 +34,7 @@ export default function LabStepResourceEditor({ resources = [], stepNumber, onCh
           const body = new FormData(); body.set('file', file);
           const uploaded = await labRequest<{ url: string; fileName: string }>('/api/labs/templates/media', { method: 'POST', body });
           onChange([...resources, { type: 'IMAGE', title: uploaded.fileName.slice(0, 120), url: uploaded.url }]);
-        } catch (failure) { setError(failure instanceof Error ? failure.message : 'Screenshot upload failed. Try again.'); }
+        } catch (failure) { setError(isReadableError(failure) ? failure.message : 'Screenshot upload failed. Try again.'); }
         finally { setUploading(false); onUploadBusy(false); }
       }} /></label>
       <button type="button" disabled={resources.length >= 4 || uploading} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm underline disabled:opacity-40" onClick={() => onChange([...resources, { type: 'LINK', title: 'Reference guide', url: '' }])}><Link2 size={15} />Add reference link</button>

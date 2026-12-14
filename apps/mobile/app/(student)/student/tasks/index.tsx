@@ -7,7 +7,6 @@ import {
   FlatList,
   RefreshControl,
   TouchableOpacity,
-  Alert,
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -29,7 +28,6 @@ import { EmptyState } from '../../../../src/components/common/EmptyState';
 import { icsInk } from '../../../../src/lib/ics-design';
 import { iteInk } from '../../../../src/lib/ite-design';
 import { schoolShortDate } from '../../../../src/lib/ics-calendar';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
@@ -52,6 +50,7 @@ import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { getCachedData, setCachedData } from '../../../../src/lib/offline-storage';
 import type { TaskItem, MobileDashboard } from '@lms/types';
+import { showAlert, showToast } from '../../../../src/components/ui/AppDialog';
 
 export default function StudentTasksScreen() {
   return <WorkspaceTasksScreen />;
@@ -86,6 +85,7 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
   // Create Task Modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [title, setTitle] = useState('');
+  const [titleError, setTitleError] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH'>('MEDIUM');
   const [dueDate, setDueDate] = useState('');
@@ -96,6 +96,7 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
   const openTask = (task?: TaskItem) => {
     setEditingTask(task || null);
     setTitle(task?.title || '');
+    setTitleError('');
     setDescription(task?.description || '');
     setPriority((task?.priority.toUpperCase() as 'LOW' | 'MEDIUM' | 'HIGH') || 'MEDIUM');
     setDueDate(task?.dueDate?.slice(0, 10) || '');
@@ -158,7 +159,7 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
       await api.workspace.updateTask(task.id, { completed: nextCompleted });
       if (nextCompleted) {
         try {
-          Burnt.toast({
+          showToast({
             title: 'Task Completed!',
             preset: 'done',
           });
@@ -176,7 +177,7 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
   };
 
   const handleDeleteTask = (taskId: string) => {
-    Alert.alert('Delete Task', 'Are you sure you want to remove this task?', [
+    showAlert('Delete Task', 'Are you sure you want to remove this task?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -196,7 +197,7 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
   const handleCreateTask = async () => {
     if (savingTask) return;
     if (!title.trim()) {
-      Alert.alert('Title Required', 'Please provide a task title.');
+      setTitleError('Please provide a task title.');
       return;
     }
 
@@ -221,7 +222,7 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
       await setCachedData(cacheKey, updated);
 
       try {
-        Burnt.toast({
+        showToast({
           title: editingTask ? 'Task Updated' : 'Task Added',
           preset: 'done',
         });
@@ -611,7 +612,8 @@ export function WorkspaceTasksScreen({ isTeacher = false }: { isTeacher?: boolea
           label="Task Title"
           placeholder="e.g. Read Chapters 4-6 or Review Algorithms"
           value={title}
-          onChangeText={setTitle}
+          onChangeText={value => { setTitle(value); setTitleError(''); }}
+          error={titleError}
           ringColor={theme.colors.primary}
         />
 

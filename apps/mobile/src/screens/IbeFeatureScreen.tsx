@@ -5,7 +5,6 @@ import {
   Platform,
   BackHandler,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -25,6 +24,7 @@ import { API_BASE_URL, getWebBaseUrl } from '../lib/constants';
 import { openSafeUrl } from '../lib/open-link';
 import { isIbeUser } from '../lib/ite-eligibility';
 import { featureUrlIsTrusted } from '../lib/ics-features';
+import { showAlert } from '../components/ui/AppDialog';
 
 export type IbeFeature =
   | 'business-plan'
@@ -317,7 +317,7 @@ export function IbeFeatureScreen({ feature }: { feature: IbeFeature }) {
                 }
                 if (request.url === 'about:blank' || request.url === 'about:srcdoc') return true;
                 if (request.isTopFrame === false) return false;
-                void openSafeUrl(request.url, message => Alert.alert('Unable to open link', message));
+                void openSafeUrl(request.url, message => showAlert('Unable to open link', message));
                 return false;
               }}
               onLoadEnd={() => { if (!failed.current) setLoading(false); }}

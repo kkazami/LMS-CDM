@@ -38,6 +38,7 @@ import type {
   BusinessPlanRecord,
   SectionValidationStatus,
 } from "@/lib/business-plan/types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface BusinessPlanEditorClientProps {
   instituteCode: string;
@@ -200,7 +201,7 @@ export default function BusinessPlanEditorClient({
     } catch (err) {
       setSaveBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "Could not save changes.",
+        text: isReadableError(err) ? err.message : "Could not save changes.",
       });
     } finally {
       setIsSaving(false);

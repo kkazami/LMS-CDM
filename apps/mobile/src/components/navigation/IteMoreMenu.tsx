@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
-  Alert,
   findNodeHandle,
   Image,
   Linking,
@@ -67,6 +66,7 @@ import {
 } from '../../lib/ite-programs';
 import { ProfileEditModal } from '../profile/ProfileEditModal';
 import type { MoreMenuContextType } from './MoreMenuDrawer';
+import { showAlert } from '../ui/AppDialog';
 
 const MENU_ICONS: Record<IteMenuIconName, LucideIcon> = {
   Archive,
@@ -178,10 +178,10 @@ export function IteMoreMenu({
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert('Unable to Open Web Link', `Please open ${url} in your browser.`);
+        showAlert('Unable to Open Web Link', `Please open ${url} in your browser.`);
       }
     } catch {
-      Alert.alert('Error', 'Unable to open the web link.');
+      showAlert('Error', 'Unable to open the web link.');
     }
   };
 

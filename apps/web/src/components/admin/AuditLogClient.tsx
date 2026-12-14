@@ -27,6 +27,7 @@ import type { InstituteTheme } from "@/lib/theme";
 import type { AuditLogEntry, PaginatedResponse } from "@/lib/admin-types";
 import { AUDIT_CATEGORIES, auditCategory } from "@/lib/audit-categories";
 import { downloadApiFile } from "@/lib/client-download";
+import { isReadableError } from '@/lib/readable-error';
 
 interface AuditLogClientProps {
   theme: InstituteTheme;
@@ -115,7 +116,7 @@ export default function AuditLogClient({ theme }: AuditLogClientProps) {
       setTotalPages(data.totalPages);
       if (data.actions) setActions(data.actions);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the audit log.");
+      setError(isReadableError(err) ? err.message : "Could not load the audit log.");
     } finally {
       setLoading(false);
     }
@@ -143,7 +144,7 @@ export default function AuditLogClient({ theme }: AuditLogClientProps) {
       const { fileName, savedTo } = await downloadApiFile(`/api/admin/audit-logs/export?${params.toString()}`, `audit-log.${format}`);
       setNotice({ ok: true, text: savedTo ? `Saved to ${savedTo}` : `Downloaded ${fileName}` });
     } catch (err) {
-      setNotice({ ok: false, text: err instanceof Error ? err.message : "Export failed." });
+      setNotice({ ok: false, text: isReadableError(err) ? err.message : "Export failed." });
     } finally {
       setExporting(null);
     }

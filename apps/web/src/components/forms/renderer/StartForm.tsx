@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { isReadableError } from '@/lib/readable-error';
 
 export default function StartForm({ courseId, formId, institute, title, hasPassword }: { courseId: string; formId: string; institute: string; title: string; hasPassword: boolean }) {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function StartForm({ courseId, formId, institute, title, hasPassw
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || 'Unable to start this form.');
         router.refresh();
-      } catch (error) { setError(error instanceof Error ? error.message : 'Unable to start this form.'); setBusy(false); }
+      } catch (error) { setError(isReadableError(error) ? error.message : 'Unable to start this form.'); setBusy(false); }
     }}>
       {hasPassword && <label className="grid gap-2 text-sm font-medium">Form password<input name="password" type="password" required autoComplete="off" disabled={!ready || busy} className="min-h-11 rounded-lg border border-slate-300 bg-transparent px-3 dark:border-white/20" /></label>}
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}

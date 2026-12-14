@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Linking,
-  Alert,
   useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -60,6 +59,7 @@ import {
 import { IcsKnowledgeExchangeCard } from '../../../../src/components/institute/IcsKnowledgeExchangeCard';
 import type { Course } from '@lms/types';
 import type { ClassMeetingItem } from '@lms/api-client';
+import { showAlert } from '../../../../src/components/ui/AppDialog';
 
 export default function TeacherDashboardScreen() {
   const user = useAuthStore(s => s.user);
@@ -528,7 +528,7 @@ function TeacherDashboard() {
                     const url = (liveMeeting.joinUrl || '').trim();
                     if (url && url.toLowerCase().startsWith('https://')) {
                       Linking.openURL(url).catch(() => {
-                        Alert.alert('Unable to open link', 'Please check your browser.');
+                        showAlert('Unable to open link', 'Please check your browser.');
                       });
                     }
                   }}

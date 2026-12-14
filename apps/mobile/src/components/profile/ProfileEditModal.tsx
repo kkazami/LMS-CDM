@@ -10,10 +10,8 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import { X, User, Phone, Building, GraduationCap, FileText, Check } from 'lucide-react-native';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../stores/auth-store';
 import { useTheme } from '../../hooks/useTheme';
 import { Button } from '../common/Button';
@@ -22,6 +20,7 @@ import { TOUCH_TARGET } from '../../lib/typography';
 import { isIbeUser, isIteUser } from '../../lib/ite-eligibility';
 import type { AuthUser } from '@lms/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showAlert, showToast } from '../ui/AppDialog';
 
 interface ProfileEditModalProps {
   visible: boolean;
@@ -38,6 +37,7 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
   const insets = useSafeAreaInsets();
 
   const [name, setName] = useState(user?.name || '');
+  const [nameError, setNameError] = useState('');
   const [bio, setBio] = useState(user?.bio || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [department, setDepartment] = useState(user?.department || '');
@@ -47,6 +47,7 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
   useEffect(() => {
     if (visible && user) {
       setName(user.name || '');
+      setNameError('');
       setBio(user.bio || '');
       setPhone(user.phone || '');
       setDepartment(user.department || '');
@@ -60,7 +61,7 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Name Required', 'Please enter your display name.');
+      setNameError('Please enter your display name.');
       return;
     }
 
@@ -79,7 +80,7 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
         onUpdated?.(response.user);
       }
 
-      Burnt.toast({
+      showToast({
         title: 'Profile Updated',
         message: 'Your profile changes have been saved.',
         preset: 'done',
@@ -87,7 +88,7 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
 
       onClose();
     } catch (err: any) {
-      Alert.alert('Update Failed', err?.message || 'Could not update profile. Please try again.');
+      showAlert('Update Failed', err?.message || 'Could not update profile. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -133,7 +134,8 @@ export function ProfileEditModal({ visible, onClose, onUpdated }: ProfileEditMod
               maxLength={100}
               editable={!saving}
               value={name}
-              onChangeText={setName}
+              onChangeText={value => { setName(value); setNameError(''); }}
+              error={nameError}
               placeholder="e.g. John Doe"
             />
 

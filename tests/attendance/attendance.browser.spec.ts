@@ -9,7 +9,7 @@ let script = '', css = '', qrImage = '';
 test.beforeAll(async () => {
   const root = process.cwd().replaceAll('\\', '/');
   const result = await build({
-    stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import Attendance from '${root}/apps/web/src/components/attendance/AttendancePanel'; import Tabs from '${root}/apps/web/src/components/courses/CourseTabs'; const theme={code:'ics',colors:{primary:'#FF7517'}}; createRoot(document.getElementById('root')).render(<><p>Illustrative test class · synthetic data</p><Tabs courseId='class' instituteCode='ics' theme={theme} isInstructor={!new URLSearchParams(location.search).has('studentTabs')} showParticipation={new URLSearchParams(location.search).has('participation')}/><Attendance courseId='class' admin={false}/></>);`, resolveDir: root, loader: 'tsx' },
+    stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import Attendance from '${root}/apps/web/src/components/attendance/AttendancePanel'; import Tabs from '${root}/apps/web/src/components/courses/CourseTabs'; import Dialogs from '${root}/apps/web/src/components/common/AppDialogs'; const theme={code:'ics',colors:{primary:'#FF7517'}}; createRoot(document.getElementById('root')).render(<><p>Illustrative test class · synthetic data</p><Tabs courseId='class' instituteCode='ics' theme={theme} isInstructor={!new URLSearchParams(location.search).has('studentTabs')} showParticipation={new URLSearchParams(location.search).has('participation')}/><Attendance courseId='class' admin={false}/><Dialogs/></>);`, resolveDir: root, loader: 'tsx' },
     bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json', nodePaths: [path.resolve('apps/web/node_modules')],
     plugins: [{ name: 'browser-runtime', setup(b: { onResolve: Function; onLoad: Function }) {
       b.onResolve({ filter: /^next\/(dynamic|link|navigation)$/ }, ({ path: name }: { path: string }) => ({ path: name, namespace: 'test' }));
@@ -21,7 +21,7 @@ test.beforeAll(async () => {
   qrImage = await webRequire('qrcode').toDataURL('Synthetic attendance QR - never valid for a real class');
   const postcss = webRequire('postcss'), tailwind = webRequire('@tailwindcss/postcss');
   const stylesheet = path.resolve('apps/web/src/app/globals.css');
-  const source = fs.readFileSync(stylesheet, 'utf8').replace('@import "tailwindcss";', '@import "tailwindcss" source(none);\n@source "../components/attendance";\n@source "../components/courses/CourseTabs.tsx";');
+  const source = fs.readFileSync(stylesheet, 'utf8').replace('@import "tailwindcss";', '@import "tailwindcss" source(none);\n@source "../components/attendance";\n@source "../components/courses/CourseTabs.tsx";\n@source "../components/common";');
   css = (await postcss([tailwind()]).process(source, { from: stylesheet })).css + '\n:root{--font-cdm-body:Arial;--font-sans:Arial;--institute-ink:color-mix(in srgb,#FF7517 58%,var(--text-primary))}';
 });
 function fixture(student = false) {
@@ -80,10 +80,12 @@ test('instructor starts an async session and explicitly acknowledges unverified 
   await page.getByRole('button', { name: 'Start this session', exact: true }).click();
   await expect.poll(() => posts.length).toBe(1);
   expect((posts[0].input as Record<string, unknown>).mode).toBe('ASYNCHRONOUS');
-  let warning = ''; page.once('dialog', dialog => { warning = dialog.message(); void dialog.accept(); });
   await page.getByRole('button', { name: 'Accept All', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Approve all requests?' });
+  await expect(confirmation).toContainText('Location was not checked');
+  await confirmation.getByRole('button', { name: 'Accept all', exact: true }).click();
   await expect.poll(() => posts.length).toBe(2);
-  expect(warning).toContain('Location was not checked'); expect(posts[1].acknowledgeUnverified).toBe(true);
+  expect(posts[1].acknowledgeUnverified).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: path.resolve(`tmp/attendance/instructor-${info.project.name}.png`), fullPage: true });
 });

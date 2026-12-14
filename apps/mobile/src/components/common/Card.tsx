@@ -17,6 +17,8 @@ export function Card({ title, subtitle, children, onPress, style, themedBorder =
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
   const useCalm = isIcsV2 || theme.code === 'ite';
+  // Children live in the inner content view, so layout rules in `style` must reach it too.
+  const { alignItems, justifyContent, gap } = StyleSheet.flatten(style) ?? {};
 
   const CardContent = (
     <View
@@ -33,7 +35,7 @@ export function Card({ title, subtitle, children, onPress, style, themedBorder =
           {subtitle && <Text style={[styles.subtitle, { color: useCalm ? theme.colors.textSecondary : theme.colors.sidebarMuted }]}>{subtitle}</Text>}
         </View>
       )}
-      <View style={[styles.content, useCalm && { padding: 16, paddingTop: title || subtitle ? 4 : 16 }]}>{children}</View>
+      <View style={[styles.content, useCalm && { padding: 16, paddingTop: title || subtitle ? 4 : 16 }, { alignItems, justifyContent, gap }]}>{children}</View>
     </View>
   );
 

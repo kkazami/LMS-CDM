@@ -43,6 +43,7 @@ import { toast } from "@/components/common/Toast";
 import { TableInspectorModal } from "@/components/admin/database/TableInspectorModal";
 import { BackupsPanel } from "@/components/admin/database/BackupsPanel";
 import { downloadApiFile } from "@/lib/client-download";
+import { isReadableError } from '@/lib/readable-error';
 
 interface TableInfo {
   name: string;
@@ -260,7 +261,7 @@ export default function AdminDatabaseClient({
       const { fileName } = await downloadApiFile(`/api/admin/database/export?model=${encodeURIComponent(modelName)}&format=json`, `${modelName.toLowerCase()}_export.json`);
       toast.success("Export ready", fileName);
     } catch (err) {
-      toast.error("Export failed", err instanceof Error ? err.message : "Could not export this table.");
+      toast.error("Export failed", isReadableError(err) ? err.message : "Could not export this table.");
     }
   };
 

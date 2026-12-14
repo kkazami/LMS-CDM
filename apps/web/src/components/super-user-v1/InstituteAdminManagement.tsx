@@ -8,6 +8,7 @@ import { requestError, useSuperUserData, type AdminResponse, type InstituteAdmin
 import styles from './super-user.module.css';
 import AdministratorEditor from './AdministratorEditor';
 import AnimatedCount from './AnimatedCount';
+import { appConfirm } from "@/components/common/AppDialogs";
 
 export default function InstituteAdminManagement({ institute, selectedId }: { institute: string; selectedId?: string }) {
   const base = `/api/super-user/${institute}/institute-admins`;
@@ -39,7 +40,7 @@ export default function InstituteAdminManagement({ institute, selectedId }: { in
   }
 
   async function changeStatus(account: InstituteAdmin) {
-    if (!window.confirm(account.isActive ? `Suspend ${account.name}? They will be signed out and will not be able to access the LMS.` : `Reactivate ${account.name}? They will be able to sign in once their login details are set up.`)) return;
+    if (!(await appConfirm({ title: account.isActive ? 'Suspend account?' : 'Reactivate account?', message: account.isActive ? `Suspend ${account.name}? They will be signed out and will not be able to access the LMS.` : `Reactivate ${account.name}? They will be able to sign in once their login details are set up.`, confirmLabel: account.isActive ? 'Suspend' : 'Reactivate', destructive: account.isActive }))) return;
     setBusy(true); report('');
     try {
       const response = await fetch(`${base}/${encodeURIComponent(account.id)}/${account.isActive ? 'suspend' : 'reactivate'}`, { method: 'POST' });

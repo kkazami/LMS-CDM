@@ -47,6 +47,7 @@ import {
   formatManilaTimeRange,
   formatTimeLabel,
 } from "@/lib/ibe-consultation/rules";
+import { isReadableError } from '@/lib/readable-error';
 
 interface StudentConsultationClientProps {
   studentName: string;
@@ -541,7 +542,7 @@ export default function StudentConsultationClient({
         setFormSuccess(null);
       }, 900);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to submit consultation request.");
+      setFormError(isReadableError(err) ? err.message : "Failed to submit consultation request.");
       setUploadProgress(0);
     } finally {
       setSubmittingRequest(false);

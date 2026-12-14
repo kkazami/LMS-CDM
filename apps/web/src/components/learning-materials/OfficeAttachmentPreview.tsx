@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { materialPreviewUrl } from '@/lib/material-preview';
+import { isReadableError } from '@/lib/readable-error';
 
 type Preview = { text: string; truncated: boolean };
 
@@ -23,7 +24,7 @@ export default function OfficeAttachmentPreview({ attachmentId }: { attachmentId
         if (!controller.signal.aborted) setPreview({ text: body.text, truncated: body.truncated === true });
       } catch (error) {
         if (!controller.signal.aborted) {
-          setError(signal.aborted ? 'The preview took too long to load.' : error instanceof Error ? error.message : 'The preview could not be opened.');
+          setError(signal.aborted ? 'The preview took too long to load.' : isReadableError(error) ? error.message : 'The preview could not be opened.');
         }
       }
     }

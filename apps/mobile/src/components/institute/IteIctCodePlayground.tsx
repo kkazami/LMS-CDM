@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -23,6 +22,7 @@ import {
   parsePlaygroundConsoleMessage,
   type PlaygroundConsoleEntry,
 } from '../../data/ite-ict-lab/rules';
+import { showAlert } from '../ui/AppDialog';
 
 type EditorTab = 'html' | 'css' | 'js';
 
@@ -106,7 +106,7 @@ export function IteIctCodePlayground({ onDirtyChange }: IteIctCodePlaygroundProp
     (exampleId: string) => {
       if (exampleId === selectedExampleId) return;
       if (isDirty) {
-        Alert.alert(
+        showAlert(
           'Discard Current Edits?',
           'Loading another starter example will replace your current code.',
           [
@@ -129,7 +129,7 @@ export function IteIctCodePlayground({ onDirtyChange }: IteIctCodePlaygroundProp
       runPreview(currentExample.html, currentExample.css, currentExample.js);
     };
     if (isDirty) {
-      Alert.alert(
+      showAlert(
         'Reset Code?',
         `Reset to the default "${currentExample.title}" snippet?`,
         [

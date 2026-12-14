@@ -21,27 +21,30 @@ export async function getAttendance(actor: AttendanceActor, courseId: string, pa
   return transaction(async tx => {
     const ctx = await access(tx, actor, courseId);
     await finalizeExpired(tx, courseId, now);
-    const student = ctx.role === 'STUDENT';
+    // Helpers read like students, plus the roster of sessions that are open right now.
+    const student = ctx.role !== 'MANAGER';
     const include = { records: { where: student ? { studentId: actor.id } : {}, include: recordInclude, orderBy: { student: { name: 'asc' as const } } } };
-    const active = await tx.attendanceSession.findMany({ where: { courseId, state: 'OPEN', ...(student ? { records: { some: { studentId: actor.id } } } : {}) }, include, orderBy: { opensAt: 'desc' } });
+    const activeInclude = ctx.role === 'HELPER' ? { records: { ...include.records, where: {} } } : include;
+    const active = await tx.attendanceSession.findMany({ where: { courseId, state: 'OPEN', ...(ctx.role === 'STUDENT' ? { records: { some: { studentId: actor.id } } } : {}) }, include: activeInclude, orderBy: { opensAt: 'desc' } });
     const previous = await tx.attendanceSession.findMany({ where: { courseId, state: { not: 'OPEN' }, ...(student ? { records: { some: { studentId: actor.id } } } : {}) }, include, orderBy: [{ opensAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 21 });
     const arrangements = ctx.policy.phase >= 2 ? await tx.attendanceArrangement.findMany({ where: { courseId, expiresAt: { gt: now }, ...(student ? { studentId: actor.id } : {}) }, select: { studentId: true } }) : [];
     const arranged = new Set(arrangements.map(item => item.studentId));
     const serialize = (s: typeof active[number]): SessionView => ({
       id: s.id, title: s.title, instructions: s.instructions, mode: s.mode, state: s.state, opensAt: s.opensAt.toISOString(), closesAt: s.closesAt.toISOString(), presentUntil: s.presentUntil.toISOString(), timezone: s.timezone, sessionDate: s.sessionDate, requiresLocation: s.requiresLocation, radius: s.radius, liveCodeEnabled: s.liveCodeEnabled, legalHold: ctx.isAdmin && s.legalHold,
-      records: s.records.map(r => ({ id: r.id, studentId: r.studentId, name: r.student.name, studentNumber: r.student.studentNumber, required: r.required, eligibilityReason: r.eligibilityReason, status: r.status, source: r.source, verification: r.verification, markedAt: r.markedAt?.toISOString() ?? null, presentUntil: r.presentUntil.toISOString(), revision: r.revision, approvedArrangement: arranged.has(r.studentId) })),
-      requests: s.records.flatMap(r => r.request ? [{ id: r.request.id, recordId: r.id, studentId: r.studentId, name: r.student.name, submittedAt: r.request.submittedAt.toISOString(), reason: r.request.reason, state: r.request.state, verification: r.request.verification, revision: r.request.revision, decisionReason: r.request.decisionReason, bulkEligible: bulkEligible(s.requiresLocation, r.request.verification) && (!r.status || r.source === 'AUTOMATIC'), approvedArrangement: arranged.has(r.studentId) }] : []),
+      records: s.records.map(r => { const hidden = student && r.studentId !== actor.id; return { id: r.id, studentId: r.studentId, name: r.student.name, studentNumber: hidden ? null : r.student.studentNumber, required: r.required, eligibilityReason: hidden ? '' : r.eligibilityReason, status: r.status, source: r.source, verification: hidden ? 'NOT_CHECKED' : r.verification, markedAt: r.markedAt?.toISOString() ?? null, presentUntil: r.presentUntil.toISOString(), revision: r.revision, approvedArrangement: arranged.has(r.studentId) }; }),
+      requests: s.records.flatMap(r => r.request && (!student || r.studentId === actor.id) ? [{ id: r.request.id, recordId: r.id, studentId: r.studentId, name: r.student.name, submittedAt: r.request.submittedAt.toISOString(), reason: r.request.reason, state: r.request.state, verification: r.request.verification, revision: r.request.revision, decisionReason: r.request.decisionReason, bulkEligible: bulkEligible(s.requiresLocation, r.request.verification) && (!r.status || r.source === 'AUTOMATIC'), approvedArrangement: arranged.has(r.studentId) }] : []),
     });
-    const enrollments = !student ? await tx.enrollment.findMany({ where: { courseId, status: 'APPROVED', student: { isActive: true } }, select: { student: { select: { id: true, name: true } } }, orderBy: { student: { name: 'asc' } } }) : [];
+    const enrollments = !student ? await tx.enrollment.findMany({ where: { courseId, status: 'APPROVED', student: { isActive: true } }, select: { student: { select: { id: true, name: true, role: true } } }, orderBy: { student: { name: 'asc' } } }) : [];
     const grants = ctx.role === 'MANAGER' && ctx.policy.phase >= 3 ? await tx.attendanceGrant.findMany({ where: { courseId } }) : [];
-    const staff = ctx.role === 'MANAGER' && ctx.policy.phase >= 3 ? await tx.user.findMany({ where: { instituteId: ctx.user.instituteId, isActive: true, role: { in: ['PROFESSOR', 'TEACHER', 'INSTRUCTOR'] } }, select: { id: true, name: true } }) : [];
+    // Helper candidates. The field keeps its old name so installed mobile builds keep working.
+    const staff = ctx.policy.phase >= 3 ? enrollments.filter(e => e.student.role === 'STUDENT').map(e => ({ id: e.student.id, name: e.student.name })) : [];
     const summaries = !student && ctx.policy.phase >= 3 ? await summariesForCourse(tx, courseId) : [];
     return {
-      asOf: now.toISOString(), course: { id: courseId, title: ctx.course.title, instituteCode: ctx.course.institute.code, archived: ctx.course.isArchived }, enabled: ctx.enabled, phase: ctx.policy.phase, role: ctx.role,
+      asOf: now.toISOString(), course: { id: courseId, title: ctx.course.title, instituteCode: ctx.course.institute.code, archived: ctx.course.isArchived }, enabled: ctx.enabled, phase: ctx.policy.phase, role: ctx.role, viewerId: actor.id,
       policy: ctx.isAdmin ? ctx.policy : { ...ctx.policy, privacyReview: '', pilotCourseIds: [] }, settings: student ? { ...ctx.settings, latitude: null, longitude: null } : ctx.settings,
       sessions: [...active, ...previous.slice(0, 20)].map(serialize), page, hasMore: previous.length > 20, summaries,
-      students: enrollments.map(e => ({ ...e.student, approvedArrangement: arranged.has(e.student.id) })),
-      helpers: grants.map(g => ({ id: g.id, userId: g.userId, name: staff.find(u => u.id === g.userId)?.name ?? 'Inactive helper' })), staff,
+      students: enrollments.map(e => ({ id: e.student.id, name: e.student.name, approvedArrangement: arranged.has(e.student.id) })),
+      helpers: grants.flatMap(g => { const helper = staff.find(u => u.id === g.userId); return helper ? [{ id: g.id, userId: g.userId, name: helper.name }] : []; }), staff,
     };
   });
 }

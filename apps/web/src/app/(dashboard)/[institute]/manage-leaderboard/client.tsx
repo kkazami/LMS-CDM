@@ -24,6 +24,7 @@ import type { InstituteTheme } from "@/lib/theme";
 import { toast } from "@/components/common/Toast";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
+import { appConfirm } from "@/components/common/AppDialogs";
 
 interface CourseOption {
   id: string;
@@ -362,7 +363,7 @@ export default function ManageLeaderboardClient({
   }
 
   async function handleDeleteRule(ruleId: string) {
-    if (!confirm("Are you sure you want to delete this reward rule?")) return;
+    if (!(await appConfirm({ title: 'Delete reward rule?', message: 'Are you sure you want to delete this reward rule?', confirmLabel: 'Delete rule', destructive: true }))) return;
     try {
       const res = await fetch(`/api/gamification/incentives?ruleId=${ruleId}`, {
         method: "DELETE",

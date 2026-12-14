@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, Trash2 } from 'lucide-react-native';
 import type { NoteItem } from '@lms/types';
@@ -14,6 +14,7 @@ import { fetchWithCache, friendlyError } from '../lib/cached-load';
 import { readStudentDraft, writeStudentDraft } from '../lib/student-drafts';
 import { hasRichFormatting, noteHtml, noteText } from '../lib/note-text';
 import { NOTES_CACHE_KEY, sortNotes } from './NotesListScreen';
+import { showAlert } from '../components/ui/AppDialog';
 
 type NoteDraft = { title: string; body: string };
 
@@ -135,7 +136,7 @@ export function NoteEditorScreen({ base }: { base: '/student' | '/teacher' }) {
     };
     const message = 'Delete this note? This cannot be undone.';
     if (Platform.OS === 'web') { if (typeof window === 'undefined' || window.confirm(message)) void run(); return; }
-    Alert.alert('Delete note', message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { void run(); } }]);
+    showAlert('Delete note', message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { void run(); } }]);
   }
 
   function discardDraft() {

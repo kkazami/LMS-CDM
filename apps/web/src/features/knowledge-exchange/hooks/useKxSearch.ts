@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { KxPostSummary } from "../types";
+import { isReadableError } from '@/lib/readable-error';
 
 export function useKxSearch(initialQuery = "", debounceMs = 300) {
   const [query, setQuery] = useState(initialQuery);
@@ -26,7 +27,7 @@ export function useKxSearch(initialQuery = "", debounceMs = 300) {
       const data = await res.json();
       setResults(data.posts || []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Search failed");
+      setError(isReadableError(err) ? err.message : "Search failed");
       setResults([]);
     } finally {
       setLoading(false);

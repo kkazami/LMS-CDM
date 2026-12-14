@@ -38,10 +38,13 @@ export default async function GradebookPage({ params, searchParams }: Props) {
   try { data = await getGradebookData(courseId, Number(search.page || 1)); }
   catch (error) {
     if (!(error instanceof AccessError) || ![400, 422].includes(error.status)) throw error;
-    return <WebOnlyGradebook><section role="alert" className="mx-auto max-w-2xl space-y-4 p-6">
-      <h1 className="text-xl font-semibold">Gradebook</h1><p>{error.message}</p>
-      <a className="mr-5 underline" href={`/${institute}/courses/${courseId}/gradebook`}>First page</a>
-      <a className="underline" href={`/api/courses/${courseId}/gradebook/export`}>Export complete CSV</a>
+    return <WebOnlyGradebook><section role="alert" className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 dark:border-white/10 dark:bg-[#141721]">
+      <h1 className="text-xl font-semibold text-slate-900 dark:text-[#F0F2F8]">Gradebook</h1>
+      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{error.message}</p>
+      <div className="mt-5 flex flex-wrap gap-3 text-sm font-semibold">
+        <a className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-4 text-slate-900 dark:border-white/15 dark:text-[#F0F2F8]" href={`/${institute}/courses/${courseId}/gradebook`}>First page</a>
+        <a className="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-white dark:bg-white dark:text-slate-900" href={`/api/courses/${courseId}/gradebook/export`}>Export complete CSV</a>
+      </div>
     </section></WebOnlyGradebook>;
   }
   const theme = getInstituteTheme(institute);

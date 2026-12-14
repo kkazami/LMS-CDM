@@ -48,6 +48,7 @@ import {
   ArrowRight,
   Lock,
 } from "lucide-react";
+import { isReadableError } from '@/lib/readable-error';
 
 export interface RejectionWarningInfo {
   isRejected: boolean;
@@ -251,7 +252,7 @@ export default function CodeLabScene({
           if (typeof data.submission.stateCheck?.sourceCode === "string" && !useCodeLabStore.getState().hasLocalDraft) updateCode(data.submission.stateCheck.sourceCode);
         }
       } catch (error) {
-        if (!controller.signal.aborted) setCompletionError(error instanceof Error ? error.message : "Unable to load progress. Reload this page.");
+        if (!controller.signal.aborted) setCompletionError(isReadableError(error) ? error.message : "Unable to load progress. Reload this page.");
       } finally {
         if (!controller.signal.aborted) setCompletionLoading(false);
       }
@@ -360,7 +361,7 @@ export default function CodeLabScene({
           void import("@/lib/confetti").then(({ fireLevelUpConfetti }) => fireLevelUpConfetti()).catch(() => {});
         }
       } catch (error) {
-        toast.error("Completion was not saved", error instanceof Error ? error.message : "Please try again.");
+        toast.error("Completion was not saved", isReadableError(error) ? error.message : "Please try again.");
       }
     } else if (computedScore < 60) {
       // Auto-reveal hint after first wrong attempt
@@ -446,7 +447,7 @@ export default function CodeLabScene({
     } catch (err: unknown) {
       if (activePractice.current !== controller) return;
       if (local && !controller.signal.aborted) setShowServerRun(true);
-      const message = err instanceof Error ? err.message : "Execution failed";
+      const message = isReadableError(err) ? err.message : "Execution failed";
       setConsoleOutput({
         stdout: null,
         stderr: message,
@@ -583,7 +584,7 @@ export default function CodeLabScene({
         setShowHint(true);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Evaluation failed";
+      const message = isReadableError(err) ? err.message : "Evaluation failed";
       setActiveTab("console");
       setTestResults([]);
       setHiddenResults([]);

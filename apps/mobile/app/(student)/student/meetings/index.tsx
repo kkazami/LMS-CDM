@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   Linking,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
@@ -41,6 +40,7 @@ import { iteType } from '../../../../src/lib/ite-design';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import type { ClassMeetingItem } from '@lms/api-client';
+import { showAlert } from '../../../../src/components/ui/AppDialog';
 
 type TabFilter = 'ALL' | 'LIVE' | 'UPCOMING' | 'PAST';
 
@@ -142,7 +142,7 @@ export default function StudentMeetingsScreen() {
       const targetUrl = (res?.joinUrl || meeting.joinUrl || '').trim();
 
       if (!targetUrl || !targetUrl.toLowerCase().startsWith('https://')) {
-        Alert.alert(
+        showAlert(
           'Invalid Meeting Link',
           'The link provided for this class meeting is not a secure https URL.'
         );
@@ -153,13 +153,13 @@ export default function StudentMeetingsScreen() {
       if (supported) {
         await Linking.openURL(targetUrl);
       } else {
-        Alert.alert(
+        showAlert(
           'Unable to Open Meeting Link',
           'No compatible application or browser was found to open this meeting link.'
         );
       }
     } catch (err: any) {
-      Alert.alert('Join Failed', formatMeetingError(err));
+      showAlert('Join Failed', formatMeetingError(err));
     } finally {
       setJoiningId(null);
     }

@@ -10,7 +10,6 @@ import {
   Switch,
   Linking,
   ActivityIndicator,
-  Alert,
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -54,6 +53,7 @@ import type {
   MeetingAttendanceResponse,
 } from '@lms/api-client';
 import type { Course } from '@lms/types';
+import { showAlert } from '../../../../src/components/ui/AppDialog';
 
 type TabFilter = 'ALL' | 'LIVE' | 'UPCOMING' | 'PAST';
 
@@ -267,7 +267,7 @@ export default function TeacherMeetingsScreen() {
 
       setCreateModalVisible(false);
       handleRefresh();
-      Alert.alert('Success', 'Class meeting has been created successfully.');
+      showAlert('Success', 'Class meeting has been created successfully.');
     } catch (err: any) {
       // Mirror the server's real error message on failure
       const serverMessage = err?.message || 'Failed to create meeting.';
@@ -279,7 +279,7 @@ export default function TeacherMeetingsScreen() {
 
   // Cancel Meeting
   const handleCancelMeeting = (meeting: ClassMeetingItem) => {
-    Alert.alert(
+    showAlert(
       'Cancel Meeting',
       `Are you sure you want to cancel "${meeting.title}"? Students will no longer be able to join.`,
       [
@@ -292,9 +292,9 @@ export default function TeacherMeetingsScreen() {
               setCancellingId(meeting.id);
               await api.meetings.cancel(meeting.id);
               handleRefresh();
-              Alert.alert('Meeting Cancelled', 'The meeting has been cancelled.');
+              showAlert('Meeting Cancelled', 'The meeting has been cancelled.');
             } catch (err: any) {
-              Alert.alert('Cancellation Failed', formatMeetingError(err));
+              showAlert('Cancellation Failed', formatMeetingError(err));
             } finally {
               setCancellingId(null);
             }
@@ -497,7 +497,7 @@ export default function TeacherMeetingsScreen() {
                 const url = (item.joinUrl || '').trim();
                 if (url && url.toLowerCase().startsWith('https://')) {
                   Linking.openURL(url).catch(() => {
-                    Alert.alert('Unable to open link', 'Please check your browser.');
+                    showAlert('Unable to open link', 'Please check your browser.');
                   });
                 }
               }}

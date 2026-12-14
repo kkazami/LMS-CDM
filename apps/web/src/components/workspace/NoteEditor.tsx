@@ -6,6 +6,7 @@ import type { Note } from "@/lib/lms-types";
 import { pastePlainText } from "@/lib/plain-text-paste";
 import { noteColorStyle, readNoteContent, writeChecklist, type ChecklistItem } from "./note-content";
 import styles from "./notes.module.css";
+import { isReadableError } from '@/lib/readable-error';
 
 const colors = [
   ["Paper", "#ffffff"], ["Honey", "#fef3c7"], ["Sky", "#dbeafe"],
@@ -93,7 +94,7 @@ export default function NoteEditor({ note, checklist, labels, busy, savedColor, 
     try {
       await onSave({ title: title.trim(), content, category: category.trim() || "General", color });
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Could not save the note.");
+      setError(isReadableError(problem) ? problem.message : "Could not save the note.");
     }
   }
 

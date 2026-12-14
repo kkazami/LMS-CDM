@@ -14,7 +14,6 @@ import {
   RefreshControl,
   TouchableOpacity,
   Modal,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import {
@@ -34,7 +33,6 @@ import {
   Trash2,
   ChevronDown,
 } from 'lucide-react-native';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
@@ -48,6 +46,7 @@ import { ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
 import { InstructorInbox } from '../../../../src/components/teacher/InstructorInbox';
 import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
 import { useAlertsStore } from '../../../../src/stores/alerts-store';
+import { showAlert, showToast } from '../../../../src/components/ui/AppDialog';
 
 interface EnrolledStudent {
   id: string;
@@ -257,15 +256,15 @@ export default function TeacherAlertsScreen() {
   // Send Broadcast
   const handleSendBroadcast = async () => {
     if (!modalCourseId) {
-      Alert.alert('Course Required', 'Please select a course for this broadcast.');
+      showAlert('Course Required', 'Please select a course for this broadcast.');
       return;
     }
     if (!broadcastMessage.trim()) {
-      Alert.alert('Message Required', 'Please enter your broadcast message.');
+      showAlert('Message Required', 'Please enter your broadcast message.');
       return;
     }
     if (scopeType === 'SELECT' && selectedStudentIds.size === 0) {
-      Alert.alert('Recipients Required', 'Please select at least 1 student or choose "Entire Class".');
+      showAlert('Recipients Required', 'Please select at least 1 student or choose "Entire Class".');
       return;
     }
 
@@ -275,7 +274,7 @@ export default function TeacherAlertsScreen() {
       await api.courses.broadcast(modalCourseId, broadcastMessage.trim(), broadcastCategory, scopeValue);
 
       try {
-        Burnt.toast({
+        showToast({
           title: 'Broadcast Dispatched',
           message:
             scopeType === 'ALL'
@@ -298,7 +297,7 @@ export default function TeacherAlertsScreen() {
         await loadCourseBroadcasts(modalCourseId);
       }
     } catch (err: any) {
-      Alert.alert('Broadcast Error', err?.message || 'Failed to dispatch broadcast.');
+      showAlert('Broadcast Error', err?.message || 'Failed to dispatch broadcast.');
     } finally {
       setSendingBroadcast(false);
     }
@@ -333,7 +332,7 @@ export default function TeacherAlertsScreen() {
       );
 
       try {
-        Burnt.toast({
+        showToast({
           title: 'Broadcast Updated',
           message: 'Changes saved to broadcast history.',
           preset: 'done',
@@ -347,7 +346,7 @@ export default function TeacherAlertsScreen() {
       setEditBroadcastMessage('');
       await loadCourseBroadcasts(selectedCourseId);
     } catch (err: any) {
-      Alert.alert('Update Failed', err?.message || 'Could not update broadcast.');
+      showAlert('Update Failed', err?.message || 'Could not update broadcast.');
     } finally {
       setSavingEditBroadcast(false);
     }
@@ -357,7 +356,7 @@ export default function TeacherAlertsScreen() {
   const handleDeleteBroadcast = (b: BroadcastItem) => {
     if (!selectedCourseId) return;
 
-    Alert.alert(
+    showAlert(
       'Delete Broadcast',
       'Are you sure you want to delete this broadcast? The broadcast alert will be removed for enrolled students.',
       [
@@ -369,7 +368,7 @@ export default function TeacherAlertsScreen() {
             try {
               await api.courses.deleteBroadcast(selectedCourseId, b.id);
               try {
-                Burnt.toast({
+                showToast({
                   title: 'Broadcast Deleted',
                   message: 'Broadcast removed from class history.',
                   preset: 'done',
@@ -379,7 +378,7 @@ export default function TeacherAlertsScreen() {
               }
               await loadCourseBroadcasts(selectedCourseId);
             } catch (err: any) {
-              Alert.alert('Delete Failed', err?.message || 'Could not delete broadcast.');
+              showAlert('Delete Failed', err?.message || 'Could not delete broadcast.');
             }
           },
         },

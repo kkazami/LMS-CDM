@@ -25,6 +25,7 @@ import {
   PLAYGROUND_EXAMPLES,
   DEFAULT_EXAMPLE,
 } from "@/lib/ict-lab/examples";
+import { appConfirm } from "@/components/common/AppDialogs";
 
 const LazyCodeMirrorEditor = dynamic(() => import("./CodeMirrorEditor"), {
   ssr: false,
@@ -166,15 +167,13 @@ export default function CodePlaygroundTab({ nonce }: CodePlaygroundTabProps = {}
     return () => window.clearTimeout(timer);
   }, [autoRun, htmlCode, cssCode, jsCode, runPreview]);
 
-  const handleSelectExample = (exampleId: string) => {
+  const handleSelectExample = async (exampleId: string) => {
     if (exampleId === selectedExampleId) return;
     const nextExample = PLAYGROUND_EXAMPLES.find((ex) => ex.id === exampleId);
     if (!nextExample) return;
 
     if (isDirty) {
-      const confirmed = window.confirm(
-        "You have modified the current code. Discard your edits and load the selected example?"
-      );
+      const confirmed = await appConfirm({ title: 'Discard your edits?', message: 'You have modified the current code. Discard your edits and load the selected example?', confirmLabel: 'Load example', destructive: true });
       if (!confirmed) return;
     }
 
@@ -185,11 +184,9 @@ export default function CodePlaygroundTab({ nonce }: CodePlaygroundTabProps = {}
     runPreview(nextExample.html, nextExample.css, nextExample.js);
   };
 
-  const handleResetCode = () => {
+  const handleResetCode = async () => {
     if (isDirty) {
-      const confirmed = window.confirm(
-        `Reset code to the default "${currentExample.title}" snippet? This will discard your current edits.`
-      );
+      const confirmed = await appConfirm({ title: 'Reset code?', message: `Reset code to the default "${currentExample.title}" snippet? This will discard your current edits.`, confirmLabel: 'Reset code', destructive: true });
       if (!confirmed) return;
     }
     setHtmlCode(currentExample.html);

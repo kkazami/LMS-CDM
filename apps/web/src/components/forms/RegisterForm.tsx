@@ -17,6 +17,7 @@ import { syncSessionToNative } from '@/lib/mobile-bridge';
 import GoogleSignIn from './GoogleSignIn';
 import styles from './login.module.css';
 import register from './register.module.css';
+import { isReadableError } from '@/lib/readable-error';
 
 export interface IteProgramOption {
   id: string;
@@ -126,7 +127,7 @@ export default function RegisterForm({
       syncSessionToNative(data.token, data.user);
       window.location.assign(data.redirectTo);
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Unable to register.');
+      setError(isReadableError(error) ? error.message : 'Unable to register.');
       setSaving(false);
     }
   }

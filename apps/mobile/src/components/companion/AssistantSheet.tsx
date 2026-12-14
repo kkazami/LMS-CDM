@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { fetch as expoFetch } from 'expo/fetch';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -24,6 +24,7 @@ import { TextInput } from '../ui/TextInput';
 import { CompanionSprite, type SpriteReaction } from './CompanionSprite';
 import { Markdown } from './Markdown';
 import { actionRoute } from './actions';
+import { showAlert } from '../ui/AppDialog';
 
 interface ChatMessage {
   id: string;
@@ -122,7 +123,7 @@ export function AssistantSheet() {
   };
 
   const deleteConversation = (cid: string, title: string) => {
-    Alert.alert('Delete chat?', `“${title}” will be removed from the app and the website.`, [
+    showAlert('Delete chat?', `“${title}” will be removed from the app and the website.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => {
         setHistory(h => h?.filter(c => c.id !== cid) ?? h);
@@ -133,7 +134,7 @@ export function AssistantSheet() {
   };
 
   const clearAll = () => {
-    Alert.alert('Delete all chats?', "This can't be undone.", [
+    showAlert('Delete all chats?', "This can't be undone.", [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete all', style: 'destructive', onPress: () => { setHistory([]); newChat(); void api.assistant.clearHistory().catch(() => {}); } },
     ]);

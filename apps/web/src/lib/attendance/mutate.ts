@@ -97,14 +97,16 @@ export async function mutateAttendance(actor: AttendanceActor, courseId: string,
       requireManager(ctx); if (input.action === 'GRANT') requireWritable(ctx, 3);
       if (input.action === 'GRANT') {
         const target = await tx.user.findUnique({ where: { id: input.userId } });
-        if (!target || !mayAdmitAccount(target) || target.instituteId !== ctx.user.instituteId || canonicalRole(target.role) !== 'INSTRUCTOR' || target.id === ctx.course.instructorId) throw new AccessError(400, 'Choose another active instructor in this institute.');
+        if (!target || !mayAdmitAccount(target) || target.instituteId !== ctx.user.instituteId || canonicalRole(target.role) !== 'STUDENT') throw new AccessError(400, 'Choose an enrolled student.');
+        const enrolled = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: target.id } } });
+        if (enrolled?.status !== 'APPROVED') throw new AccessError(400, 'Choose an enrolled student.');
         await tx.attendanceGrant.upsert({ where: { courseId_userId: { courseId, userId: target.id } }, create: { courseId, userId: target.id, createdById: actor.id }, update: {} });
       } else await tx.attendanceGrant.deleteMany({ where: { id: input.grantId, courseId } });
       await event(tx, { courseId, actorId: actor.id, action: input.action === 'GRANT' ? 'GRANT_HELPER' : 'REVOKE_HELPER' }, receivedAt);
       return { message: 'Attendance helper access updated.' };
     }
     if (input.action === 'CREATE_SESSION') {
-      requireStaff(ctx); requireWritable(ctx);
+      requireManager(ctx); requireWritable(ctx);
       const value = input.input;
       if (value.requiresLocation && (ctx.policy.phase < 2 || !ctx.policy.locationEnabled)) throw new AccessError(409, 'Location verification is not enabled for this institute.');
       const latitude = value.latitude ?? ctx.settings.latitude; const longitude = value.longitude ?? ctx.settings.longitude;
@@ -132,8 +134,8 @@ export async function mutateAttendance(actor: AttendanceActor, courseId: string,
       return { message: 'Retention hold updated.' };
     }
     if (input.action === 'END' || input.action === 'CANCEL' || input.action === 'REGENERATE') {
-      requireStaff(ctx);
-      if (input.action === 'CANCEL') requireManager(ctx); else requireWritable(ctx);
+      requireManager(ctx);
+      if (input.action !== 'CANCEL') requireWritable(ctx);
       if (input.action === 'REGENERATE') { if (s.state !== 'OPEN') throw new AccessError(409, 'This session has closed.'); await tx.attendanceSession.update({ where: { id: s.id }, data: { tokenVersion: { increment: 1 } } }); await event(tx, { courseId, sessionId: s.id, actorId: actor.id, action: 'REGENERATE' }, receivedAt); }
       else await closeSession(tx, courseId, s.id, receivedAt, actor.id, input.action === 'CANCEL');
       return { message: input.action === 'CANCEL' ? 'Session cancelled; it will not count toward attendance.' : input.action === 'END' ? 'Attendance closed.' : 'Old codes invalidated.' };
@@ -152,7 +154,11 @@ export async function mutateAttendance(actor: AttendanceActor, courseId: string,
       await tx.$queryRaw`SELECT id FROM "AttendanceRecord" WHERE id = ${input.recordId} AND "sessionId" = ${s.id} FOR UPDATE`;
       const r = await tx.attendanceRecord.findFirst({ where: { id: input.recordId, sessionId: s.id } });
       if (!r || r.revision !== input.revision) throw new AccessError(409, 'Attendance changed. Refresh before marking.');
-      if (ctx.role === 'HELPER' && r.status && r.source !== 'AUTOMATIC') throw new AccessError(403, 'Helpers cannot change an explicit attendance mark.');
+      if (ctx.role === 'HELPER') {
+        if (r.studentId === ctx.user.id) throw new AccessError(403, 'Helpers cannot mark their own attendance. Check in as usual.');
+        if (r.status && r.source !== 'AUTOMATIC') throw new AccessError(403, 'Helpers cannot change an explicit attendance mark.');
+        if (!r.required || input.status === 'EXCUSED' || await tx.attendanceRequest.count({ where: { recordId: r.id, state: 'PENDING' } })) throw new AccessError(403, 'Your instructor needs to handle this student.');
+      }
       await tx.attendanceRecord.update({ where: { id: r.id }, data: { status: input.status, required: true, eligibilityReason: '', source: 'MANUAL', markedAt: receivedAt, revision: { increment: 1 } } });
       await tx.attendanceRequest.updateMany({ where: { recordId: r.id, state: 'PENDING' }, data: { state: 'SUPERSEDED', decidedAt: receivedAt, revision: { increment: 1 } } });
       await event(tx, { courseId, sessionId: s.id, actorId: actor.id, studentId: r.studentId, action: 'MARK', beforeStatus: r.status, afterStatus: input.status, reason: input.reason, source: 'MANUAL', verification: r.verification }, receivedAt);
@@ -160,7 +166,7 @@ export async function mutateAttendance(actor: AttendanceActor, courseId: string,
       return { message: `Attendance marked ${input.status.toLowerCase()}.`, status: input.status };
     }
     if (input.action === 'DECIDE' || input.action === 'ACCEPT_ALL') {
-      requireStaff(ctx); if (ctx.policy.phase < 2) throw new AccessError(409, 'Attendance requests are not enabled.');
+      requireManager(ctx); if (ctx.policy.phase < 2) throw new AccessError(409, 'Attendance requests are not enabled.');
       if (input.action === 'ACCEPT_ALL' && !s.requiresLocation && !input.acknowledgeUnverified) throw new AccessError(400, 'Acknowledge that location was not checked.');
       const ids = input.action === 'DECIDE' ? [{ id: input.requestId, revision: input.revision }] : [...new Map(input.requests.map(r => [r.id, r])).values()].sort((a, b) => a.id.localeCompare(b.id));
       let skipped = 0;
@@ -183,7 +189,7 @@ export async function mutateAttendance(actor: AttendanceActor, courseId: string,
 }
 
 async function studentSubmission(tx: Tx, ctx: Context, s: AttendanceSession, input: Extract<Mutation, { action: 'CHECK_IN' | 'REQUEST' }>, now: Date): Promise<AttendanceMutationResult> {
-  if (ctx.role !== 'STUDENT') throw new AccessError(403, 'Only enrolled students can check in.');
+  if (ctx.role === 'MANAGER') throw new AccessError(403, 'Only enrolled students can check in.');
   requireWritable(ctx, input.action === 'REQUEST' ? 2 : 1);
   const current = await tx.attendanceRecord.findUnique({ where: { sessionId_studentId: { sessionId: s.id, studentId: ctx.user.id } } });
   if (!current) throw new AccessError(403, 'You are not on this session roster. Ask your instructor.');

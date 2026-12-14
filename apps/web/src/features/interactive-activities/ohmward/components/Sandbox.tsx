@@ -10,6 +10,7 @@ import { useDraftRecovery, INITIAL_DRAFT, type DraftSnapshot } from './DraftReco
 import { api } from './useAttempt';
 import { SensorExplorer } from './SensorExplorer';
 import { EMPTY_CONTROLLER } from '../domain/controller-preview';
+import { appConfirm } from "@/components/common/AppDialogs";
 const Workbench=dynamic(()=>import('../workbench/Workbench'),{ssr:false,loading:()=> <p role="status">Loading sandbox…</p>});
 const ControllerLab=dynamic(()=>import('./ControllerLab').then(module=>module.ControllerLab),{ssr:false,loading:()=> <p role="status">Loading controller sandbox…</p>});
 type SavedSandbox={revision:number;state:ResponseState;capabilities:{parts:GraphKind[];sensors:boolean}};
@@ -21,7 +22,7 @@ export function Sandbox(){
   const update=useCallback((patch:Partial<DraftSnapshot>)=>{entry.snapshot={...entry.snapshot,...patch};entry.listeners.forEach(listener=>listener());recovery.notify();},[entry,recovery]);
   const load=useCallback(async(replace=false)=>{
     if(entry.snapshot.busy)return;
-    if(replace&&entry.generation!==entry.saved&&!window.confirm('Replace unsaved sandbox work with the latest saved workspace?'))return;
+    if(replace&&entry.generation!==entry.saved){if(!(await appConfirm({ title: 'Replace unsaved work?', message: 'Replace unsaved sandbox work with the latest saved workspace?', confirmLabel: 'Replace', destructive: true }))||entry.snapshot.busy)return;}
     update({busy:true,error:''});const serial=entry.generation;
     try{
       await entry.queue;

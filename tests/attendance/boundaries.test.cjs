@@ -20,6 +20,7 @@ test('class access rejects other institutes, non-owning instructors, pending stu
     session: { findUnique: async () => ({ userId: 'student', createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 60000), user: { id: 'student', role, instituteId: 'ics', isActive: active, activationStatus: 'ACTIVE' } }) },
     course: { findUnique: async () => ({ id: 'class', instituteId: institute, instructorId: 'owner', institute: { code: institute, timezone: 'Asia/Manila', attendancePolicy: null }, attendanceSettings: null }) },
     enrollment: { findUnique: async () => ({ status: enrollment }) },
+    attendanceGrant: { findUnique: async () => null },
   });
   assert.equal((await access(mock(), actor, 'class')).role, 'STUDENT');
   for (const variant of [{ institute: 'ibe' }, { role: 'PROFESSOR' }, { enrollment: 'PENDING' }, { active: false }, { role: 'SUPER_USER' }]) await assert.rejects(access(mock(variant), actor, 'class'));
@@ -27,7 +28,8 @@ test('class access rejects other institutes, non-owning instructors, pending stu
 test('helper revocation during grant locking cannot leave an authorized helper context', async () => {
   const { access } = await compile("export { access } from './apps/web/src/lib/attendance/access.ts';", { db: {} });
   const tx = {
-    session: { findUnique: async () => ({ userId: 'helper', createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 60000), user: { id: 'helper', role: 'TEACHER', instituteId: 'ics', isActive: true, activationStatus: 'ACTIVE' } }) },
+    session: { findUnique: async () => ({ userId: 'helper', createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 60000), user: { id: 'helper', role: 'STUDENT', instituteId: 'ics', isActive: true, activationStatus: 'ACTIVE' } }) },
+    enrollment: { findUnique: async () => ({ status: 'APPROVED' }) },
     course: { findUnique: async () => ({ id: 'class', instituteId: 'ics', instructorId: 'owner', institute: { code: 'ics', timezone: 'Asia/Manila', attendancePolicy: { phase: 3, rollout: 'ENABLED' } } }) },
     attendanceGrant: { findUnique: async () => ({ id: 'grant' }) }, $queryRaw: async () => [],
   };

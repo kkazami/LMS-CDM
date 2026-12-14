@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { appConfirm } from "@/components/common/AppDialogs";
 type Account = { id: string; name: string; email: string; role: 'STUDENT' | 'INSTRUCTOR'; isActive: boolean };
 export default function LowerTierAccountManagement({ institute, selectedId }: { institute: string; selectedId?: string }) {
   const [accounts, setAccounts] = useState<Account[]>([]), [message, setMessage] = useState('Loading accounts…'), [busy, setBusy] = useState(false), [page, setPage] = useState(1), [totalPages, setTotalPages] = useState(1);
@@ -22,7 +23,7 @@ export default function LowerTierAccountManagement({ institute, selectedId }: { 
     } catch { setMessage('Update outcome could not be confirmed. Refresh before retrying.'); } finally { setBusy(false); }
   }
   async function status(account: Account) {
-    if (!window.confirm(`${account.isActive ? 'Suspend' : 'Reactivate'} ${account.name}?`)) return;
+    if (!(await appConfirm({ title: account.isActive ? 'Suspend account?' : 'Reactivate account?', message: `${account.isActive ? 'Suspend' : 'Reactivate'} ${account.name}?`, confirmLabel: account.isActive ? 'Suspend' : 'Reactivate', destructive: account.isActive }))) return;
     loadVersion.current++; setBusy(true);
     try { const response = await fetch(`${base}/${encodeURIComponent(account.id)}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive: !account.isActive }) });
       const body = await response.json(); if (!response.ok) { setMessage(body.error?.message ?? 'Status update unavailable.'); return; }

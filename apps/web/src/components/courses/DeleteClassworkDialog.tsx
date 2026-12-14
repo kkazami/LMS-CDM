@@ -6,6 +6,7 @@ import { Loader2, Trash2 } from 'lucide-react';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Button from '@/components/common/Button';
 import type { InstituteTheme } from '@/lib/theme';
+import { isReadableError } from '@/lib/readable-error';
 
 export default function DeleteClassworkDialog({ title, theme, onDelete, onDeleted, onClose }: {
   title: string;
@@ -27,7 +28,7 @@ export default function DeleteClassworkDialog({ title, theme, onDelete, onDelete
     if (inFlight.current) return;
     inFlight.current = true; setDeleting(true); setError('');
     try { await onDelete(); onDeleted(); }
-    catch (problem) { setError(problem instanceof Error ? problem.message : 'Classwork could not be deleted. Please try again.'); }
+    catch (problem) { setError(isReadableError(problem) ? problem.message : 'Classwork could not be deleted. Please try again.'); }
     finally { inFlight.current = false; setDeleting(false); }
   }
   if (typeof document === 'undefined') return null;

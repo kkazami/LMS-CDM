@@ -25,6 +25,7 @@ import FocusCompletionModal from "./FocusCompletionModal";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { toast, setFocusModeToastSuppression } from "@/components/common/Toast";
 import type { FocusContextType } from "@/lib/ite/focus/types";
+import { isReadableError } from '@/lib/readable-error';
 
 const SESSION_STORAGE_KEY = "ite_focus_session_state";
 
@@ -418,7 +419,7 @@ export default function FocusModeProvider({ children }: { children: ReactNode })
       );
     } catch (err) {
       console.error("Start focus session error:", err);
-      toast.error("Could not start Focus Mode", err instanceof Error ? err.message : "Network error");
+      toast.error("Could not start Focus Mode", isReadableError(err) ? err.message : "Network error");
       throw err;
     }
   }, []);

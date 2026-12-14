@@ -5,6 +5,7 @@ import { X, ShieldAlert, AlertTriangle } from "lucide-react";
 import Input from "@/components/common/Input";
 import type { InstituteTheme } from "@/lib/theme";
 import type { LMSUser } from "@/lib/admin-types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface RoleChangeModalProps {
   open: boolean;
@@ -46,7 +47,7 @@ export default function RoleChangeModal({
       onSuccess(data.message);
       handleClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred.");
+      setError(isReadableError(err) ? err.message : "An error occurred.");
     } finally {
       setLoading(false);
     }

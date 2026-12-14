@@ -6,6 +6,7 @@ import type { FlashcardDeck, FlashcardShareDetail, ReceivedFlashcardShare } from
 import Modal from "@/components/common/Modal";
 import FlashcardIcon from "@/components/icons/FlashcardIcon";
 import { panel, primaryButton, secondaryButton } from "./styles";
+import { isReadableError } from '@/lib/readable-error';
 
 interface SharedDecksPanelProps {
   /** Called with the student's own copy after they add a shared deck. */
@@ -57,7 +58,7 @@ export default function SharedDecksPanel({ onAdded, focus }: SharedDecksPanelPro
       setPreview(null);
       if (action === "add" && data.deck) onAdded(data.deck);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(isReadableError(err) ? err.message : "Something went wrong.");
       void load();
     } finally {
       setBusyId(null);
@@ -73,7 +74,7 @@ export default function SharedDecksPanel({ onAdded, focus }: SharedDecksPanelPro
       if (!res.ok) throw new Error(data.message || "This deck could not be opened.");
       setPreview(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "This deck could not be opened.");
+      setError(isReadableError(err) ? err.message : "This deck could not be opened.");
     } finally {
       setPreviewLoading(null);
     }

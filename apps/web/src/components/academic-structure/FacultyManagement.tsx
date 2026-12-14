@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { GraduationCap, Plus, UserRound } from 'lucide-react';
 import type { facultyDirectory } from '@/lib/academic-structure/faculty';
+import { isReadableError } from '@/lib/readable-error';
 type Directory = Awaited<ReturnType<typeof facultyDirectory>>;
 const field = 'mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-white/20 dark:bg-slate-900';
 const button = 'min-h-11 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 focus-visible:outline-2 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/5';
@@ -10,7 +11,7 @@ export default function FacultyManagement() {
     const [directory, setDirectory] = useState<Directory | null>(null), [programId, setProgramId] = useState(''), [message, setMessage] = useState('Loading ICS programs…'), [busy, setBusy] = useState(false), [creating, setCreating] = useState(false);
     const load = useCallback(async (signal?: AbortSignal) => {
         try { const r = await fetch('/api/institute-administration/faculty', { cache: 'no-store', signal }); const body = await r.json(); if (!r.ok) throw Error(body.message ?? 'Faculty directory unavailable.'); if (!signal?.aborted) { setDirectory(body); setProgramId(current => current || body.programs[0]?.id || ''); setMessage(''); } }
-        catch (e) { if (!signal?.aborted) { setDirectory(null); setMessage(e instanceof Error ? e.message : 'Faculty directory unavailable.'); } }
+        catch (e) { if (!signal?.aborted) { setDirectory(null); setMessage(isReadableError(e) ? e.message : 'Faculty directory unavailable.'); } }
     }, []);
     useEffect(() => { const c = new AbortController(); void load(c.signal); return () => c.abort(); }, [load]);
     const program = directory?.programs.find(p => p.id === programId);
@@ -23,7 +24,7 @@ export default function FacultyManagement() {
             const r = await fetch('/api/institute-administration/faculty/' + encodeURIComponent(program.id), { method: creating ? 'POST' : 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             const body = await r.json(); if (!r.ok) throw Error(body.message ?? 'The operation could not be confirmed. Refresh before retrying.');
             form.reset(); await load(); setMessage(creating ? 'Instructor created and assigned. The main chart now follows this designation.' : 'Designation updated. The main chart now follows this designation.');
-        } catch (e) { setMessage(e instanceof Error ? e.message : 'Save could not be confirmed. Refresh before retrying.'); }
+        } catch (e) { setMessage(isReadableError(e) ? e.message : 'Save could not be confirmed. Refresh before retrying.'); }
         finally { const secret = form.elements.namedItem('password'); if (secret instanceof HTMLInputElement) secret.value = ''; setBusy(false); }
     }
     return <section className="min-w-0 space-y-6"><Link className="text-sm underline" href="/ics/accounts">Back to accounts</Link><header><h1 className="text-2xl font-bold">ICS faculty &amp; Program Heads</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">Create an instructor or designate existing faculty for a specific program. Program Head is an instructor designation; it does not grant institute administration.</p></header>

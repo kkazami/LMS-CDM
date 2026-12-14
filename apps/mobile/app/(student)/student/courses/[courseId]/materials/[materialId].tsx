@@ -10,7 +10,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Platform,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -50,6 +49,7 @@ import { API_BASE_URL } from '../../../../../../src/lib/constants';
 import type { ClassworkItem, ClassworkAttachment, Course } from '@lms/types';
 import { ClassworkAttachments, ClassworkDescription } from '../../../../../../src/components/classwork/ClassworkAttachments';
 import { openSafeUrl } from '../../../../../../src/lib/open-link';
+import { showAlert } from '../../../../../../src/components/ui/AppDialog';
 
 interface AttachmentLoadState {
   loading: boolean;
@@ -309,7 +309,7 @@ export default function StudentMaterialReaderScreen() {
             UTI: 'public.item',
           });
         } else {
-          Alert.alert('File Saved', `File saved to device cache:\n${safeFileName}`);
+          showAlert('File Saved', `File saved to device cache:\n${safeFileName}`);
         }
       } catch (attErr: any) {
         console.warn('Attachment load failed:', attErr);

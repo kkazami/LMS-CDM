@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -36,6 +35,7 @@ import {
 import { useIteToolBackNavigation } from '../hooks/useIteToolBackNavigation';
 import { parseIctModule } from '../data/ite-ict-lab/rules';
 import type { IctLabModuleId } from '../data/ite-ict-lab/types';
+import { showAlert } from '../components/ui/AppDialog';
 
 const MODULE_CARDS: Array<{
   id: IctLabModuleId;
@@ -123,7 +123,7 @@ export function IteIctLabScreen() {
         setLanSection('standards');
         break;
       case 'confirm-discard-code':
-        Alert.alert(
+        showAlert(
           'Discard changes?',
           'You have unsaved edits in Code Playground. Leave and discard your changes?',
           [
@@ -154,7 +154,7 @@ export function IteIctLabScreen() {
         setCodeDirty(false);
       };
       if (activeModule === 'code-playground' && codeDirty) {
-        Alert.alert(
+        showAlert(
           'Discard changes?',
           'Switching modules will discard your unsaved Code Playground edits.',
           [

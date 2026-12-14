@@ -35,17 +35,19 @@ export async function access(tx: Tx, actor: AttendanceActor, courseId: string, l
   const enabled = policy.rollout === 'ENABLED' || policy.rollout === 'PILOT' && policy.pilotCourseIds.includes(courseId);
   const manager = canonical === 'ADMIN' || canonical === 'INSTRUCTOR' && course.instructorId === user.id;
   let role: 'MANAGER' | 'STUDENT' | 'HELPER' = manager ? 'MANAGER' : 'STUDENT';
-  if (!manager && canonical === 'INSTRUCTOR') {
-    const grant = policy.phase >= 3 ? await tx.attendanceGrant.findUnique({ where: { courseId_userId: { courseId, userId: user.id } } }) : null;
-    if (!grant) throw new AccessError(403, 'You do not have attendance access for this class.');
-    if (lockGrant) {
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "AttendanceGrant" WHERE id = ${grant.id} FOR SHARE`;
-      if (!locked.length) throw new AccessError(403, 'Your attendance access was revoked.');
-    }
-    role = 'HELPER';
-  } else if (!manager) {
+  if (!manager) {
+    if (canonical === 'INSTRUCTOR') throw new AccessError(403, 'You do not have attendance access for this class.');
     const enrollment = await tx.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: user.id } } });
     if (enrollment?.status !== 'APPROVED') throw new AccessError(403, 'You are not enrolled in this class.');
+    // A helper is an enrolled student (the class mayor or president) who can also take attendance.
+    const grant = canonical === 'STUDENT' && policy.phase >= 3 ? await tx.attendanceGrant.findUnique({ where: { courseId_userId: { courseId, userId: user.id } } }) : null;
+    if (grant) {
+      if (lockGrant) {
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "AttendanceGrant" WHERE id = ${grant.id} FOR SHARE`;
+        if (!locked.length) throw new AccessError(403, 'Your attendance access was revoked.');
+      }
+      role = 'HELPER';
+    }
   }
   return { user, course, policy, enabled, role, settings, isAdmin: canonical === 'ADMIN' };
 }

@@ -5,6 +5,7 @@ import { Check, Search, Send, Users, X } from "lucide-react";
 import type { FlashcardShareRecipient } from "@lms/types";
 import Modal from "@/components/common/Modal";
 import { field, primaryButton, secondaryButton } from "./styles";
+import { isReadableError } from '@/lib/readable-error';
 
 interface ShareDeckModalProps {
   open: boolean;
@@ -43,7 +44,7 @@ export default function ShareDeckModal({ open, deckId, deckTitle, cardCount, onC
         if (!res.ok) throw new Error(data.message || "Classmates could not be loaded.");
         setRecipients(data.recipients);
       } catch (err) {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Classmates could not be loaded.");
+        if (!controller.signal.aborted) setError(isReadableError(err) ? err.message : "Classmates could not be loaded.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -87,7 +88,7 @@ export default function ShareDeckModal({ open, deckId, deckTitle, cardCount, onC
       setSelected(new Map());
       setMessage("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The deck could not be shared.");
+      setError(isReadableError(err) ? err.message : "The deck could not be shared.");
     } finally {
       setSending(false);
     }

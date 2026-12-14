@@ -20,9 +20,10 @@ const bundle = await build({
     import Overview from '${root}/apps/web/src/components/super-user-v1/SuperUserOverview';
     import Courses from '${root}/apps/web/src/components/super-user-v1/InstituteCourseList';
     import Admins from '${root}/apps/web/src/components/super-user-v1/InstituteAdminManagement';
+    import Dialogs from '${root}/apps/web/src/components/common/AppDialogs';
     const segments=location.pathname.split('/');const institute=segments[1]||'ics';
     const screen=segments[3];const id=segments[4];
-    createRoot(document.getElementById('root')).render(<Shell institute={institute} userName='Alex Reyes'>{screen==='courses'?<Courses institute={institute} courseId={id} initialAssignment={new URLSearchParams(location.search).get('assignment')==='unassigned'?'unassigned':'all'}/>:screen==='institute-admins'?<Admins institute={institute} selectedId={id}/>:<Overview institute={institute}/>}</Shell>);
+    createRoot(document.getElementById('root')).render(<Shell institute={institute} userName='Alex Reyes'>{screen==='courses'?<Courses institute={institute} courseId={id} initialAssignment={new URLSearchParams(location.search).get('assignment')==='unassigned'?'unassigned':'all'}/>:screen==='institute-admins'?<Admins institute={institute} selectedId={id}/>:<Overview institute={institute}/>}<Dialogs/></Shell>);
   `, loader: 'tsx', resolveDir: path.resolve('apps/web') },
   bundle: true, write: false, outdir: 'out', jsx: 'automatic', tsconfig: 'apps/web/tsconfig.json', nodePaths: [path.resolve('apps/web/node_modules')],
   define: { 'process.env.NODE_ENV': '"production"' },
@@ -121,14 +122,14 @@ try {
     await page.locator('form').getByRole('button', { name: 'Add administrator', exact: true }).click();
     await visible(page.getByRole('link', { name: 'Sam Rivera', exact: true }));
     assert.deepEqual(requests.find(item => item.method === 'POST' && item.path.endsWith('/institute-admins')).body, { name: 'Sam Rivera', email: 'sam@example.invalid' });
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Reactivate Sam Rivera', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reactivate', exact: true }).click();
     await visible(page.getByRole('alert').getByText(/login details set up/));
-    page.once('dialog', dialog => dialog.dismiss());
     await page.getByRole('button', { name: 'Suspend Jamie Cruz', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(requests.filter(item => item.path.endsWith('/suspend')).length, 0);
-    page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', { name: 'Suspend Jamie Cruz', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Suspend', exact: true }).click();
     await visible(page.getByRole('button', { name: 'Reactivate Jamie Cruz', exact: true }));
     await screenshot('desktop-administrators');
     await page.getByRole('searchbox', { name: 'Search administrators' }).fill('sam@');

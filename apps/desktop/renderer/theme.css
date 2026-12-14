@@ -1,0 +1,29 @@
+/* Shared colours for the desktop's own pages: institute accent, light and dark. */
+:root {
+  --accent: #FF7517;
+  --accent-ink: #161616;
+  --canvas: #0d0f17;
+  --surface: #141824;
+  --line: rgba(255, 255, 255, 0.08);
+  --heading: #FFFFFF;
+  --text: #D5D9E4;
+  --muted: #A3AABD;
+  --faint: #8089A0;
+  --shadow: rgba(0, 0, 0, 0.45);
+}
+
+:root[data-institute="ibe"] { --accent: #D4A017; }
+:root[data-institute="ite"] { --accent: #2563EB; --accent-ink: #FFFFFF; }
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --canvas: #F7F8FA;
+    --surface: #FFFFFF;
+    --line: #E2E8F0;
+    --heading: #0F172A;
+    --text: #334155;
+    --muted: #475569;
+    --faint: #64748B;
+    --shadow: rgba(15, 23, 42, 0.12);
+  }
+}

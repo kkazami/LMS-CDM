@@ -14,6 +14,7 @@ import { responseComplete, stepSchema } from '@/lib/labs/schema';
 import { labRequest, labStatusLabel, type LabAssignment, type LabAttempt, type LabResponse, type LabSubmission } from './types';
 import { readNativeDraft, writeNativeDraft, nativeDraftKey } from '@/lib/native-draft';
 import { useNativeDraftOwner } from '@/hooks/useNativeDraftOwner';
+import { isReadableError } from '@/lib/readable-error';
 
 const theme = getInstituteTheme('ics');
 const input = 'w-full rounded-xl border border-slate-300 bg-transparent px-3 py-2.5 text-sm dark:border-slate-600 [color-scheme:light] dark:[color-scheme:dark] [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-900 dark:[&>option]:text-slate-100';
@@ -123,7 +124,7 @@ export default function LabRunner({ courseId, assignmentId, canReview, initialSt
   }, [base, canReview, selectedAttempt, studentFilter, queuePage, applyAttempt]);
   useEffect(() => {
     const run = ++refreshRun.current; setRefreshing(true);
-    void load().catch(e => reportError(e instanceof Error ? e.message : 'Unable to load this lab.')).finally(() => { setLoading(false); if (run === refreshRun.current) setRefreshing(false); });
+    void load().catch(e => reportError(isReadableError(e) ? e.message : 'Unable to load this lab.')).finally(() => { setLoading(false); if (run === refreshRun.current) setRefreshing(false); });
   }, [load, reportError]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   useEffect(() => {
@@ -151,7 +152,7 @@ export default function LabRunner({ courseId, assignmentId, canReview, initialSt
       }
       setSaveState('All changes saved');
     };
-    saving.current = work().catch(e => { setSaveState('Save failed · your edits are still here'); reportError(e instanceof Error ? e.message : 'Save failed.'); throw e; }).finally(() => { saving.current = null; });
+    saving.current = work().catch(e => { setSaveState('Save failed · your edits are still here'); reportError(isReadableError(e) ? e.message : 'Save failed.'); throw e; }).finally(() => { saving.current = null; });
     return saving.current;
   }
   function change(stepId: string, answer: LabResponse['answer']) {
@@ -164,7 +165,7 @@ export default function LabRunner({ courseId, assignmentId, canReview, initialSt
   async function action(work: () => Promise<void>) {
     setBusy(true); setErrorMessage('');
     try { if (draftConflicts.length) throw new Error('Review the recovered draft conflicts before submitting.'); if (timer.current) clearTimeout(timer.current); await drain(); await work(); }
-    catch (e) { reportError(e instanceof Error ? e.message : 'The request failed.'); }
+    catch (e) { reportError(isReadableError(e) ? e.message : 'The request failed.'); }
     finally { setBusy(false); }
   }
   async function mutate(kind: string, payload: Record<string, unknown>) {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { InstituteTheme } from "@/lib/theme";
 import { toast } from "@/components/common/Toast";
 import { downloadApiFile } from "@/lib/client-download";
+import { isReadableError } from '@/lib/readable-error';
 
 export interface BackupRunInfo {
   id: string;
@@ -106,7 +107,7 @@ export function BackupsPanel({
       toast.success("Backup completed", `${data.backup.rowCount.toLocaleString()} records saved (${size(data.backup.sizeBytes)}).`);
       window.electronAPI?.notify?.({ title: "Backup completed", body: `${data.backup.rowCount.toLocaleString()} records saved.` });
     } catch (e) {
-      toast.error("Backup failed", e instanceof Error ? e.message : "The backup could not be created.");
+      toast.error("Backup failed", isReadableError(e) ? e.message : "The backup could not be created.");
     } finally {
       setCreating(false);
       load();
@@ -124,7 +125,7 @@ export function BackupsPanel({
       const { fileName } = await downloadApiFile(`/api/admin/database/backup?download=${encodeURIComponent(b.id)}`, `${instituteCode}-backup.json.gz`);
       toast.success("Backup downloaded", fileName);
     } catch (e) {
-      toast.error("Download failed", e instanceof Error ? e.message : "Could not download the backup.");
+      toast.error("Download failed", isReadableError(e) ? e.message : "Could not download the backup.");
     } finally {
       setBusyId(null);
     }
@@ -139,7 +140,7 @@ export function BackupsPanel({
       if (data.verified) toast.success("Integrity verified", "The archive matches its SHA-256 checksum.");
       else toast.error("Checksum mismatch", "This archive appears damaged. Do not restore from it.");
     } catch (e) {
-      toast.error("Verification failed", e instanceof Error ? e.message : "Could not verify the backup.");
+      toast.error("Verification failed", isReadableError(e) ? e.message : "Could not verify the backup.");
     } finally {
       setBusyId(null);
     }
@@ -153,7 +154,7 @@ export function BackupsPanel({
       if (!res.ok) throw new Error(data.message);
       setPreview({ backup: b, data });
     } catch (e) {
-      toast.error("Preview failed", e instanceof Error ? e.message : "Could not prepare the restore preview.");
+      toast.error("Preview failed", isReadableError(e) ? e.message : "Could not prepare the restore preview.");
     } finally {
       setBusyId(null);
     }
@@ -173,7 +174,7 @@ export function BackupsPanel({
       toast.success("Restore completed", data.message);
       setPreview(null);
     } catch (e) {
-      toast.error("Restore failed", e instanceof Error ? e.message : "No changes were made.");
+      toast.error("Restore failed", isReadableError(e) ? e.message : "No changes were made.");
     } finally {
       setRestoring(false);
     }

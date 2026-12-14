@@ -10,6 +10,7 @@ import { triggerNativeHaptic, syncSessionToNative } from "@/lib/mobile-bridge";
 import type { InstituteTheme } from "@/lib/theme";
 import styles from "./login.module.css";
 import GoogleSignIn from "./GoogleSignIn";
+import { isReadableError } from '@/lib/readable-error';
 
 type LoginFormValues = {
   identifier: string;
@@ -134,7 +135,7 @@ export default function LoginForm({
     } catch (error) {
       triggerNativeHaptic("error");
       setErrorMessage(
-        error instanceof Error ? error.message : "Unable to sign in."
+        isReadableError(error) ? error.message : "Unable to sign in."
       );
     } finally {
       setIsSubmitting(false);

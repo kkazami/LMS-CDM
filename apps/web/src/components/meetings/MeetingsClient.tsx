@@ -26,6 +26,8 @@ import AttendanceModal from "./AttendanceModal";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { groupMeetingsByManilaDay, formatMeetingAttendeesCount } from "@/lib/ite/meetings/pure-logic";
 import type { MeetingItemDto, MeetingStatus } from "@/lib/ite/meetings/types";
+import { toast } from "@/components/common/Toast";
+import { isReadableError } from '@/lib/readable-error';
 
 interface CourseOption {
   id: string;
@@ -128,7 +130,7 @@ export default function MeetingsClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.message || "Failed to join meeting.");
+        toast.error("Could not join", data.message || "Failed to join meeting.");
         return;
       }
 
@@ -145,7 +147,7 @@ export default function MeetingsClient({
       );
       setStatusMessage("Meeting link opened in a new tab.");
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Error joining meeting.");
+      toast.error("Could not join", isReadableError(err) ? err.message : "Error joining meeting.");
     } finally {
       setJoiningMeetingId(null);
     }
@@ -162,13 +164,13 @@ export default function MeetingsClient({
       });
       const updated = await res.json();
       if (!res.ok) {
-        alert(updated.message || "Failed to start meeting.");
+        toast.error("Meeting not started", updated.message || "Failed to start meeting.");
         return;
       }
       setMeetings((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       setStatusMessage(`Started meeting: "${meeting.title}" is now LIVE.`);
     } catch {
-      alert("Error starting meeting.");
+      toast.error("Meeting not started", "Error starting meeting.");
     } finally {
       setIsActionSubmitting(false);
     }
@@ -186,14 +188,14 @@ export default function MeetingsClient({
       });
       const updated = await res.json();
       if (!res.ok) {
-        alert(updated.message || "Failed to end meeting.");
+        toast.error("Meeting not ended", updated.message || "Failed to end meeting.");
         return;
       }
       setMeetings((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       setStatusMessage(`Ended meeting: "${meetingToEnd.title}".`);
       setMeetingToEnd(null);
     } catch {
-      alert("Error ending meeting.");
+      toast.error("Meeting not ended", "Error ending meeting.");
     } finally {
       setIsActionSubmitting(false);
     }
@@ -211,14 +213,14 @@ export default function MeetingsClient({
       });
       const updated = await res.json();
       if (!res.ok) {
-        alert(updated.message || "Failed to cancel meeting.");
+        toast.error("Meeting not cancelled", updated.message || "Failed to cancel meeting.");
         return;
       }
       setMeetings((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       setStatusMessage(`Cancelled meeting: "${meetingToCancel.title}".`);
       setMeetingToCancel(null);
     } catch {
-      alert("Error cancelling meeting.");
+      toast.error("Meeting not cancelled", "Error cancelling meeting.");
     } finally {
       setIsActionSubmitting(false);
     }

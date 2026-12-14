@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { InstituteTheme } from "@/lib/theme";
 import type { UserRole } from "@/lib/admin-types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface SecurityToolsClientProps {
   theme: InstituteTheme;
@@ -160,7 +161,7 @@ export default function SecurityToolsClient({ theme, instituteCode }: SecurityTo
       setOverview(data.overview);
       setPolicies(data.policies);
     } catch (err) {
-      setOverviewError(err instanceof Error ? err.message : "Error fetching security metrics.");
+      setOverviewError(isReadableError(err) ? err.message : "Error fetching security metrics.");
     } finally {
       setOverviewLoading(false);
     }
@@ -190,7 +191,7 @@ export default function SecurityToolsClient({ theme, instituteCode }: SecurityTo
       setSessionTotal(data.total || 0);
       setSessionTotalPages(data.totalPages || 1);
     } catch (err) {
-      setSessionsError(err instanceof Error ? err.message : "Error fetching sessions.");
+      setSessionsError(isReadableError(err) ? err.message : "Error fetching sessions.");
     } finally {
       setSessionsLoading(false);
     }
@@ -275,7 +276,7 @@ export default function SecurityToolsClient({ theme, instituteCode }: SecurityTo
       fetchSessions();
       fetchOverview();
     } catch (err) {
-      setNotification({ type: "error", message: err instanceof Error ? err.message : "Error revoking session." });
+      setNotification({ type: "error", message: isReadableError(err) ? err.message : "Error revoking session." });
     } finally {
       setActionInProgress(false);
     }
@@ -299,7 +300,7 @@ export default function SecurityToolsClient({ theme, instituteCode }: SecurityTo
       fetchSessions();
       fetchOverview();
     } catch (err) {
-      setNotification({ type: "error", message: err instanceof Error ? err.message : "Error revoking user sessions." });
+      setNotification({ type: "error", message: isReadableError(err) ? err.message : "Error revoking user sessions." });
     } finally {
       setActionInProgress(false);
     }
@@ -330,7 +331,7 @@ export default function SecurityToolsClient({ theme, instituteCode }: SecurityTo
       fetchSessions();
       fetchOverview();
     } catch (err) {
-      setNotification({ type: "error", message: err instanceof Error ? err.message : "Error during emergency lockout." });
+      setNotification({ type: "error", message: isReadableError(err) ? err.message : "Error during emergency lockout." });
     } finally {
       setActionInProgress(false);
     }
@@ -355,7 +356,7 @@ export default function SecurityToolsClient({ theme, instituteCode }: SecurityTo
       if (accountQuery) searchAccounts(accountQuery);
       if (activeTab === "sessions") fetchSessions();
     } catch (err) {
-      setNotification({ type: "error", message: err instanceof Error ? err.message : "Failed to change status." });
+      setNotification({ type: "error", message: isReadableError(err) ? err.message : "Failed to change status." });
     } finally {
       setActionInProgress(false);
     }

@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   XCircle,
 } from 'lucide-react-native';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';

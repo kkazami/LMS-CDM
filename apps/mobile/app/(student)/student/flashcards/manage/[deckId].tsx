@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Layers, Pencil, Plus, Share2, Trash2 } from 'lucide-react-native';
 import type { FlashcardCard } from '@lms/types';
@@ -14,6 +14,7 @@ import { fetchWithCache, friendlyError } from '../../../../../src/lib/cached-loa
 import { setCachedData } from '../../../../../src/lib/offline-storage';
 import { readStudentDraft, writeStudentDraft } from '../../../../../src/lib/student-drafts';
 import { isIcsUser } from '../../../../../src/lib/ite-eligibility';
+import { showAlert } from '../../../../../src/components/ui/AppDialog';
 
 type CardDraft = { front: string; back: string; hint: string };
 const empty: CardDraft = { front: '', back: '', hint: '' };
@@ -110,7 +111,7 @@ export default function ManageDeckCardsScreen() {
     };
     const message = 'Delete this card? Its review progress will be removed too.';
     if (Platform.OS === 'web') { if (typeof window === 'undefined' || window.confirm(message)) void run(); return; }
-    Alert.alert('Delete card', message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { void run(); } }]);
+    showAlert('Delete card', message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { void run(); } }]);
   }
 
   return (

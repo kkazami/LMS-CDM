@@ -17,6 +17,7 @@ import CompanionSprite, { type SpriteReaction } from "./CompanionSprite";
 import { useCompanion } from "./CompanionProvider";
 import { actionHref } from "./actions";
 import Markdown from "./Markdown";
+import { appConfirm } from "@/components/common/AppDialogs";
 
 interface ChatMessage {
   id: string;
@@ -168,7 +169,7 @@ export default function AssistantPanel() {
   };
 
   const clearAll = async () => {
-    if (!window.confirm("Delete all of your chats? This can't be undone.")) return;
+    if (!(await appConfirm({ title: 'Delete all chats?', message: "This can't be undone.", confirmLabel: 'Delete all', destructive: true }))) return;
     setHistory([]);
     newChat();
     await fetch("/api/assistant/conversations", { method: "DELETE" }).catch(() => {});

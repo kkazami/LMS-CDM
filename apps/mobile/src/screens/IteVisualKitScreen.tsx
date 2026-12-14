@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Pressable,
   RefreshControl,
@@ -59,6 +58,7 @@ import {
   shufflePartNames,
 } from '../data/ite-visual-kit/rules';
 import type { BestScoresPayload, Diagram, ScienceArea } from '../data/ite-visual-kit/types';
+import { showAlert } from '../components/ui/AppDialog';
 
 type VisualMode = 'explore' | 'label';
 type AreaFilter = 'ALL' | ScienceArea;
@@ -284,7 +284,7 @@ export function IteVisualKitScreen() {
     try {
       await Linking.openURL(url);
     } catch {
-      Alert.alert('Unable to Open Link', url);
+      showAlert('Unable to Open Link', url);
     }
   }, []);
 

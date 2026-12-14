@@ -43,6 +43,7 @@ import QuestionBankDrawer from "./QuestionBankDrawer";
 import AiQuestionModal from "./AiQuestionModal";
 import type { FormData, FormQuestionData, QuestionType } from "@/types/forms";
 import type { InstituteTheme } from "@/lib/theme";
+import { isReadableError } from '@/lib/readable-error';
 
 function scheduleDate(value: Date | string) {
   return new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -121,7 +122,7 @@ export default function FormBuilder({
         } catch (error) {
           failedPatches.current.set(url, { ...fields, ...failedPatches.current.get(url) });
           setLastSaved(null);
-          setValidationErrors([error instanceof Error ? error.message : 'Unable to save changes.']);
+          setValidationErrors([isReadableError(error) ? error.message : 'Unable to save changes.']);
         }
       }));
       await writeQueue.current;
@@ -211,7 +212,7 @@ export default function FormBuilder({
       setLastSaved(new Date());
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
     }
   };
 
@@ -247,7 +248,7 @@ export default function FormBuilder({
       }
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
     } finally {
       setIsSaving(false);
     }
@@ -294,7 +295,7 @@ export default function FormBuilder({
       }
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
     } finally {
       setIsSaving(false);
     }
@@ -311,7 +312,7 @@ export default function FormBuilder({
       setLastSaved(new Date());
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
     }
   };
 
@@ -325,7 +326,7 @@ export default function FormBuilder({
       return true;
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
       return false;
     }
   };
@@ -350,7 +351,7 @@ export default function FormBuilder({
       }
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
       throw err;
     }
   };
@@ -373,7 +374,7 @@ export default function FormBuilder({
         }
       } catch (err) {
         setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
         throw new Error("The insert could not be completed. Some questions may already be saved. Keep your draft and reload the builder to check before inserting again.");
       }
     }
@@ -428,7 +429,7 @@ export default function FormBuilder({
       }
     } catch (err) {
       setLastSaved(null);
-      setValidationErrors([err instanceof Error ? err.message : "Unable to save. Try again."]);
+      setValidationErrors([isReadableError(err) ? err.message : "Unable to save. Try again."]);
       setValidationErrors(["Publishing could not be confirmed. Your draft is saved; retry publishing to check its status."]);
       setDialog("errors");
     } finally {

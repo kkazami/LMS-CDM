@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Note } from "@/lib/lms-types";
+import { isReadableError } from '@/lib/readable-error';
 
 const endpoint = "/api/workspace/notes";
 type NoteFields = Pick<Note, "title" | "content" | "category" | "color" | "pinned" | "archived">;
@@ -50,7 +51,7 @@ function useNotesState(userId?: string) {
     setLoadError("");
     const pending = Promise.resolve(writing.current).catch(() => undefined)
       .then(async () => setNotes(await request<Note[]>("GET")))
-      .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : "Could not load notes."))
+      .catch((error: unknown) => setLoadError(isReadableError(error) ? error.message : "Could not load notes."))
       .finally(() => { loading.current = null; });
     loading.current = pending;
     return pending;

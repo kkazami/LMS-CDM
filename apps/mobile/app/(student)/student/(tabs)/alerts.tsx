@@ -10,7 +10,6 @@ import {
   RefreshControl,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Bell, CheckCheck, BookOpen, Award, Info, AlertTriangle, Trash2 } from 'lucide-react-native';
@@ -30,6 +29,7 @@ import { isIcsUser, isIteUser } from '../../../../src/lib/ite-eligibility';
 import { getOnPrimaryColor } from '../../../../src/lib/design-system';
 import { StudentAnnouncementsScreen } from '../../../../src/screens/StudentAnnouncementsScreen';
 import type { AppNotification } from '@lms/types';
+import { showAlert } from '../../../../src/components/ui/AppDialog';
 
 const sections = [
   { value: 'inbox', label: 'Inbox' },
@@ -124,7 +124,7 @@ export default function StudentAlertsScreen() {
   };
 
   const handleClearAll = () => {
-    Alert.alert(
+    showAlert(
       'Clear All Notifications',
       'Are you sure you want to delete all notifications? This cannot be undone.',
       [

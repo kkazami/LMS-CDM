@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { KxPostDetailData } from "../types";
+import { isReadableError } from '@/lib/readable-error';
 
 export function useKxPost(postId: string) {
   const [post, setPost] = useState<KxPostDetailData | null>(null);
@@ -20,7 +21,7 @@ export function useKxPost(postId: string) {
       const data = await res.json();
       setPost(data.post);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error loading post");
+      setError(isReadableError(err) ? err.message : "Error loading post");
     } finally {
       setLoading(false);
     }

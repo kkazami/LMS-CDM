@@ -11,7 +11,6 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -24,7 +23,6 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react-native';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../../../src/stores/auth-store';
 import { useTheme } from '../../../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../../../src/hooks/useResponsive';
@@ -44,6 +42,7 @@ import { ClassworkAttachments, ClassworkDescription } from '../../../../../../sr
 import { useMobilePresentation } from '../../../../../../src/components/presentation/MobilePresentation';
 import { isIcsUser } from '../../../../../../src/lib/ite-eligibility';
 import { schoolShortDate, schoolTime } from '../../../../../../src/lib/ics-calendar';
+import { showAlert, showToast } from '../../../../../../src/components/ui/AppDialog';
 
 export default function StudentAssignmentDetailScreen() {
   const { courseId, assignmentId } = useLocalSearchParams<{ courseId: string; assignmentId: string }>();
@@ -115,7 +114,7 @@ export default function StudentAssignmentDetailScreen() {
       (att) => !att.url || att.url.startsWith('file:') || att.url.startsWith('content:')
     );
     if (invalidAttachment) {
-      Alert.alert(
+      showAlert(
         'Upload Required',
         `The file "${invalidAttachment.fileName}" has not been uploaded to the server yet. Please re-attach it or remove it before turning in.`
       );
@@ -139,7 +138,7 @@ export default function StudentAssignmentDetailScreen() {
       await confirmReceipt(receipt.submission.id);
 
       try {
-        Burnt.toast({
+        showToast({
           title: 'Assignment Submitted!',
           message: 'Your work has been turned in.',
           preset: 'done',
@@ -151,7 +150,7 @@ export default function StudentAssignmentDetailScreen() {
       loadAssignment();
     } catch (err: any) {
       const serverMessage = err?.message || err?.error?.message || err?.bodyData?.message || err?.bodyData?.error;
-      Alert.alert('Submission Error', serverMessage || 'Could not submit assignment.');
+      showAlert('Submission Error', serverMessage || 'Could not submit assignment.');
     } finally {
       setSubmitting(false);
     }
@@ -160,7 +159,7 @@ export default function StudentAssignmentDetailScreen() {
   const handleUnsubmitAssignment = async () => {
     if (!assignment || !courseId || submitting || uploadProgress !== null) return;
 
-    Alert.alert('Unsubmit Assignment?', 'Your submission will be reverted to draft so you can update files.', [
+    showAlert('Unsubmit Assignment?', 'Your submission will be reverted to draft so you can update files.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Unsubmit',
@@ -172,7 +171,7 @@ export default function StudentAssignmentDetailScreen() {
             const receipt = await api.courses.submitAssignment(courseId, assignment.id, 'DRAFT', undefined, undefined, operationKey);
             await confirmReceipt(receipt.submission.id, 'DRAFT');
             try {
-              Burnt.toast({
+              showToast({
                 title: 'Draft Restored',
                 message: 'You may now replace your files.',
                 preset: 'done',
@@ -182,7 +181,7 @@ export default function StudentAssignmentDetailScreen() {
             }
             loadAssignment();
           } catch (err: any) {
-            Alert.alert('Error', err?.message || 'Could not unsubmit.');
+            showAlert('Error', err?.message || 'Could not unsubmit.');
           } finally {
             setSubmitting(false);
           }

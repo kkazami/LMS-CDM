@@ -19,6 +19,7 @@ import {
   type SubmissionType,
 } from "@/lib/practicum/rules";
 import { practicumFetch } from "./shared";
+import { isReadableError } from '@/lib/readable-error';
 
 export type UploadTarget =
   | { kind: "new"; placementId: string; type: SubmissionType }
@@ -174,7 +175,7 @@ export default function UploadDialog({ target, uploadsConfigured, onClose, onDon
         toast.success(isResubmit ? "Resubmitted" : "Submitted", "Your supervisor has been notified.");
         onDone(res.submission);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Submission failed. Please try again.");
+        setError(isReadableError(err) ? err.message : "Submission failed. Please try again.");
       } finally {
         submittingRef.current = false;
         setBusy(false);

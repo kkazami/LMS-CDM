@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, GraduationCap, UserRound, X, ArrowUpRight, UserPlus } from 'lucide-react';
 import type { readChart, programInstructorClasses } from '@/lib/academic-structure/programs';
+import { isReadableError } from '@/lib/readable-error';
 type Chart = Awaited<ReturnType<typeof readChart>>;
 type Member = Chart['members'][number];
 type Classes = Awaited<ReturnType<typeof programInstructorClasses>>;
@@ -20,7 +21,7 @@ export default function FacultyChart({ chart, instituteCode, onAddInstructor }: 
                 const body = await response.json();
                 if (!response.ok) throw Error(body.message ?? 'Classes unavailable.');
                 if (!controller.signal.aborted) setClasses(body);
-            } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Classes unavailable.'); }
+            } catch (e) { if (!controller.signal.aborted) setError(isReadableError(e) ? e.message : 'Classes unavailable.'); }
         })();
         return () => controller.abort();
     }, [selected, chart.program.id, chart.version]);

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { KxPostSummary, KxPostSortOption } from "../types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface UseKxPostsOptions {
   tag?: string;
@@ -44,7 +45,7 @@ export function useKxPosts(initialOptions: UseKxPostsOptions = {}) {
       setPage(data.page || 1);
       setTotalPages(data.totalPages || 1);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error loading posts");
+      setError(isReadableError(err) ? err.message : "Error loading posts");
     } finally {
       setLoading(false);
     }

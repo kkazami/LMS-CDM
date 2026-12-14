@@ -6,6 +6,7 @@ import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import type { InstituteTheme } from "@/lib/theme";
 import { ArrowLeft, CheckCircle2, RefreshCw, Mail, Edit3, ShieldAlert } from "lucide-react";
+import { isReadableError } from '@/lib/readable-error';
 
 type ForgotPasswordFormProps = {
   theme: InstituteTheme;
@@ -62,7 +63,7 @@ export default function ForgotPasswordForm({
       setCountdown(60);
       setStep(2);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "An error occurred.");
+      setErrorMessage(isReadableError(error) ? error.message : "An error occurred.");
     } finally {
       setIsSubmitting(false);
     }
@@ -90,7 +91,7 @@ export default function ForgotPasswordForm({
       }
       setCountdown(60);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not resend code.");
+      setErrorMessage(isReadableError(error) ? error.message : "Could not resend code.");
     } finally {
       setIsResending(false);
     }
@@ -128,7 +129,7 @@ export default function ForgotPasswordForm({
 
       setStep(3);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "An error occurred.");
+      setErrorMessage(isReadableError(error) ? error.message : "An error occurred.");
     } finally {
       setIsSubmitting(false);
     }

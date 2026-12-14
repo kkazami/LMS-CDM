@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { NotebookPen, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react-native';
 import type { NoteItem } from '@lms/types';
@@ -20,6 +20,7 @@ import { useAuthStore } from '../stores/auth-store';
 import { fetchWithCache, friendlyError } from '../lib/cached-load';
 import { setCachedData } from '../lib/offline-storage';
 import { noteText } from '../lib/note-text';
+import { showAlert } from '../components/ui/AppDialog';
 
 export const NOTES_CACHE_KEY = 'workspace_notes';
 
@@ -35,7 +36,7 @@ function confirmDelete(title: string, onConfirm: () => void) {
     if (typeof window === 'undefined' || window.confirm(message)) onConfirm();
     return;
   }
-  Alert.alert('Delete note', message, [
+  showAlert('Delete note', message, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: onConfirm },
   ]);

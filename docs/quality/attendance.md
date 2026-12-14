@@ -16,13 +16,13 @@ QR tokens rotate every 15 seconds. Transmission grace defaults to 30 seconds and
 
 ## Permissions
 
-Students see only their own records and requests. Primary instructors/admins manage settings, corrections, exports, arrangements and helper grants. Active same-institute instructor accounts may receive helper access. Helpers can read history, run/end sessions, mark unmarked students while open and decide pending requests (including after closure and eligible Accept All). They cannot edit completed marks, cancel sessions, export, manage arrangements, change policy or delegate access. Requests that conflict with an explicit mark require a primary-instructor correction.
+Students see only their own records and requests. Primary instructors/admins start and end sessions, manage settings, corrections, requests, exports, arrangements and helper grants. A helper is an approved student of the class, such as the class mayor or president. While a session is open, a helper can show the code, see that session's roster and mark unmarked required classmates Present, Tardy or Absent. A helper keeps normal student check-in and cannot mark themselves, excuse anyone, see or decide classmates' requests, mark a student with a pending request, start or end sessions, read past rosters or totals, or delegate access. Earlier grants to instructor accounts no longer give access.
 
 Instructor session rosters on web/native start with a search field instead of rendering the entire class. Name/student-ID searches show five matches per page, including previous/next controls, without changing server-side attendance records or marking permissions. Students still see their own results immediately. The web QR preview is compact; fullscreen expands it for classroom display.
 
 Responsive web class tabs have a borderless chevron toggle between icons and labels only below 768px when the full labels would overflow the available row. Fitting mobile rows and all desktop/laptop views show labels without a toggle. Overflowing mobile rows default to icons, while a saved browser preference takes precedence. Both modes stay on one vertically centered row. Compact icons share the available width; labeled tabs retain the original horizontal scrolling with the active tab brought into view and a fixed chevron. Icon links retain accessible names, titles, active-state indicators and pending badges. Attendance-only helpers still receive only their authorized tab.
 
-Helpers receive only an Approved arrangement label. No diagnosis or medical evidence is collected. Remote attendance and approvals without location are explicitly labelled; QR/device location are deterrents, not proof against relaying, account sharing or spoofed coordinates.
+Helpers do not see classmates' arrangement labels. No diagnosis or medical evidence is collected. Remote attendance and approvals without location are explicitly labelled; QR/device location are deterrents, not proof against relaying, account sharing or spoofed coordinates.
 
 ## Database and server configuration
 

@@ -29,6 +29,7 @@ import UserProfileModal from "./UserProfileModal";
 import BulkImportModal from "./BulkImportModal";
 import ResetPasswordModal from "./ResetPasswordModal";
 import RoleChangeModal from "./RoleChangeModal";
+import { isReadableError } from '@/lib/readable-error';
 
 type Tab = "students" | "instructors";
 
@@ -131,7 +132,7 @@ export default function AccountsManagementClient({
       showToast(data.message);
       fetchUsers();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to update status.", "error");
+      showToast(isReadableError(err) ? err.message : "Failed to update status.", "error");
     }
   }
 

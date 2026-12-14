@@ -8,10 +8,12 @@ interface ConfirmDialogProps {
   description: string;
   onClose: () => void;
   children: ReactNode;
+  /** Optional badge shown above the title. */
+  icon?: ReactNode;
 }
 
 /** Modal shell used by confirm prompts: dialog role, Esc, focus trap and focus return. */
-export default function ConfirmDialog({ title, description, onClose, children }: ConfirmDialogProps) {
+export default function ConfirmDialog({ title, description, onClose, children, icon }: ConfirmDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(true, onClose, panelRef);
 
@@ -27,6 +29,7 @@ export default function ConfirmDialog({ title, description, onClose, children }:
         tabIndex={-1}
         className="relative z-10 w-full max-w-sm bg-white dark:bg-[#1C2030] rounded-2xl shadow-2xl p-6 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-[#F1F5F9] outline-none"
       >
+        {icon}
         <h3 id="confirm-dialog-title" className="text-lg font-bold mb-2">
           {title}
         </h3>

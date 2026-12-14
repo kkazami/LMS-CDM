@@ -22,6 +22,7 @@ import type { KxTagSummary, KxPostType } from "../types";
 import { KX_VALIDATION } from "../constants";
 import { nativeDraftKey, readNativeDraft, writeNativeDraft, removeNativeDraft } from '@/lib/native-draft';
 import { useNativeDraftOwner } from '@/hooks/useNativeDraftOwner';
+import { isReadableError } from '@/lib/readable-error';
 
 interface KxAskFormProps {
   instituteCode: string;
@@ -198,7 +199,7 @@ export default function KxAskForm({
       removeNativeDraft(draftKey);
       router.push(`/${instituteCode}/knowledge-exchange/post/${data.post.id}`);
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "A network error occurred. Your draft is kept; retry to confirm the same post.");
+      setErrorMsg(isReadableError(error) ? error.message : "A network error occurred. Your draft is kept; retry to confirm the same post.");
       setIsSubmitting(false);
     }
   };

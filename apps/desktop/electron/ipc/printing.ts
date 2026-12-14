@@ -2,6 +2,7 @@ import { BrowserWindow, dialog } from 'electron';
 import * as fs from 'fs';
 import { defaultExportPath, showInFolder } from './file-system';
 import { notify } from './notifications';
+import { showAppDialog } from '../dialog';
 
 /** Prints the current page to PDF and saves it through a native Save dialog. */
 export async function printCurrentPageToPdf(win: BrowserWindow, options: { announce?: boolean } = {}):
@@ -22,7 +23,7 @@ export async function printCurrentPageToPdf(win: BrowserWindow, options: { annou
     return { success: true, path: result.filePath };
   } catch (err) {
     const message = (err as Error)?.message || 'Could not create the PDF';
-    if (options.announce) notify({ title: 'PDF export failed', body: message });
+    if (options.announce) showAppDialog(win, { kind: 'error', title: 'PDF export failed', message: 'The page could not be saved as a PDF. Check the destination folder and try again.' });
     return { success: false, error: message };
   }
 }

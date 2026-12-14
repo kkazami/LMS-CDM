@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { isReadableError } from '@/lib/readable-error';
 
 const primaryActionStyle = 'min-h-12 w-full rounded-lg bg-(--action-bg) px-4 py-3 text-sm font-semibold text-(--action-ink) enabled:hover:bg-(--action-hover) disabled:opacity-50';
 
@@ -17,7 +18,7 @@ export default function AdministratorMfaPage() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || 'Sign in again to continue.');
       if (active) { setEnrollment(body.enrollment); setReadyToComplete(Boolean(body.verified && !body.enrollment)); if (body.recoveryAcknowledgmentRequired) setError('Recovery codes are shown only once. If you no longer have them, sign in again to restart enrollment.'); }
-    }).catch(error => { if (active) setError(error instanceof Error ? error.message : 'Unable to load authenticator verification.'); });
+    }).catch(error => { if (active) setError(isReadableError(error) ? error.message : 'Unable to load authenticator verification.'); });
     return () => { active = false; };
   }, []);
   async function submit(action: 'enroll' | 'verify' | 'acknowledge' | 'complete') {
@@ -31,7 +32,7 @@ export default function AdministratorMfaPage() {
       if (body.secret) setSetup({ secret: body.secret, qr: body.qr });
       if (body.recoveryCodes) { setCodes(body.recoveryCodes); setSetup(null); setCode(''); }
       if (body.verified) { setReadyToComplete(true); setCode(''); await submit('complete'); }
-    } catch (error) { setError(error instanceof Error ? error.message : 'Verification failed.'); }
+    } catch (error) { setError(isReadableError(error) ? error.message : 'Verification failed.'); }
     finally { setBusy(false); }
   }
   function verify(event: FormEvent) { event.preventDefault(); void submit('verify'); }

@@ -33,6 +33,7 @@ import FeedbackThread from "./FeedbackThread";
 import { PlacementStatusBadge, SubmissionStatusBadge } from "./StatusBadges";
 import SubmissionPreview from "./SubmissionPreview";
 import { formatDate, practicumFetch } from "./shared";
+import { isReadableError } from '@/lib/readable-error';
 
 interface PlacementDetailClientProps {
   instituteCode: string;
@@ -96,7 +97,7 @@ function FeedbackForm({ submission, onSaved }: { submission: SubmissionDTO; onSa
       setDecision("COMMENT");
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send feedback.");
+      setError(isReadableError(err) ? err.message : "Could not send feedback.");
     } finally {
       setSaving(false);
     }
@@ -422,7 +423,7 @@ export default function PlacementDetailClient({
       router.push(`/${instituteCode}/practicum`);
       router.refresh();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not delete the placement.";
+      const msg = isReadableError(err) ? err.message : "Could not delete the placement.";
       setDeleteError(msg);
       toast.error("Could not delete the placement", msg);
     } finally {
@@ -441,7 +442,7 @@ export default function PlacementDetailClient({
       setConfirmStatus(null);
       router.refresh();
     } catch (err) {
-      toast.error("Could not update the placement", err instanceof Error ? err.message : undefined);
+      toast.error("Could not update the placement", isReadableError(err) ? err.message : undefined);
     } finally {
       setUpdating(false);
     }

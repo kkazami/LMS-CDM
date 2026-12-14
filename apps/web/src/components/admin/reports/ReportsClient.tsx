@@ -27,6 +27,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieCh
 import type { InstituteTheme } from "@/lib/theme";
 import type { AdminReport, ReportCatalogEntry, ReportSection, ReportType } from "@/lib/admin-reports/types";
 import { downloadApiFile } from "@/lib/client-download";
+import { isReadableError } from '@/lib/readable-error';
 
 const ICONS: Record<ReportType, LucideIcon> = {
   accounts: Users,
@@ -148,7 +149,7 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
         loadCatalog();
       } catch (e) {
         setResults((all) => ({ ...all, [t]: undefined }));
-        setErrors((all) => ({ ...all, [t]: e instanceof Error ? e.message : "The report could not be generated." }));
+        setErrors((all) => ({ ...all, [t]: isReadableError(e) ? e.message : "The report could not be generated." }));
       } finally {
         setLoadingType((current) => (current === t ? null : current));
       }
@@ -177,7 +178,7 @@ export default function ReportsClient({ theme, institute, defaultDays = 30 }: { 
       setToast({ kind: "ok", text: savedTo ? `Saved to ${savedTo}` : `Downloaded ${fileName}` });
       loadCatalog();
     } catch (e) {
-      setToast({ kind: "err", text: e instanceof Error ? e.message : "Export failed." });
+      setToast({ kind: "err", text: isReadableError(e) ? e.message : "Export failed." });
     } finally {
       setExporting(null);
     }

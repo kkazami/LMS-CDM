@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertCircle, ArrowRight, CheckCircle2, History, Loader2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import type { InstituteTheme } from "@/lib/theme";
 import { toast } from "@/components/common/Toast";
+import { isReadableError } from '@/lib/readable-error';
 
 type Value = boolean | number | string;
 
@@ -57,7 +58,7 @@ export default function SystemSettingsClient({ theme, institute, fields }: { the
       setData(body);
       setDraft(body.values);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load settings.");
+      setError(isReadableError(e) ? e.message : "Could not load settings.");
     }
   }, []);
 
@@ -93,7 +94,7 @@ export default function SystemSettingsClient({ theme, institute, fields }: { the
       setReviewing(false);
       await load();
     } catch (e) {
-      toast.error("Not applied", e instanceof Error ? e.message : "Settings were not saved.");
+      toast.error("Not applied", isReadableError(e) ? e.message : "Settings were not saved.");
     } finally {
       setApplying(false);
     }

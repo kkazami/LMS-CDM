@@ -6,6 +6,7 @@ import { useDialogA11y } from "@/hooks/useDialogA11y";
 import { detectProvider, validateMeetingUrl } from "@/lib/ite/meetings/pure-logic";
 import ProviderBadge from "./ProviderBadge";
 import type { MeetingItemDto } from "@/lib/ite/meetings/types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface EditMeetingModalProps {
   isOpen: boolean;
@@ -108,7 +109,7 @@ export default function EditMeetingModal({
       onUpdated(data);
       onClose();
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Something went wrong.");
+      setErrorMessage(isReadableError(err) ? err.message : "Something went wrong.");
     } finally {
       setIsSubmitting(false);
     }

@@ -10,7 +10,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
-  Alert,
   Platform,
 } from 'react-native';
 import {
@@ -31,7 +30,6 @@ import {
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
@@ -50,6 +48,7 @@ import { useMobilePresentation } from '../../../../src/components/presentation/M
 import { isIcsUser } from '../../../../src/lib/ite-eligibility';
 import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
 import { icsType } from '../../../../src/lib/ics-design';
+import { showAlert, showToast } from '../../../../src/components/ui/AppDialog';
 
 interface ImportPreviewData {
   courseTitle: string;
@@ -243,7 +242,7 @@ export default function TeacherAnalyticsScreen() {
   // ── CSV EXPORT HANDLER ──
   const handleExportCsv = async () => {
     if (students.length === 0) {
-      Alert.alert('No Data', 'No student records available to export for this selection.');
+      showAlert('No Data', 'No student records available to export for this selection.');
       return;
     }
 
@@ -266,17 +265,17 @@ export default function TeacherAnalyticsScreen() {
           dialogTitle: `Export Student Analytics (${scopeLabel})`,
           UTI: 'public.comma-separated-values-text',
         });
-        Burnt.toast({
+        showToast({
           title: 'Export Complete',
           message: `Exported ${students.length} student records.`,
           preset: 'done',
         });
       } else {
-        Alert.alert('File Saved', `Export saved to device cache:\n${filename}`);
+        showAlert('File Saved', `Export saved to device cache:\n${filename}`);
       }
     } catch (err: any) {
       console.error('Export CSV error:', err);
-      Burnt.toast({
+      showToast({
         title: 'Export Failed',
         message: err?.message || 'Could not export CSV.',
         preset: 'error',
@@ -295,7 +294,7 @@ export default function TeacherAnalyticsScreen() {
 
   const handleImportPress = () => {
     if (courses.length === 0) {
-      Alert.alert('No Courses', 'You do not have any active courses to import grades into.');
+      showAlert('No Courses', 'You do not have any active courses to import grades into.');
       return;
     }
 
@@ -328,7 +327,7 @@ export default function TeacherAnalyticsScreen() {
       const { rows, errors } = parseAnalyticsImportCsv(csvText);
 
       if (errors.length > 0) {
-        Alert.alert('CSV Header Error', errors.join('\n'));
+        showAlert('CSV Header Error', errors.join('\n'));
         setIsImporting(false);
         return;
       }
@@ -346,7 +345,7 @@ export default function TeacherAnalyticsScreen() {
       setIsImportModalOpen(true);
     } catch (err: any) {
       console.error('Import CSV error:', err);
-      Alert.alert(
+      showAlert(
         'Import Error',
         err?.message || 'Failed to parse CSV file. Please verify format.'
       );
@@ -369,7 +368,7 @@ export default function TeacherAnalyticsScreen() {
         commit: true,
       });
 
-      Burnt.toast({
+      showToast({
         title: 'Import Successful',
         message: `Imported scores for ${commitRes.validCount ?? rawImportRows.length} students.`,
         preset: 'done',
@@ -384,7 +383,7 @@ export default function TeacherAnalyticsScreen() {
       setRosterRefresh(version => version + 1);
       void loadAnalytics();
     } catch (err: any) {
-      Alert.alert('Commit Failed', err?.message || 'Failed to save imported grades.');
+      showAlert('Commit Failed', err?.message || 'Failed to save imported grades.');
     } finally {
       setIsCommittingImport(false);
     }

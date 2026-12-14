@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import styles from './login.module.css';
+import { isReadableError } from '@/lib/readable-error';
 
 type Props = {
   instituteCode: string;
@@ -30,7 +31,7 @@ export default function GoogleSignIn({ instituteCode, acceptedPolicies, disabled
       if (!response.ok) throw new Error(result.message || 'Unable to connect to Google. Try again.');
       window.location.assign(result.url);
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Unable to connect to Google.');
+      onError(isReadableError(error) ? error.message : 'Unable to connect to Google.');
       setBusy(false);
       onBusyChange(false);
     }

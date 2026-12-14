@@ -15,6 +15,7 @@ import {
   type RubricExtension,
 } from "@/lib/practicum/rules";
 import { toDateInputValue } from "./shared";
+import { isReadableError } from '@/lib/readable-error';
 
 interface EditPlacementDialogProps {
   placement: PlacementDTO;
@@ -124,7 +125,7 @@ export default function EditPlacementDialog({ placement, onClose, onSaved }: Edi
       toast.success("Placement updated");
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update the placement.");
+      setError(isReadableError(err) ? err.message : "Could not update the placement.");
     } finally {
       setSaving(false);
     }

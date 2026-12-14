@@ -365,7 +365,7 @@ test('a delayed file picker or draft save cannot upload the previous student fil
   const fixture = { copies: 0, uploads: 0, alerts: [] as string[], pick: null as any };
   const app = await load(`export * from './apps/mobile/src/hooks/useAssignmentUploads'; export * from './apps/mobile/src/lib/student-scope';`, {
     react: `export const useRef = value => ({ current: value }); export const useState = value => [value, () => {}]; export const useEffect = () => {};`,
-    'react-native': `export const Alert = { alert: (_title, message) => fixture.alerts.push(message) };`,
+    '../components/ui/AppDialog': `export const showAlert = (_title, message) => fixture.alerts.push(message);`,
     'expo-file-system/legacy': `export const documentDirectory = 'device/'; export const makeDirectoryAsync = async () => {}; export const copyAsync = async () => { fixture.copies++; };`,
     'expo-document-picker': `export const getDocumentAsync = () => fixture.pick;`,
     'expo-image-picker': `export const launchImageLibraryAsync = () => fixture.pick;`,

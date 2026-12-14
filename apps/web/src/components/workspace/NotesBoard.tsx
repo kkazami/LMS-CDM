@@ -9,6 +9,7 @@ import NoteEditor from "./NoteEditor";
 import { noteColorStyle, readNoteContent, writeChecklist } from "./note-content";
 import { useNotes } from "./NotesProvider";
 import styles from "./notes.module.css";
+import { isReadableError } from '@/lib/readable-error';
 
 type Editor = { note?: Note; checklist: boolean };
 
@@ -80,7 +81,7 @@ export default function NotesBoard({ compact = false, active = true }: { compact
       await operation();
       setMessage(success);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Could not update the note.");
+      setError(isReadableError(problem) ? problem.message : "Could not update the note.");
     }
   }
 

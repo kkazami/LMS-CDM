@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -79,6 +78,7 @@ import type {
   LessonPlanFormValues,
   LessonPlanHeaderFields,
 } from '../data/ite-lesson-plans/types';
+import { showAlert } from '../components/ui/AppDialog';
 
 type BuilderViewMode = 'learn' | 'build' | 'preview';
 
@@ -321,7 +321,7 @@ export function IteLessonPlanBuilderScreen() {
 
   const handleClearDraft = useCallback(() => {
     if (!activeFrameworkId) return;
-    Alert.alert(
+    showAlert(
       'Clear Lesson Plan Draft?',
       `Reset all fields in your ${framework.name} draft?`,
       [
@@ -351,7 +351,7 @@ export function IteLessonPlanBuilderScreen() {
         message: previewText,
       });
     } catch {
-      Alert.alert('Share Failed', 'Could not open the share sheet.');
+      showAlert('Share Failed', 'Could not open the share sheet.');
     }
   }, [formValues.headers.topic, framework.name, previewText]);
 
@@ -382,7 +382,7 @@ export function IteLessonPlanBuilderScreen() {
           await handleShareText();
         }
       } catch {
-        Alert.alert('Export Error', 'Unable to export lesson plan file right now.');
+        showAlert('Export Error', 'Unable to export lesson plan file right now.');
       }
     },
     [formValues.headers.topic, framework.id, previewText, handleShareText]
@@ -392,7 +392,7 @@ export function IteLessonPlanBuilderScreen() {
     try {
       await Linking.openURL(url);
     } catch {
-      Alert.alert('Unable to Open Link', url);
+      showAlert('Unable to Open Link', url);
     }
   }, []);
 

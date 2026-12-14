@@ -5,6 +5,7 @@ import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { X, Sparkles, Loader2, Check, Plus } from "lucide-react";
 import type { FormQuestionData, QuestionType } from "@/types/forms";
 import type { InstituteTheme } from "@/lib/theme";
+import { isReadableError } from '@/lib/readable-error';
 
 interface AiQuestionModalProps {
   isOpen: boolean;
@@ -68,7 +69,7 @@ export default function AiQuestionModal({
         setSelectedIndices(data.questions.map((_: unknown, i: number) => i));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The request could not be completed. Your draft is kept.');
+      setError(isReadableError(err) ? err.message : 'The request could not be completed. Your draft is kept.');
     } finally {
       setIsGenerating(false);
     }
@@ -90,7 +91,7 @@ export default function AiQuestionModal({
       await onInsertQuestions(toInsert);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The request could not be completed. Your draft is kept.');
+      setError(isReadableError(err) ? err.message : 'The request could not be completed. Your draft is kept.');
     } finally {
       setIsInserting(false);
     }

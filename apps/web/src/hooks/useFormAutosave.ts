@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readNativeDraft, writeNativeDraft } from '@/lib/native-draft';
 import { useNativeDraftOwner } from './useNativeDraftOwner';
+import { isReadableError } from '@/lib/readable-error';
 
 export interface AutosavePayload {
   questionId: string;
@@ -65,7 +66,7 @@ export function useFormAutosave(courseId: string, formId: string, attemptId: str
         if (!writeNativeDraft(draftKey, [...outstanding.current.values()])) setSaveError('Saved to server. Device draft storage is unavailable.');
       } catch (error) {
         if (versions.current.get(questionId) === version && !pending.current.has(questionId)) pending.current.set(questionId, payload);
-        setSaveError(error instanceof Error ? error.message : 'Your answer could not be saved.');
+        setSaveError(isReadableError(error) ? error.message : 'Your answer could not be saved.');
         throw error;
       }
     });

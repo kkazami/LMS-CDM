@@ -7,7 +7,6 @@ import {
   RefreshControl,
   TouchableOpacity,
   Linking,
-  Alert,
   ScrollView,
   Modal,
   Platform,
@@ -49,6 +48,7 @@ import { iteFill, iteInk, iteSeparator, iteTint, iteType } from '../lib/ite-desi
 import { radius, spacing } from '../lib/theme';
 import { TOUCH_TARGET } from '../lib/typography';
 import type { IteLectureVideoItem, IteLectureCourseSummary } from '@lms/api-client';
+import { showAlert } from '../components/ui/AppDialog';
 
 function formatDuration(seconds: number | null | undefined): string {
   if (!seconds || seconds <= 0) return 'Recorded Lecture';
@@ -156,10 +156,10 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert('Cannot Open Link', `Please open ${url} in your browser.`);
+        showAlert('Cannot Open Link', `Please open ${url} in your browser.`);
       }
     } catch {
-      Alert.alert('Error', 'Unable to open the video link.');
+      showAlert('Error', 'Unable to open the video link.');
     }
   };
 
@@ -200,7 +200,7 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
   };
 
   const handleDeleteLecture = (item: IteLectureVideoItem) => {
-    Alert.alert(
+    showAlert(
       'Delete Lecture Video',
       `Remove "${item.title}" from ${item.courseCode}?`,
       [
@@ -213,7 +213,7 @@ export function IteLectureVideosScreen({ role = 'STUDENT' }: { role?: 'STUDENT' 
               await api.lectureVideos.delete(item.id);
               setLectures((prev) => prev.filter((l) => l.id !== item.id));
             } catch (err: any) {
-              Alert.alert('Error', err?.message || 'Could not delete lecture video.');
+              showAlert('Error', err?.message || 'Could not delete lecture video.');
             }
           },
         },

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Burnt from 'burnt';
 import { Plus, X } from 'lucide-react-native';
 import type { FlashcardShareDetail } from '@lms/types';
 import { AppHeader, ErrorBanner, Screen } from '../../../../../src/components/ui';
@@ -9,6 +8,7 @@ import { Text } from '../../../../../src/components/ui/Text';
 import { Button } from '../../../../../src/components/common/Button';
 import { useTheme } from '../../../../../src/hooks/useTheme';
 import { useAuthStore } from '../../../../../src/stores/auth-store';
+import { showToast } from '../../../../../src/components/ui/AppDialog';
 
 /** ICS: look through a deck a classmate sent before adding it to your decks. */
 export default function SharedDeckPreviewScreen() {
@@ -43,7 +43,7 @@ export default function SharedDeckPreviewScreen() {
     try {
       const result = await api.flashcards.respondToShare(shareId, action);
       if (action === 'add' && result.deck) {
-        try { Burnt.toast({ title: 'Added to your decks', preset: 'done' }); } catch { /* toast is optional */ }
+        try { showToast({ title: 'Added to your decks', preset: 'done' }); } catch { /* toast is optional */ }
         router.replace({ pathname: '/student/flashcards/[deckId]' as any, params: { deckId: result.deck.id, deckTitle: result.deck.title } });
       } else {
         router.back();

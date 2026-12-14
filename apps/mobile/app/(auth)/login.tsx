@@ -6,7 +6,6 @@ const SvgComponent = Svg as any;
 const PathComponent = Path as any;
 import { useRouter } from 'expo-router';
 import { LogIn, Mail, LockKeyhole, Eye, EyeOff, Check, Sun, Moon } from 'lucide-react-native';
-import * as Burnt from 'burnt';
 import * as Font from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../src/stores/auth-store';
@@ -17,6 +16,7 @@ import { API_BASE_URL } from '../../src/lib/constants';
 import { getCachedData } from '../../src/lib/offline-storage';
 import { restoreStudentReturn } from '../../src/lib/student-navigation';
 import { startGoogleLogin } from '../../src/lib/google-login';
+import { showToast } from '../../src/components/ui/AppDialog';
 
 // The heading uses the web login's typefaces: Manrope and DM Serif Display Italic.
 let headingFonts: Promise<void> | undefined;
@@ -92,7 +92,7 @@ export default function LoginScreen() {
       const response = await login(email.trim().toLowerCase(), password, selectedInstitute, acceptedPolicies);
 
       try {
-        Burnt.toast({
+        showToast({
           title: 'Welcome back!',
           message: `Signed in as ${response.user.name}`,
           preset: 'done',
@@ -117,7 +117,7 @@ export default function LoginScreen() {
       const msg = err?.message || 'Login failed. Please verify your credentials.';
       setErrorMessage(msg);
       try {
-        Burnt.toast({
+        showToast({
           title: 'Authentication Error',
           message: msg,
           preset: 'error',

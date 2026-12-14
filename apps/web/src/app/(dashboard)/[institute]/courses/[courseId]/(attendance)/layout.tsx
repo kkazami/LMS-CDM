@@ -15,5 +15,5 @@ export default async function AttendanceLayout({ children, params }: { children:
   if (context.course.institute.code.toLowerCase() !== institute.toLowerCase()) notFound();
   const course = await db.course.findUniqueOrThrow({ where: { id: courseId }, include: { instructor: { select: { name: true } } } });
   const theme = getInstituteTheme(institute);
-  return <div className="-m-4 lg:-m-8"><div className="px-4 pt-4 md:px-8 md:pt-6"><CourseHeader course={course} theme={theme} isInstructor={context.role === 'MANAGER'} instituteCode={institute} courseId={courseId} /></div><div className="mt-4"><CourseTabs courseId={courseId} instituteCode={institute} theme={theme} isInstructor={context.role === 'MANAGER'} attendanceOnly={context.role === 'HELPER'} /></div><div className="px-4 py-6 md:px-8">{children}</div></div>;
+  return <div className="-m-4 lg:-m-8"><div className="px-4 pt-4 md:px-8 md:pt-6"><CourseHeader course={course} theme={theme} isInstructor={context.role === 'MANAGER'} instituteCode={institute} courseId={courseId} /></div><div className="mt-4"><CourseTabs courseId={courseId} instituteCode={institute} theme={theme} isInstructor={context.role === 'MANAGER'} /></div><div className="px-4 py-6 md:px-8">{children}</div></div>;
 }

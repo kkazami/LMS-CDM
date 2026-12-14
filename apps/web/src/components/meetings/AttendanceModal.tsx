@@ -6,6 +6,7 @@ import { useDialogA11y } from "@/hooks/useDialogA11y";
 import UserAvatar from "@/components/common/UserAvatar";
 import { formatMeetingAttendeesCount } from "@/lib/ite/meetings/pure-logic";
 import type { AttendanceResponse, MeetingItemDto } from "@/lib/ite/meetings/types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface AttendanceModalProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export default function AttendanceModal({
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Error loading attendance.");
+          setError(isReadableError(err) ? err.message : "Error loading attendance.");
         }
       } finally {
         if (!cancelled) {

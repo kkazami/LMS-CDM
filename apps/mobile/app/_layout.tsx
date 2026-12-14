@@ -13,7 +13,8 @@ import { useThemeStore } from '../src/stores/theme-store';
 import { useAuthStore } from '../src/stores/auth-store';
 import { ThemeReveal } from '../src/components/motion/ThemeReveal';
 import { OfflineNotice } from '../src/components/common/OfflineNotice';
-import { Toaster } from 'burnt/web';
+import { AppDialogHost } from '../src/components/ui/AppDialog';
+import { StatusScreen } from '../src/components/common/StatusScreen';
 import { syncCardQueue } from '../src/lib/flashcard-queue';
 import { studentReturnRoute } from '../src/lib/student-navigation';
 import { setCachedData } from '../src/lib/offline-storage';
@@ -29,6 +30,16 @@ LogBox.ignoreLogs([
   "Can't perform a React state update on a component that hasn't mounted yet",
   /useLinking/,
 ]);
+
+/** Replaces expo-router's default crash screen for every route. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => { Sentry.captureException(error); }, [error]);
+  return (
+    <SafeAreaProvider>
+      <StatusScreen title="Something went wrong" message="This screen could not load. Your saved work is safe. Try again." actionLabel="Try again" onAction={() => { void retry(); }} />
+    </SafeAreaProvider>
+  );
+}
 
 function RootLayout() {
   const contentRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -102,9 +113,9 @@ function RootLayout() {
           >
             <OfflineNotice />
             <Slot />
-            <Toaster />
           </View>
           <ThemeReveal route={pathname} contentRef={contentRef} contentLayout={contentLayout} />
+          <AppDialogHost />
         </SafeAreaProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

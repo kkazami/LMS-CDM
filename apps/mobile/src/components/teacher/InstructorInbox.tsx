@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AlertTriangle, Award, Bell, BookOpen, CheckCheck, Info, Trash2 } from 'lucide-react-native';
 import type { AppNotification } from '@lms/types';
 import { Text } from '../ui/Text';
@@ -15,12 +15,13 @@ import { ActionMenu } from '../ui/ActionMenu';
 import { SurfacePressable } from '../motion/SurfacePressable';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { icsInk, icsSeparator, icsTint, icsType } from '../../lib/ics-design';
+import { showAlert } from '../ui/AppDialog';
 
 const CACHE_KEY = 'teacher_notifications';
 
 function confirm(title: string, message: string, onConfirm: () => void) {
   if (Platform.OS === 'web') { if (typeof window === 'undefined' || window.confirm(message)) onConfirm(); return; }
-  Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: onConfirm }]);
+  showAlert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: onConfirm }]);
 }
 
 /** Instructor notification inbox: list, mark read, delete. `refreshKey` changes trigger a reload. */

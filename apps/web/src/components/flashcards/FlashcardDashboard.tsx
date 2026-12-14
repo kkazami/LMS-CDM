@@ -22,6 +22,7 @@ import FlashcardIcon from "@/components/icons/FlashcardIcon";
 
 import type { InstituteTheme } from "@/lib/theme";
 import FocusButton from "@/components/focus/FocusButton";
+import { isReadableError } from '@/lib/readable-error';
 
 interface CourseOption {
   id: string;
@@ -148,7 +149,7 @@ export default function FlashcardDashboard({
       setCreateOpen(false);
       resetCreateForm();
     } catch (err: unknown) {
-      setCreateError(err instanceof Error ? err.message : "Something went wrong.");
+      setCreateError(isReadableError(err) ? err.message : "Something went wrong.");
     } finally {
       setCreating(false);
     }

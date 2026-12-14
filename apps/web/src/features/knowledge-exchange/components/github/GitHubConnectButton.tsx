@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { GitBranch, Unlink, Loader2, CheckCircle2 } from 'lucide-react';
+import { appConfirm } from "@/components/common/AppDialogs";
 
 interface GitHubStatus {
   connected: boolean;
@@ -38,7 +39,7 @@ export function GitHubConnectButton() {
   };
 
   const handleDisconnect = async () => {
-    if (!confirm('Are you sure you want to disconnect your GitHub account?')) return;
+    if (!(await appConfirm({ title: 'Disconnect GitHub?', message: 'Are you sure you want to disconnect your GitHub account?', confirmLabel: 'Disconnect', destructive: true }))) return;
     setActionLoading(true);
     try {
       const res = await fetch('/api/github/auth/disconnect', { method: 'DELETE' });

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useNotes } from "./NotesProvider";
 import styles from "./notes-dock.module.css";
+import { isReadableError } from '@/lib/readable-error';
 
 export default function MobileQuickNote() {
   const { busy, save } = useNotes();
@@ -21,7 +22,7 @@ export default function MobileQuickNote() {
       setDraft("");
       setFeedback({ message: "Saved to Notes.", error: false });
     } catch (error) {
-      setFeedback({ message: error instanceof Error ? error.message : "Could not save the note.", error: true });
+      setFeedback({ message: isReadableError(error) ? error.message : "Could not save the note.", error: true });
     }
   }
 

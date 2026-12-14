@@ -7,6 +7,7 @@ import Input from "@/components/common/Input";
 import type { InstituteTheme } from "@/lib/theme";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "@/components/common/Toast";
+import { isReadableError } from '@/lib/readable-error';
 
 export function ContactSupportModal({
   theme,
@@ -47,7 +48,7 @@ export function ContactSupportModal({
       toast.success("Ticket Submitted", "Your support ticket has been received.");
       onSubmitted();
     } catch (err) {
-      toast.error("Submission Error", err instanceof Error ? err.message : "Failed to submit your ticket. Please try again.");
+      toast.error("Submission Error", isReadableError(err) ? err.message : "Failed to submit your ticket. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

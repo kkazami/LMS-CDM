@@ -5,6 +5,8 @@
   var reason = params.get('reason') || 'offline';
   var institute = /^[a-z][a-z0-9-]{1,15}$/.test(params.get('institute') || '') ? params.get('institute') : 'ics';
 
+  document.documentElement.setAttribute('data-institute', institute);
+
   var serverUrl = null;
   try {
     var parsed = new URL(params.get('server') || '');

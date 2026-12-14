@@ -7,7 +7,6 @@ import {
   FlatList,
   RefreshControl,
   TouchableOpacity,
-  Alert,
   ScrollView,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -26,7 +25,6 @@ import { ActionMenu } from '../../../../src/components/ui/ActionMenu';
 import { EmptyState } from '../../../../src/components/common/EmptyState';
 import { SurfacePressable } from '../../../../src/components/motion/SurfacePressable';
 import { icsInk, icsTint } from '../../../../src/lib/ics-design';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
@@ -46,6 +44,7 @@ import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { getCachedData, setCachedData } from '../../../../src/lib/offline-storage';
 import type { FlashcardDeck, ReceivedFlashcardShare } from '@lms/types';
+import { showAlert, showToast } from '../../../../src/components/ui/AppDialog';
 
 export default function StudentFlashcardsListScreen() {
   const styles = useIcsStyles(incumbentStyles, icsStyles);
@@ -76,6 +75,7 @@ export default function StudentFlashcardsListScreen() {
   // Create Deck Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [title, setTitle] = useState('');
+  const [titleError, setTitleError] = useState('');
   const [description, setDescription] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [selectedColor, setSelectedColor] = useState(theme.colors.primary);
@@ -131,7 +131,7 @@ export default function StudentFlashcardsListScreen() {
 
   const openShare = (deck: FlashcardDeck) => {
     if ((deck.cardCount || 0) === 0) {
-      Alert.alert('Add cards first', 'Add at least one card before sharing this deck.');
+      showAlert('Add cards first', 'Add at least one card before sharing this deck.');
       return;
     }
     router.push({ pathname: '/student/flashcards/share/[deckId]' as any, params: { deckId: deck.id, deckTitle: deck.title } });
@@ -143,7 +143,7 @@ export default function StudentFlashcardsListScreen() {
       const updated = [deck, ...decksRef.current.filter(item => item.id !== deck.id)];
       setDecks(updated);
       void setCachedData('student_flashcard_decks', updated);
-      try { Burnt.toast({ title: 'Added to your decks', preset: 'done' }); } catch { /* toast is optional */ }
+      try { showToast({ title: 'Added to your decks', preset: 'done' }); } catch { /* toast is optional */ }
     }
   };
 
@@ -163,7 +163,7 @@ export default function StudentFlashcardsListScreen() {
 
   const handleCreateDeck = async () => {
     if (!title.trim()) {
-      Alert.alert('Title Required', 'Please enter a name for this flashcard deck.');
+      setTitleError('Please enter a name for this flashcard deck.');
       return;
     }
 
@@ -186,7 +186,7 @@ export default function StudentFlashcardsListScreen() {
       await setCachedData('student_flashcard_decks', updatedDecks);
 
       try {
-        Burnt.toast({
+        showToast({
           title: 'Deck Created!',
           message: 'Ready for study and practice.',
           preset: 'done',
@@ -202,7 +202,7 @@ export default function StudentFlashcardsListScreen() {
       // A new deck is empty: go straight to adding its cards.
       router.push({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId: deck.id, deckTitle: deck.title } });
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Could not create deck.');
+      showAlert('Error', err?.message || 'Could not create deck.');
     } finally {
       setSavingDeck(false);
     }
@@ -526,7 +526,7 @@ export default function StudentFlashcardsListScreen() {
       {/* Create Deck Modal using shared FormModal */}
       <FormModal
         visible={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={() => { setShowCreateModal(false); setTitleError(''); }}
         title="Create Flashcard Deck"
         subtitle="Build an active recall study deck with spaced repetition"
         closeAccessibilityLabel="Cancel and close create deck modal"
@@ -543,7 +543,8 @@ export default function StudentFlashcardsListScreen() {
           label="Deck Title"
           placeholder="e.g. Data Structures Terminology"
           value={title}
-          onChangeText={setTitle}
+          onChangeText={value => { setTitle(value); setTitleError(''); }}
+          error={titleError}
           ringColor={theme.colors.primary}
         />
 

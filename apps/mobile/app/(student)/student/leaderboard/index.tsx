@@ -10,7 +10,6 @@ import {
   RefreshControl,
   TouchableOpacity,
   Switch,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -22,7 +21,6 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react-native';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../src/hooks/useResponsive';
@@ -42,6 +40,7 @@ import {
   summarizeAchievements,
 } from '../../../../src/lib/ite-achievements';
 import type { LeaderboardEntry, StudentBadge } from '@lms/types';
+import { showAlert, showToast } from '../../../../src/components/ui/AppDialog';
 
 type ActiveTab = 'leaderboard' | 'badges';
 type BadgeCategoryFilter = 'ALL' | 'LEARNING' | 'STREAK' | 'EXCELLENCE' | 'LEVEL' | 'SPECIAL';
@@ -128,7 +127,7 @@ function HallOfFame() {
       await api.gamification.updatePrivacy(value);
       setIsAnonymized(value);
       try {
-        Burnt.toast({
+        showToast({
           title: value ? 'Anonymous Mode On' : 'Public Profile Enabled',
           message: value
             ? 'Your real name is hidden on the leaderboard'
@@ -140,7 +139,7 @@ function HallOfFame() {
       }
       loadData();
     } catch (err: any) {
-      Alert.alert('Privacy Update Failed', err?.message || 'Could not update anonymity preference.');
+      showAlert('Privacy Update Failed', err?.message || 'Could not update anonymity preference.');
       setIsAnonymized(!value);
     } finally {
       setTogglingPrivacy(false);

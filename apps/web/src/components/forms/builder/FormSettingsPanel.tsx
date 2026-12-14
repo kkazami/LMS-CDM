@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { FormData, ScoreToKeep } from "@/types/forms";
 import type { InstituteTheme } from "@/lib/theme";
+import { isReadableError } from '@/lib/readable-error';
 
 interface FormSettingsPanelProps {
   form: FormData;
@@ -98,7 +99,7 @@ export default function FormSettingsPanel({
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to save settings. Try again.");
+      setError(isReadableError(err) ? err.message : "Unable to save settings. Try again.");
     } finally {
       savingRef.current = false;
       setIsSaving(false);

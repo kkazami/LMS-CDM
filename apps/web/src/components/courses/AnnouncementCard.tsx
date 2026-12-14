@@ -8,6 +8,8 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { googleMeetLinks } from "@/lib/academic-structure/meeting-links";
 import GoogleMeetLinks from "./GoogleMeetLinks";
+import { appConfirm } from "@/components/common/AppDialogs";
+import { toast } from "@/components/common/Toast";
 
 interface AnnouncementCardProps {
   announcement: {
@@ -72,12 +74,12 @@ export default function AnnouncementCard({
 
   const handleDelete = async () => {
     if (!onDelete) return;
-    if (window.confirm("Are you sure you want to delete this announcement? This action cannot be undone.")) {
+    if (await appConfirm({ title: 'Delete announcement?', message: 'This action cannot be undone.', confirmLabel: 'Delete', destructive: true })) {
       setIsSubmitting(true);
       const res = await onDelete(announcement.id);
       setIsSubmitting(false);
       if (!res.success) {
-        alert(res.error || "Failed to delete");
+        toast.error("Announcement not deleted", res.error || "Failed to delete");
       }
     }
   };

@@ -1,4 +1,5 @@
-import { Menu, BrowserWindow, app, dialog } from 'electron';
+import { Menu, BrowserWindow, app } from 'electron';
+import { showAppDialog } from './dialog';
 import { getInstitute } from './state';
 import { openExportsFolder } from './ipc/file-system';
 import { printCurrentPageToPdf } from './ipc/printing';
@@ -89,7 +90,7 @@ export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string, actions: M
           label: 'Open exports folder',
           click: () => {
             openExportsFolder().then((result) => {
-              if (!result.success) dialog.showMessageBox(mainWindow, { type: 'error', message: 'Could not open the exports folder.', detail: result.error });
+              if (!result.success) showAppDialog(mainWindow, { kind: 'error', title: 'Could not open the exports folder', message: 'Check that your Documents folder is available, then try again.' });
             });
           },
         },
@@ -112,11 +113,10 @@ export function setupMenu(mainWindow: BrowserWindow, WEB_URL: string, actions: M
         {
           label: 'About CdM LMS Admin Console',
           click: () => {
-            dialog.showMessageBox(mainWindow, {
-              type: 'info',
-              title: 'CdM LMS — Administrator Console',
-              message: 'CdM LMS Desktop Admin',
-              detail: 'Version ' + app.getVersion() + '\n\nThe administrator\'s dedicated desktop console for managing CdM LMS.\n\nFeatures: Course Management, Account Administration, RBAC Permissions, Audit Logs, Reports, System Settings, Backup & Recovery, Security Tools.',
+            showAppDialog(mainWindow, {
+              kind: 'info',
+              title: 'CdM LMS Desktop Admin',
+              message: 'Version ' + app.getVersion() + '\n\nThe administrator\'s dedicated desktop console for managing CdM LMS.\n\nFeatures: Course Management, Account Administration, RBAC Permissions, Audit Logs, Reports, System Settings, Backup & Recovery, Security Tools.',
             });
           },
         },

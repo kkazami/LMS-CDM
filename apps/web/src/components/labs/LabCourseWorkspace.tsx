@@ -13,6 +13,7 @@ import { focusLabControl, useLabDialogs } from './LabDialogs';
 import { scheduleProblem } from './authoring';
 import { LAB_PRESET_COLLECTIONS, LAB_PRESET_OPTIONS, type LabPresetKey } from '@/lib/labs/preset-catalog';
 import { labRequest, labStatusLabel, type LabAssignment, type LabDefinition, type LabTemplate, type LabVersion } from './types';
+import { isReadableError } from '@/lib/readable-error';
 
 const theme = getInstituteTheme('ics');
 const input = 'w-full rounded-xl border border-slate-300 bg-transparent px-3 py-2.5 text-sm focus-visible:outline-orange-600 dark:border-slate-600';
@@ -54,7 +55,7 @@ export default function LabCourseWorkspace({ courseId, courseTitle, canEdit, lin
     const [list, library] = await Promise.all([labRequest<LabAssignment[]>(base), canEdit ? labRequest<LabTemplate[]>('/api/labs/templates') : Promise.resolve([])]);
     setAssignments(list); setTemplates(library); setLoadError('');
   }, [base, canEdit]);
-  useEffect(() => { void load().catch(e => { const message = e instanceof Error ? e.message : 'Unable to load labs.'; setLoadError(message); announce('Unable to load practical labs', message); }).finally(() => setLoading(false)); }, [load, announce]);
+  useEffect(() => { void load().catch(e => { const message = isReadableError(e) ? e.message : 'Unable to load labs.'; setLoadError(message); announce('Unable to load practical labs', message); }).finally(() => setLoading(false)); }, [load, announce]);
   useEffect(() => {
     if (!canEdit) return;
     try { if (localStorage.getItem(tourKey) !== 'seen') setTourOpen(true); } catch { setTourOpen(true); }
@@ -73,7 +74,7 @@ export default function LabCourseWorkspace({ courseId, courseTitle, canEdit, lin
     if (busyRef.current || createdAssignment) return false;
     busyRef.current = true; setBusy(true); setNotice('');
     try { await work(); return true; }
-    catch (e) { announce(errorTitle, e instanceof Error ? e.message : 'Try again. Your work has been kept.'); return false; }
+    catch (e) { announce(errorTitle, isReadableError(e) ? e.message : 'Try again. Your work has been kept.'); return false; }
     finally { busyRef.current = false; setBusy(false); }
   }
   async function edit(id: string) {

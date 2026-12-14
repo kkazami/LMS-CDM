@@ -26,6 +26,7 @@
 
 import { useState, useCallback } from "react";
 import type { ActivitySubmissionInput } from "../types";
+import { isReadableError } from '@/lib/readable-error';
 
 /** Shape of the success response from /api/activities/submit */
 interface SubmissionResult {
@@ -105,7 +106,7 @@ export function useActivitySubmission(): UseActivitySubmissionReturn {
       } catch (err) {
         // Network error or JSON parse failure
         const message =
-          err instanceof Error ? err.message : "Network error. Please try again.";
+          isReadableError(err) ? err.message : "Network error. Please try again.";
         setError(message);
         return null;
       } finally {

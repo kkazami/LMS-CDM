@@ -138,7 +138,7 @@ try {
     try { process.env.NODE_ENV = 'production'; await assert.rejects(mutate({ action: 'POLICY', policy: snapshot.policy }, actor('admin')), error => error.status === 409); }
     finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
   });
-  const create = async (mode, extra = {}) => { await mutate({ action: 'CREATE_SESSION', input: { title: mode + '-' + Date.now(), mode, durationMinutes: mode === 'ASYNCHRONOUS' ? 10080 : 30, ...extra } }); return db.attendanceSession.findFirstOrThrow({ where: { mode, state: 'OPEN' }, orderBy: { opensAt: 'desc' } }); };
+  const create = async (mode, extra = {}, user = manager) => { await mutate({ action: 'CREATE_SESSION', input: { title: mode + '-' + Date.now(), mode, durationMinutes: mode === 'ASYNCHRONOUS' ? 10080 : 30, ...extra } }, user); return db.attendanceSession.findFirstOrThrow({ where: { mode, state: 'OPEN' }, orderBy: { opensAt: 'desc' } }); };
   const live = await create('LIVE_REMOTE'); const asyncSession = await create('ASYNCHRONOUS');
   await check('live and async coexist; duplicate live capacity is rejected', async () => { assert.equal(await db.attendanceSession.count({ where: { state: 'OPEN' } }), 2); await assert.rejects(create('IN_PERSON')); });
   await check('concurrent retries produce one self-reported record and event', async () => { await Promise.all(Array.from({ length: 20 }, () => mutate({ action: 'CHECK_IN', sessionId: live.id }, actor('student-0')))); assert.equal(await db.attendanceEvent.count({ where: { sessionId: live.id, studentId: 'student-0', action: 'CHECK_IN' } }), 1); });
@@ -154,15 +154,32 @@ try {
     await selectActor('foreign'); assert.equal((await routes.GET(new Request('https://lms.invalid/api/courses/class/attendance'), context)).status, 404);
     state.session = null; assert.equal((await routes.GET(new Request('https://lms.invalid/api/courses/class/attendance'), context)).status, 401);
   });
-  await check('requests resolve after closure without granting helper correction authority', async () => {
-    await mutate({ action: 'GRANT', userId: 'helper' }); await mutate({ action: 'REQUEST', sessionId: live.id }, actor('student-1'));
+  const helper = actor('student-50'); const denied = error => error.status === 403;
+  await check('a helper is a class student who takes attendance but cannot run sessions, excuse or mark themselves', async () => {
+    await assert.rejects(mutate({ action: 'GRANT', userId: 'helper' }), error => error.status === 400);
+    await mutate({ action: 'GRANT', userId: 'student-50' }); await mutate({ action: 'REQUEST', sessionId: live.id, reason: 'Private reason' }, actor('student-1'));
+    const view = await service.getAttendance(helper, 'class');
+    assert.equal(view.role, 'HELPER'); assert.equal(view.summaries.length, 0); assert.equal(view.students.length, 0);
+    assert(view.sessions.every(s => s.requests.every(r => r.studentId === 'student-50')));
+    const record = studentId => db.attendanceRecord.findUniqueOrThrow({ where: { sessionId_studentId: { sessionId: live.id, studentId } } });
+    const mark = async (studentId, status) => { const r = await record(studentId); return mutate({ action: 'MARK', sessionId: live.id, recordId: r.id, status, reason: 'Synthetic roll call', revision: r.revision }, helper); };
+    await assert.rejects(mark('student-50', 'PRESENT'), denied);
+    await assert.rejects(mark('student-1', 'PRESENT'), denied);
+    await assert.rejects(mark('student-3', 'EXCUSED'), denied);
+    await mark('student-3', 'PRESENT');
+    await assert.rejects(mutate({ action: 'END', sessionId: live.id }, helper), denied);
+    await assert.rejects(create('LIVE_REMOTE', {}, helper), denied);
+    assert.equal((await mutate({ action: 'CHECK_IN', sessionId: live.id }, helper)).status, 'PRESENT');
+  });
+  await check('requests resolve after closure by the instructor only', async () => {
     await mutate({ action: 'END', sessionId: live.id });
     const closed = await db.attendanceSession.findUniqueOrThrow({ where: { id: live.id } });
     assert.equal(closed.expiresAt.getTime() - closed.closedAt.getTime(), 365 * 86400000);
     const request = await db.attendanceRequest.findFirstOrThrow({ where: { record: { sessionId: live.id, studentId: 'student-1' } } });
-    await mutate({ action: 'ACCEPT_ALL', sessionId: live.id, requests: [{ id: request.id, revision: request.revision }], acknowledgeUnverified: true }, actor('helper'));
+    const accept = { action: 'ACCEPT_ALL', sessionId: live.id, requests: [{ id: request.id, revision: request.revision }], acknowledgeUnverified: true };
+    await assert.rejects(mutate(accept, helper), denied);
+    await mutate(accept);
     const record = await db.attendanceRecord.findUniqueOrThrow({ where: { sessionId_studentId: { sessionId: live.id, studentId: 'student-1' } } }); assert.equal(record.status, 'PRESENT');
-    await assert.rejects(mutate({ action: 'MARK', sessionId: live.id, recordId: record.id, status: 'EXCUSED', reason: 'Forbidden helper correction', revision: record.revision }, actor('helper')));
     assert.equal(await db.notification.count({ where: { userId: 'student-1', type: 'ATTENDANCE' } }), 1);
   });
   await check('async enrollment adds fair joiners, removes unmarked leavers and preserves rejoin cutoff', async () => {
@@ -178,7 +195,9 @@ try {
     await assert.rejects(mutate({ action: 'CHECK_IN', sessionId: s.id, token: 'forged' }, actor('student-2')));
     await mutate({ action: 'REQUEST', sessionId: s.id }, actor('student-2')); const request = await db.attendanceRequest.findFirstOrThrow({ where: { record: { sessionId: s.id, studentId: 'student-2' } } });
     const bulk = await mutate({ action: 'ACCEPT_ALL', sessionId: s.id, requests: [{ id: request.id, revision: 0 }], acknowledgeUnverified: true }); assert.equal(bulk.skipped, 1);
-    await mutate({ action: 'DECIDE', sessionId: s.id, requestId: request.id, revision: 0, accept: true, status: 'EXCUSED', reason: 'Synthetic individual verification' }, actor('helper'));
+    const excuse = { action: 'DECIDE', sessionId: s.id, requestId: request.id, revision: 0, accept: true, status: 'EXCUSED', reason: 'Synthetic individual verification' };
+    await assert.rejects(mutate(excuse, helper), error => error.status === 403);
+    await mutate(excuse);
     const result = await mutate({ action: 'CHECK_IN', sessionId: s.id, token: code.token }, actor('student-2')); assert.equal(result.status, 'EXCUSED');
     await mutate({ action: 'CANCEL', sessionId: s.id });
   });
@@ -202,7 +221,7 @@ try {
     assert(['PRESENT', 'ABSENT'].includes(record.status)); assert.equal((await db.attendanceSession.findUniqueOrThrow({ where: { id: s.id } })).state, 'CLOSED');
     assert.equal(await db.attendanceEvent.count({ where: { sessionId: s.id, studentId: 'student-0', action: 'CHECK_IN' } }), 1);
   });
-  await check('revocation removes historical helper access', async () => { const grant = await db.attendanceGrant.findFirstOrThrow(); await mutate({ action: 'REVOKE', grantId: grant.id }); await assert.rejects(service.getAttendance(actor('helper'), 'class')); });
+  await check('revocation removes historical helper access', async () => { const grant = await db.attendanceGrant.findFirstOrThrow(); await mutate({ action: 'REVOKE', grantId: grant.id }); assert.equal((await service.getAttendance(helper, 'class')).role, 'STUDENT'); });
   await check('disabled rollout cancels active windows without adding absences', async () => { const s = await create('LIVE_REMOTE'); const policy = await db.attendancePolicy.findUniqueOrThrow({ where: { instituteId: 'ics' } }); const { instituteId, updatedAt, ...value } = policy; await mutate({ action: 'POLICY', policy: { ...value, timezone: 'Asia/Manila', rollout: 'DISABLED' } }, actor('admin')); assert.equal((await db.attendanceSession.findUniqueOrThrow({ where: { id: s.id } })).state, 'CANCELLED'); assert.equal(await db.attendanceRecord.count({ where: { sessionId: s.id, status: 'ABSENT' } }), 0); });
   await check('retention removes expired details only after a hold is released; audit history remains', async () => {
     const r = await db.attendanceRecord.findFirstOrThrow();

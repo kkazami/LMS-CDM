@@ -15,6 +15,7 @@ import {
   type RubricExtension,
 } from "@/lib/practicum/rules";
 import { practicumFetch } from "./shared";
+import { isReadableError } from '@/lib/readable-error';
 
 interface AddPlacementDialogProps {
   onClose: () => void;
@@ -103,7 +104,7 @@ export default function AddPlacementDialog({ onClose, onCreated }: AddPlacementD
       } catch (err) {
         if (!controller.signal.aborted) {
           setOptions([]);
-          setError(err instanceof Error ? err.message : "Could not load students.");
+          setError(isReadableError(err) ? err.message : "Could not load students.");
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
@@ -175,7 +176,7 @@ export default function AddPlacementDialog({ onClose, onCreated }: AddPlacementD
       toast.success("Placement added", `${student.name} can now submit practicum work.`);
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add the placement.");
+      setError(isReadableError(err) ? err.message : "Could not add the placement.");
     } finally {
       setSaving(false);
     }

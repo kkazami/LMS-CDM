@@ -17,6 +17,7 @@ import LeaderboardPodium, { type PodiumStudent } from "@/features/gamification/c
 import { toast } from "@/components/common/Toast";
 import UserMiniCard from "@/components/common/UserMiniCard";
 import type { LeaderboardVisibility } from "@/lib/leaderboard-privacy";
+import { isReadableError } from '@/lib/readable-error';
 
 interface EnrolledCourse {
   id: string;
@@ -110,7 +111,7 @@ export default function LeaderboardsClient({
         setActivityMeta(data.item);
         setActivityRewards(data.rewards || []);
       } catch (error) {
-        if (!controller.signal.aborted) setActivityError(error instanceof Error ? error.message : "Could not load this leaderboard.");
+        if (!controller.signal.aborted) setActivityError(isReadableError(error) ? error.message : "Could not load this leaderboard.");
       } finally {
         if (!controller.signal.aborted) setLoadingActivity(false);
       }

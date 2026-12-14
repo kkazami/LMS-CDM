@@ -37,7 +37,7 @@ export interface AttendanceSummary {
 }
 export interface AttendanceOverview {
   asOf: string; course: { id: string; title: string; instituteCode: string; archived: boolean };
-  enabled: boolean; phase: number; role: 'STUDENT' | 'MANAGER' | 'HELPER';
+  enabled: boolean; phase: number; role: 'STUDENT' | 'MANAGER' | 'HELPER'; viewerId?: string;
   policy: AttendancePolicy; settings: AttendanceSettings; sessions: AttendanceSession[];
   page: number; hasMore: boolean; summaries: AttendanceSummary[];
   students: Array<{ id: string; name: string; approvedArrangement: boolean }>;

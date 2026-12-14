@@ -32,6 +32,8 @@ import type {
   BusinessCategory,
   BusinessPlanSummary,
 } from "@/lib/business-plan/types";
+import { appConfirm } from "@/components/common/AppDialogs";
+import { isReadableError } from '@/lib/readable-error';
 
 interface BusinessPlanHubClientProps {
   instituteCode: string;
@@ -206,7 +208,7 @@ export default function BusinessPlanHubClient({
       setShowCreateModal(false);
       router.push(`/${instituteCode}/business-plan/${json.plan.id}`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not create business plan.");
+      setActionError(isReadableError(err) ? err.message : "Could not create business plan.");
     } finally {
       setIsCreating(false);
     }
@@ -228,7 +230,7 @@ export default function BusinessPlanHubClient({
       }
       router.push(`/${instituteCode}/business-plan/${json.plan.id}`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not load template.");
+      setActionError(isReadableError(err) ? err.message : "Could not load template.");
     } finally {
       setIsCreating(false);
     }
@@ -246,12 +248,12 @@ export default function BusinessPlanHubClient({
       }
       setPlans((prev) => [json.summary ?? json.plan, ...prev]);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not duplicate plan.");
+      setActionError(isReadableError(err) ? err.message : "Could not duplicate plan.");
     }
   }
 
   async function handleDeletePlan(planId: string, title: string) {
-    if (!window.confirm(`Delete "${title}"? This action cannot be undone.`)) {
+    if (!(await appConfirm({ title: 'Delete business plan?', message: `Delete "${title}"? This action cannot be undone.`, confirmLabel: 'Delete plan', destructive: true }))) {
       return;
     }
     setActionError(null);
@@ -265,7 +267,7 @@ export default function BusinessPlanHubClient({
       }
       setPlans((prev) => prev.filter((p) => p.id !== planId));
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not delete plan.");
+      setActionError(isReadableError(err) ? err.message : "Could not delete plan.");
     }
   }
 

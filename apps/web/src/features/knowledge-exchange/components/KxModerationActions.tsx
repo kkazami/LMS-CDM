@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Shield, Lock, Unlock, Pin, CheckCircle, Trash2, RotateCcw, AlertTriangle } from "lucide-react";
 import { KxPostDetailData } from "../types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface KxModerationActionsProps {
   post: KxPostDetailData;
@@ -47,7 +48,7 @@ export function KxModerationActions({ post, onActionComplete }: KxModerationActi
       setReason("");
       onActionComplete?.();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Moderation action failed");
+      setError(isReadableError(err) ? err.message : "Moderation action failed");
     } finally {
       setIsSubmitting(false);
     }

@@ -5,6 +5,7 @@ import { Network, Plus, Search, LockKeyhole } from 'lucide-react';
 import FacultyChart from './FacultyChart';
 import AddProgramInstructor from './AddProgramInstructor';
 import type { readChart } from '@/lib/academic-structure/programs';
+import { isReadableError } from '@/lib/readable-error';
 type Chart = Awaited<ReturnType<typeof readChart>>;
 type Program = {
     id: string;
@@ -39,7 +40,7 @@ export default function OrganizationChart({ instituteCode, programs }: {
         catch (e) {
             if (!signal?.aborted && sequence === loadSequence.current) {
                 setChart(null);
-                setError(e instanceof Error ? e.message : 'Chart unavailable.');
+                setError(isReadableError(e) ? e.message : 'Chart unavailable.');
             }
         }
         finally {
@@ -78,7 +79,7 @@ export default function OrganizationChart({ instituteCode, programs }: {
             await load();
         }
         catch (e) {
-            setError(e instanceof Error ? e.message : 'Save could not be confirmed. Refresh before retrying.');
+            setError(isReadableError(e) ? e.message : 'Save could not be confirmed. Refresh before retrying.');
         }
         finally {
             setBusy(false);

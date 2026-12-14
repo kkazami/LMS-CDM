@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import type { RiskAnalysisResult } from '@/lib/risk-scoring';
+import { isReadableError } from '@/lib/readable-error';
 export interface AtRiskStudentItem extends RiskAnalysisResult { id: string; courseId: string; courseTitle: string; courseCode: string }
 export function useAtRiskStudents(courseId?: string) {
   const [students, setStudents] = useState<AtRiskStudentItem[]>([]);
@@ -20,7 +21,7 @@ export function useAtRiskStudents(courseId?: string) {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Failed to fetch student data.');
         if (!controller.signal.aborted) { setStudents(data.atRiskStudents || []); setPagination(data.pagination); }
-      } catch (err) { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'An error occurred.'); }
+      } catch (err) { if (!controller.signal.aborted) setError(isReadableError(err) ? err.message : 'An error occurred.'); }
       finally { if (!controller.signal.aborted) setIsLoading(false); }
     })();
     return () => controller.abort();

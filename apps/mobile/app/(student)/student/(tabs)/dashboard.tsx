@@ -14,7 +14,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Linking,
-  Alert,
   useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -71,6 +70,7 @@ import { IcsKnowledgeExchangeCard } from '../../../../src/components/institute/I
 import { IbeStudentProgramSection } from '../../../../src/components/institute/IbeStudentProgramSection';
 import type { Course, Announcement, TaskItem, Grade, LmsCalendarEvent } from '@lms/types';
 import type { ClassMeetingItem } from '@lms/api-client';
+import { showAlert } from '../../../../src/components/ui/AppDialog';
 
 export default function StudentDashboardScreen() {
   const user = useAuthStore(s => s.user);
@@ -284,17 +284,17 @@ function StudentDashboard() {
       const res = await api.meetings.join(meeting.id);
       const url = (res?.joinUrl || meeting.joinUrl || '').trim();
       if (!url || !url.toLowerCase().startsWith('https://')) {
-        Alert.alert('Invalid Meeting Link', 'The meeting link must start with https://');
+        showAlert('Invalid Meeting Link', 'The meeting link must start with https://');
         return;
       }
       const supported = await Linking.canOpenURL(url).catch(() => true);
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert('Unable to Open Link', 'No app or browser available to open the meeting link.');
+        showAlert('Unable to Open Link', 'No app or browser available to open the meeting link.');
       }
     } catch {
-      Alert.alert('Join Failed', 'Meetings are temporarily unavailable. Please try again later.');
+      showAlert('Join Failed', 'Meetings are temporarily unavailable. Please try again later.');
     } finally {
       setJoiningMeetingId(null);
     }

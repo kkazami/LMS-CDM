@@ -109,27 +109,27 @@ export default function Toaster() {
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="fixed bottom-6 right-6 z-[9998] flex flex-col gap-3 max-w-sm"
+      className="fixed bottom-24 left-4 right-4 z-[9998] flex flex-col gap-3 sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-sm"
     >
       {messages.map((msg) => (
         <div
           key={msg.id}
           className={cn(
-            "flex items-start gap-3 rounded-xl bg-white px-4 py-3 shadow-lg ring-1 ring-gray-200",
+            "flex items-start gap-3 rounded-xl bg-white px-4 py-3 shadow-lg ring-1 ring-gray-200 dark:bg-[#1C2030] dark:ring-white/10",
             "animate-[slideInRight_0.3s_ease-out_both]"
           )}
           role="alert"
         >
           {ICONS[msg.type]}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900">{msg.title}</p>
+            <p className="text-sm font-medium text-gray-900 dark:text-[#F1F5F9]">{msg.title}</p>
             {msg.description && (
-              <p className="mt-0.5 text-xs text-gray-500">{msg.description}</p>
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-[#B6C0D0]">{msg.description}</p>
             )}
           </div>
           <button
             onClick={() => removeToast(msg.id)}
-            className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+            className="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
             aria-label="Dismiss notification"
           >
             <X className="h-4 w-4" />

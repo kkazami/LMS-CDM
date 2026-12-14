@@ -31,6 +31,7 @@ import ExpProgressRing from "@/components/common/ExpProgressRing";
 import BadgeIcon from "@/components/common/BadgeIcon";
 import { computeLevelInfo, TIER_CONFIG } from "@/lib/gamification/exp-engine";
 import { getBadgeById, formatBadgeName } from "@/lib/gamification/badge-catalog";
+import { isReadableError } from '@/lib/readable-error';
 
 interface ProfileUser {
   id: string;
@@ -164,7 +165,7 @@ export default function ProfileEditClient({
       setBannerImageUrl(data.url);
       toast.success('Banner ready. Save changes to keep it.');
       return true;
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not upload banner.'); return false; }
+    } catch (error) { toast.error(isReadableError(error) ? error.message : 'Could not upload banner.'); return false; }
     finally { setUploadingBanner(false); }
   }
 

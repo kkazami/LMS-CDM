@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import KxTagBadge from "./KxTagBadge";
 import { KxTagSummary } from "../types";
+import { isReadableError } from '@/lib/readable-error';
 
 interface AnalyticsData {
   totalPosts: number;
@@ -55,7 +56,7 @@ export function KxAnalyticsDashboard({ institute }: KxAnalyticsDashboardProps) {
       const json = await res.json();
       setData(json);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load analytics");
+      setError(isReadableError(err) ? err.message : "Failed to load analytics");
     } finally {
       setLoading(false);
     }

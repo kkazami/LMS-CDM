@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { localDateTimeValue } from '@/lib/forms/availability';
 import { labRequest } from '@/components/labs/types';
 import type { GradebookAssignment, GradebookCell, GradebookStudent } from '@/app/(dashboard)/[institute]/courses/[courseId]/(learning)/gradebook/actions';
+import { isReadableError } from '@/lib/readable-error';
 
 const field = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 [color-scheme:light] dark:[color-scheme:dark]';
 export interface LabGradeResult { attemptId: string; submissionId: string; revision: number; status: string; score: number | null; submittedAt: string | null; revisionDueAt: string | null }
@@ -32,7 +33,7 @@ export default function LabGradeDialog({ courseId, item, student, cell, onClose,
     try {
       const result = await labRequest<LabGradeResult>(`/api/courses/${courseId}/labs/${item.labAssignmentId}/gradebook`, { method: 'POST', body: JSON.stringify({ ...payload, idempotencyKey: receipt.current.key }) });
       onSaved(result);
-    } catch (problem) { setError(problem instanceof Error ? problem.message : 'The decision could not be saved. Retry with the same details.'); }
+    } catch (problem) { setError(isReadableError(problem) ? problem.message : 'The decision could not be saved. Retry with the same details.'); }
     finally { busyRef.current = false; setBusy(false); }
   }
   return <dialog ref={panel} aria-labelledby={heading} onCancel={event => { event.preventDefault(); if (!busyRef.current) onClose(); }} className="m-auto max-h-[90dvh] w-[92vw] max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl backdrop:bg-black/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">

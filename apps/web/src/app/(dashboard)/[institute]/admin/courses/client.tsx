@@ -19,6 +19,8 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from 'next/link';
 import CourseTermField from '@/components/courses/CourseTermField';
+import { appConfirm } from "@/components/common/AppDialogs";
+import { toast } from "@/components/common/Toast";
 
 interface CourseWithInstructor {
   termId: string | null;
@@ -164,10 +166,10 @@ export default function AdminCoursesClient({
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this course? All enrollments and materials will be permanently removed.")) {
+    if (await appConfirm({ title: 'Delete course?', message: 'All enrollments and materials will be permanently removed.', confirmLabel: 'Delete course', destructive: true })) {
       const res = await adminDeleteCourse(id, instituteCode);
       if (res && !res.success) {
-        alert(res.error || "Failed to delete course");
+        toast.error("Course not deleted", res.error || "Failed to delete course");
       }
     }
   };

@@ -11,6 +11,7 @@ import { calculatePeriodGrades, type ItemPeriod, type PeriodResult } from '@/lib
 import { percentToGradePoint, formatGradePoint, isPassing } from '@/lib/grading/ph-scale';
 import type { InstituteTheme } from '@/lib/theme';
 import { PeriodAssignmentDialog, PeriodPolicyDialog, periodLabel } from './GradebookDialogs';
+import { isReadableError } from '@/lib/readable-error';
 
 export function getGradingScaleEquivalent(percentage: number) { return formatGradePoint(percentToGradePoint(percentage)); }
 type Tab = ItemPeriod | 'SUMMARY';
@@ -109,7 +110,7 @@ export default function GradebookTable({ data, courseId, courseTitle, instituteC
       if (!result.success) throw new Error('error' in result ? String(result.error) : 'The score could not be saved.');
       setCells(previous => ({ ...previous, [cell.studentId]: { ...previous[cell.studentId], [cell.assignmentId]: { ...previous[cell.studentId]?.[cell.assignmentId], grade, status: grade === null ? (old?.submittedAt ? 'SUBMITTED' : 'DRAFT') : 'RETURNED', isReturned: grade !== null } as GradebookCell } }));
       setEditing(null); setStatus('Score saved.'); if (move) advance(cell, move);
-    } catch (problem) { setError(problem instanceof Error ? problem.message : 'The score could not be saved. Your entry is still in the editor.'); setStatus('Score not saved.'); }
+    } catch (problem) { setError(isReadableError(problem) ? problem.message : 'The score could not be saved. Your entry is still in the editor.'); setStatus('Score not saved.'); }
     finally { savingRef.current = false; setSaving(false); }
   }
   function navigate(event: KeyboardEvent<HTMLTableCellElement>, cell: Cell) {

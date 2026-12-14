@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Search, UserPlus, X } from 'lucide-react';
+import { isReadableError } from '@/lib/readable-error';
 
 type Instructor = { id: string; name: string };
 export default function AddProgramInstructor({ program, version, onAdded, onClose }: {
@@ -23,7 +24,7 @@ export default function AddProgramInstructor({ program, version, onAdded, onClos
                     const data = await response.json();
                     if (!response.ok) throw Error(data.message ?? 'Could not load instructors.');
                     if (!controller.signal.aborted) { setInstructors(data.instructors); setHasMore(data.hasMore); }
-                } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load instructors.'); }
+                } catch (e) { if (!controller.signal.aborted) setError(isReadableError(e) ? e.message : 'Could not load instructors.'); }
                 finally { if (!controller.signal.aborted) setLoading(false); }
             })();
         }, 200);
@@ -38,7 +39,7 @@ export default function AddProgramInstructor({ program, version, onAdded, onClos
             const data = await response.json();
             if (!response.ok) throw Error(data.message ?? 'Could not add this instructor.');
             await onAdded(selected.name);
-        } catch (e) { setError(e instanceof Error ? e.message : 'Could not add this instructor.'); setBusy(false); }
+        } catch (e) { setError(isReadableError(e) ? e.message : 'Could not add this instructor.'); setBusy(false); }
     }
     return <dialog ref={dialog} aria-labelledby="add-program-instructor-title" onCancel={event => { if (busy) event.preventDefault(); else onClose(); }} onClose={onClose}
         className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/50 dark:bg-[#141721] dark:text-slate-100 sm:p-6">

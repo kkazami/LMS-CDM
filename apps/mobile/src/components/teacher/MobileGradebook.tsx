@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertTriangle, ChevronRight, ClipboardCheck, ExternalLink, Search, Table2, UserX, X } from 'lucide-react-native';
 import type { ApiClient } from '@lms/api-client';
@@ -22,6 +22,7 @@ import { openSafeUrl } from '../../lib/open-link';
 import { useMobilePresentation } from '../presentation/MobilePresentation';
 import { isIcsUser } from '../../lib/ite-eligibility';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { showAlert } from '../ui/AppDialog';
 
 /** ICS v2: calm surfaces (no borders), segmented views, dark selected chips and bottom sheets. */
 const CalmContext = React.createContext(false);
@@ -153,7 +154,7 @@ export function MobileGradebook({ courseId }: { courseId: string }) {
     open: { label: 'Not yet due', color: c.textSecondary },
   };
   const openWeb = () => {
-    void openSafeUrl(`${API_BASE_URL}/${encodeURIComponent(institute)}/courses/${encodeURIComponent(courseId)}/gradebook`, message => Alert.alert('Unable to open Gradebook', message));
+    void openSafeUrl(`${API_BASE_URL}/${encodeURIComponent(institute)}/courses/${encodeURIComponent(courseId)}/gradebook`, message => showAlert('Unable to open Gradebook', message));
   };
 
   if (loading && !data) return <ActivityIndicator style={{ marginVertical: 24 }} color={c.primary} accessibilityLabel="Loading gradebook" />;

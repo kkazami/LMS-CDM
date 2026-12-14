@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import * as Burnt from 'burnt';
 import { Award, Camera, ChevronRight, Flame, ImagePlus, Lock, Mail, BadgeCheck, CalendarDays, Trash2 } from 'lucide-react-native';
 import type { AuthUser, GamificationProfile, MobileCourse, StudentBadge } from '@lms/types';
 import { Text } from '../components/ui/Text';
@@ -14,6 +13,7 @@ import { useCompanionStore } from '../stores/companion-store';
 import { icsInk, icsTint, icsType, tapHaptic } from '../lib/ics-design';
 import { API_BASE_URL } from '../lib/constants';
 import { courseCoverSource, courseCoverUploadFile } from '../lib/course-cover';
+import { showToast } from '../components/ui/AppDialog';
 
 const PROGRAMS = ['BSIT', 'BSCPE'];
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Irregular'];
@@ -74,24 +74,24 @@ export function IcsProfileScreen({ teacher }: { teacher: boolean }) {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: kind === 'avatar' ? [1, 1] : [4, 1], quality: 0.85 });
       if (result.canceled) return;
       const asset = result.assets[0];
-      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) { Burnt.toast({ title: 'Choose an image up to 5 MB', preset: 'error' }); return; }
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) { showToast({ title: 'Choose an image up to 5 MB', preset: 'error' }); return; }
       const file = courseCoverUploadFile(asset);
-      if (file.mimeType === 'image/gif') { Burnt.toast({ title: 'Choose a PNG, JPEG or WebP image', preset: 'error' }); return; }
+      if (file.mimeType === 'image/gif') { showToast({ title: 'Choose a PNG, JPEG or WebP image', preset: 'error' }); return; }
       setUploading(kind);
       const uploaded = await api.upload.file(asset.uri, `${kind}.${file.fileName.split('.').pop()}`, file.mimeType);
-      if (kind === 'banner') { setBanner(uploaded.url); Burnt.toast({ title: 'Banner ready', message: 'Save changes to keep it.', preset: 'done' }); return; }
+      if (kind === 'banner') { setBanner(uploaded.url); showToast({ title: 'Banner ready', message: 'Save changes to keep it.', preset: 'done' }); return; }
       const res = await api.profile.updateAvatar(uploaded.url);
       setUser({ ...useAuthStore.getState().user!, avatarUrl: res.avatarUrl ?? uploaded.url });
       tapHaptic('success');
-      Burnt.toast({ title: 'Photo updated', preset: 'done' });
+      showToast({ title: 'Photo updated', preset: 'done' });
     } catch (error) {
-      Burnt.toast({ title: kind === 'avatar' ? 'Photo not updated' : 'Banner not uploaded', message: error instanceof Error ? error.message : 'Try again.', preset: 'error' });
+      showToast({ title: kind === 'avatar' ? 'Photo not updated' : 'Banner not uploaded', message: error instanceof Error ? error.message : 'Try again.', preset: 'error' });
     } finally { setUploading(null); }
   }
 
   async function save() {
     if (!user || saving) return;
-    if (!name.trim()) { Burnt.toast({ title: 'Enter your name', preset: 'error' }); return; }
+    if (!name.trim()) { showToast({ title: 'Enter your name', preset: 'error' }); return; }
     setSaving(true);
     try {
       const res = await api.profile.update({
@@ -100,9 +100,9 @@ export function IcsProfileScreen({ teacher }: { teacher: boolean }) {
       });
       if (res?.user) setUser({ ...user, ...res.user });
       tapHaptic('success');
-      Burnt.toast({ title: 'Profile saved', preset: 'done' });
+      showToast({ title: 'Profile saved', preset: 'done' });
     } catch (error) {
-      Burnt.toast({ title: 'Not saved', message: error instanceof Error ? error.message : 'Try again.', preset: 'error' });
+      showToast({ title: 'Not saved', message: error instanceof Error ? error.message : 'Try again.', preset: 'error' });
     } finally { setSaving(false); }
   }
 

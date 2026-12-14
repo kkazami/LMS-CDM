@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { bannerCrop, moveBannerCrop } from '@/lib/banner-crop';
+import { isReadableError } from '@/lib/readable-error';
 
 type Props = { file: File; onClose: () => void; onSave: (file: File) => Promise<boolean> };
 export default function BannerCropModal({ file, onClose, onSave }: Props) {
@@ -46,7 +47,7 @@ export default function BannerCropModal({ file, onClose, onSave }: Props) {
       const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(value => value ? resolve(value) : reject(new Error('Could not crop image.')), 'image/png'));
       if (await onSave(new File([blob], 'profile-banner.png', { type: 'image/png' }))) onClose();
       else setError('Upload failed. Your crop is still here; try again.');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save banner.'); }
+    } catch (err) { setError(isReadableError(err) ? err.message : 'Could not save banner.'); }
     finally { setBusy(false); }
   }
   return <dialog ref={dialog} aria-labelledby="banner-crop-title" aria-describedby="banner-crop-help" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }} className="m-auto w-[calc(100%_-_2rem)] max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-black/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">

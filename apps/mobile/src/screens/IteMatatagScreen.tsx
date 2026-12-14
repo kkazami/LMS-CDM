@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -58,6 +57,7 @@ import {
   isOfficialDepedUrl,
   searchCompetencies,
 } from '../data/ite-matatag/rules';
+import { showAlert } from '../components/ui/AppDialog';
 
 type MatatagTab = 'guides' | 'competencies';
 
@@ -135,7 +135,7 @@ export function IteMatatagScreen() {
   const handleOpenExternal = useCallback(
     async (url: string, label: string) => {
       if (isOffline) {
-        Alert.alert(
+        showAlert(
           'Offline',
           `You appear to be offline. Connect to the internet to open ${label}.`
         );
@@ -144,7 +144,7 @@ export function IteMatatagScreen() {
       try {
         await Linking.openURL(url);
       } catch {
-        Alert.alert('Unable to Open Document', url);
+        showAlert('Unable to Open Document', url);
       }
     },
     [isOffline]
@@ -153,7 +153,7 @@ export function IteMatatagScreen() {
   const handleOpenGuide = useCallback(
     (doc: MatatagDocument) => {
       if (!isAllowedGuideUrl(doc)) {
-        Alert.alert('Invalid Source URL', 'This guide link failed security validation.');
+        showAlert('Invalid Source URL', 'This guide link failed security validation.');
         return;
       }
       void handleOpenExternal(doc.url, doc.title);
@@ -168,7 +168,7 @@ export function IteMatatagScreen() {
     try {
       await Share.share({ message: text });
     } catch {
-      Alert.alert('Share Failed', 'Could not share competency text.');
+      showAlert('Share Failed', 'Could not share competency text.');
     }
   }, []);
 

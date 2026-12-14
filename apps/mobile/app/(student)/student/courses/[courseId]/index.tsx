@@ -20,7 +20,6 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -68,6 +67,7 @@ import type {
   ClassworkItem,
   CoursePeopleResponse,
 } from '@lms/types';
+import { showAlert } from '../../../../../src/components/ui/AppDialog';
 
 type TabType = 'STREAM' | 'CLASSWORK' | 'PEOPLE' | 'ATTENDANCE' | 'GRADES';
 
@@ -777,7 +777,7 @@ export default function StudentCourseHubScreen() {
                             return;
                           }
                           if (!Object.hasOwn(item, 'formId')) {
-                            Alert.alert('Backend update needed', 'Update the web backend before opening this work in the app. You can continue in the web portal.');
+                            showAlert('Backend update needed', 'Update the web backend before opening this work in the app. You can continue in the web portal.');
                             return;
                           }
                           if (item.formId) {

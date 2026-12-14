@@ -56,6 +56,7 @@ import {
   type LectureSourceType,
   type StudentLectureProgressSummary,
 } from "@/lib/lecture-videos/lectures";
+import { isReadableError } from '@/lib/readable-error';
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -474,7 +475,7 @@ export function LectureUploadDialog({
         onSaved(data.lecture);
       } catch (err) {
         setInlineError(
-          err instanceof Error ? err.message : "Failed to update lecture."
+          isReadableError(err) ? err.message : "Failed to update lecture."
         );
       } finally {
         setSubmitting(false);
@@ -514,7 +515,7 @@ export function LectureUploadDialog({
         onSaved(data.lecture);
       } catch (err) {
         setInlineError(
-          err instanceof Error ? err.message : "Failed to save lecture."
+          isReadableError(err) ? err.message : "Failed to save lecture."
         );
       } finally {
         setSubmitting(false);
@@ -682,7 +683,7 @@ export function LectureUploadDialog({
         setInlineError("Upload cancelled.");
       } else {
         setInlineError(
-          err instanceof Error ? err.message : "Lecture upload failed."
+          isReadableError(err) ? err.message : "Lecture upload failed."
         );
       }
     } finally {

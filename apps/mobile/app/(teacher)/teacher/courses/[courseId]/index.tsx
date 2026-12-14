@@ -27,7 +27,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
-  Alert,
   Platform,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -65,7 +64,6 @@ import {
 } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import * as DocumentPicker from 'expo-document-picker';
-import * as Burnt from 'burnt';
 import { useAuthStore } from '../../../../../src/stores/auth-store';
 import { useTheme } from '../../../../../src/hooks/useTheme';
 import { useResponsive } from '../../../../../src/hooks/useResponsive';
@@ -94,6 +92,7 @@ import type {
   FormAttemptItem,
   CourseParticipationDetailResponse,
 } from '@lms/api-client';
+import { showAlert, showToast } from '../../../../../src/components/ui/AppDialog';
 
 type TeacherTab = 'STREAM' | 'CLASSWORK' | 'BROADCAST' | 'FORMS' | 'GRADEBOOK' | 'PEOPLE' | 'ATTENDANCE' | 'PARTICIPATION';
 
@@ -171,6 +170,7 @@ export default function TeacherCourseDetailScreen() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [classworkType, setClassworkType] = useState<'ASSIGNMENT' | 'QUIZ' | 'MATERIAL'>('ASSIGNMENT');
   const [cwTitle, setCwTitle] = useState('');
+  const [cwTitleError, setCwTitleError] = useState('');
   const [cwDescription, setCwDescription] = useState('');
   const [cwMaxPoints, setCwMaxPoints] = useState('100');
   const [cwDueDate, setCwDueDate] = useState('');
@@ -229,7 +229,7 @@ export default function TeacherCourseDetailScreen() {
       setBroadcastModalVisible(false);
       setBroadcastMsgInput('');
       try {
-        Burnt.toast({
+        showToast({
           title: 'Broadcast Sent',
           message: 'Alert dispatched to all enrolled students.',
           preset: 'done',
@@ -237,7 +237,7 @@ export default function TeacherCourseDetailScreen() {
       } catch {}
       await fetchBroadcasts();
     } catch (err: any) {
-      Alert.alert('Broadcast Error', err?.message || 'Could not send broadcast alert.');
+      showAlert('Broadcast Error', err?.message || 'Could not send broadcast alert.');
     } finally {
       setSendingBroadcast(false);
     }
@@ -245,7 +245,7 @@ export default function TeacherCourseDetailScreen() {
 
   const handleDeleteBroadcast = (broadcastId: string) => {
     if (!courseId) return;
-    Alert.alert(
+    showAlert(
       'Remove Broadcast',
       'Are you sure you want to delete this broadcast alert from the course feed?',
       [
@@ -257,14 +257,14 @@ export default function TeacherCourseDetailScreen() {
             try {
               await api.broadcasts.delete(courseId, broadcastId);
               try {
-                Burnt.toast({
+                showToast({
                   title: 'Broadcast Removed',
                   preset: 'done',
                 });
               } catch {}
               setBroadcasts((prev) => prev.filter((b) => b.id !== broadcastId));
             } catch (err: any) {
-              Alert.alert('Error', err?.message || 'Could not delete broadcast.');
+              showAlert('Error', err?.message || 'Could not delete broadcast.');
             }
           },
         },
@@ -382,7 +382,7 @@ export default function TeacherCourseDetailScreen() {
       await api.courses.postStream(courseId, newAnnouncement.trim());
       setNewAnnouncement('');
       try {
-        Burnt.toast({
+        showToast({
           title: 'Announcement Published',
           message: 'Visible on class stream.',
           preset: 'done',
@@ -394,7 +394,7 @@ export default function TeacherCourseDetailScreen() {
       const s = await api.courses.getStream(courseId);
       setStream(s);
     } catch (err: any) {
-      Alert.alert('Post Error', err?.message || 'Could not post announcement.');
+      showAlert('Post Error', err?.message || 'Could not post announcement.');
     } finally {
       setPostingAnnouncement(false);
     }
@@ -415,7 +415,7 @@ export default function TeacherCourseDetailScreen() {
     try {
       await api.courses.updateStream(courseId, editingAnnouncementId, editAnnouncementContent.trim());
       try {
-        Burnt.toast({
+        showToast({
           title: 'Announcement Updated',
           message: 'Changes saved to class stream.',
           preset: 'done',
@@ -430,7 +430,7 @@ export default function TeacherCourseDetailScreen() {
       const s = await api.courses.getStream(courseId);
       setStream(s);
     } catch (err: any) {
-      Alert.alert('Update Failed', err?.message || 'Could not update announcement.');
+      showAlert('Update Failed', err?.message || 'Could not update announcement.');
     } finally {
       setSavingEditAnnouncement(false);
     }
@@ -440,7 +440,7 @@ export default function TeacherCourseDetailScreen() {
   const handleDeleteAnnouncement = (ann: { id: string; content: string }) => {
     if (!courseId) return;
 
-    Alert.alert(
+    showAlert(
       'Delete Announcement',
       'Are you sure you want to delete this announcement? This action cannot be undone.',
       [
@@ -452,7 +452,7 @@ export default function TeacherCourseDetailScreen() {
             try {
               await api.courses.deleteStream(courseId, ann.id);
               try {
-                Burnt.toast({
+                showToast({
                   title: 'Announcement Deleted',
                   message: 'Removed from class stream.',
                   preset: 'done',
@@ -464,7 +464,7 @@ export default function TeacherCourseDetailScreen() {
               const s = await api.courses.getStream(courseId);
               setStream(s);
             } catch (err: any) {
-              Alert.alert('Delete Failed', err?.message || 'Could not delete announcement.');
+              showAlert('Delete Failed', err?.message || 'Could not delete announcement.');
             }
           },
         },
@@ -490,18 +490,18 @@ export default function TeacherCourseDetailScreen() {
           ]);
         } catch (err) {
           // A device-only file URI would be unreachable for students, so never attach it.
-          Alert.alert('Upload failed', `${file.name} could not be uploaded. ${friendlyError(err, 'the upload service').replace('Could not load the upload service. ', '')}`);
+          showAlert('Upload failed', `${file.name} could not be uploaded. ${friendlyError(err, 'the upload service').replace('Could not load the upload service. ', '')}`);
         }
       }
     } catch {
-      Alert.alert('File Error', 'Could not open file picker.');
+      showAlert('File Error', 'Could not open file picker.');
     }
   };
 
   // Save New Classwork
   const handleCreateClasswork = async () => {
     if (!cwTitle.trim() || !courseId) {
-      Alert.alert('Title Required', 'Please provide a title for this classwork item.');
+      setCwTitleError('Please provide a title for this classwork item.');
       return;
     }
 
@@ -519,7 +519,7 @@ export default function TeacherCourseDetailScreen() {
       });
 
       try {
-        Burnt.toast({
+        showToast({
           title: 'Classwork Created',
           message: 'Enrolled students have been notified.',
           preset: 'done',
@@ -535,7 +535,7 @@ export default function TeacherCourseDetailScreen() {
       setCwAttachments([]);
       loadData();
     } catch (err: any) {
-      Alert.alert('Creation Failed', err?.message || 'Could not create classwork.');
+      showAlert('Creation Failed', err?.message || 'Could not create classwork.');
     } finally {
       setSavingClasswork(false);
     }
@@ -548,7 +548,7 @@ export default function TeacherCourseDetailScreen() {
     try {
       await api.courses.updateEnrollment(courseId, enrollmentId, action);
       try {
-        Burnt.toast({
+        showToast({
           title: action === 'APPROVE' ? 'Student Approved' : 'Request Rejected',
           preset: 'done',
         });
@@ -558,7 +558,7 @@ export default function TeacherCourseDetailScreen() {
       setPendingEnrollments((prev) => prev.filter((e) => e.id !== enrollmentId));
       loadData();
     } catch (err: any) {
-      Alert.alert('Action Error', err?.message || 'Could not update enrollment request.');
+      showAlert('Action Error', err?.message || 'Could not update enrollment request.');
     }
   };
 
@@ -1134,7 +1134,7 @@ export default function TeacherCourseDetailScreen() {
                           <TouchableOpacity
                             onPress={() => item.labAssignmentId
                               ? router.push({ pathname: '/teacher/practical-labs', params: { courseId, assignmentId: item.labAssignmentId } })
-                              : void openSafeUrl(`${API_BASE_URL}/${encodeURIComponent(user?.institute.code ?? 'ics')}/courses/${encodeURIComponent(courseId)}/classwork/${encodeURIComponent(item.id)}/submissions`, message => Alert.alert('Unable to open submissions', message))}
+                              : void openSafeUrl(`${API_BASE_URL}/${encodeURIComponent(user?.institute.code ?? 'ics')}/courses/${encodeURIComponent(courseId)}/classwork/${encodeURIComponent(item.id)}/submissions`, message => showAlert('Unable to open submissions', message))}
                             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                           >
                             <Text style={[styles.gradeActionLink, { color: theme.colors.primary }]}>
@@ -1712,7 +1712,8 @@ export default function TeacherCourseDetailScreen() {
                 label="Module Title"
                 placeholder="e.g. Midterm Project or Chapter 3 Reading"
                 value={cwTitle}
-                onChangeText={setCwTitle}
+                onChangeText={value => { setCwTitle(value); setCwTitleError(''); }}
+                error={cwTitleError}
                 ringColor={theme.colors.primary}
               />
 

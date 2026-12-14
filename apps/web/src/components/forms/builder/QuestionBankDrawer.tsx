@@ -5,6 +5,7 @@ import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { X, Search, Bookmark, Plus, Check } from "lucide-react";
 import type { QuestionBankItemData } from "@/types/forms";
 import type { InstituteTheme } from "@/lib/theme";
+import { isReadableError } from '@/lib/readable-error';
 
 interface QuestionBankDrawerProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export default function QuestionBankDrawer({
           setItems(data.items);
         }
       } catch (err) {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Unable to load questions.');
+        if (!controller.signal.aborted) setError(isReadableError(err) ? err.message : 'Unable to load questions.');
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -75,7 +76,7 @@ export default function QuestionBankDrawer({
       setSelectedIds([]);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to import questions. Your selection is kept.');
+      setError(isReadableError(err) ? err.message : 'Unable to import questions. Your selection is kept.');
     } finally {
       setIsImporting(false);
     }

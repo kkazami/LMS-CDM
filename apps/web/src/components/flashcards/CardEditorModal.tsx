@@ -5,6 +5,7 @@ import type { FlashcardCard } from "@/lib/lms-types";
 import Modal from "@/components/common/Modal";
 import { ImagePlus } from "lucide-react";
 import { field, primaryButton, secondaryButton } from "./styles";
+import { isReadableError } from '@/lib/readable-error';
 
 interface CardEditorModalProps {
   open: boolean;
@@ -108,7 +109,7 @@ export default function CardEditorModal({
       onSaved(card);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(isReadableError(err) ? err.message : "Something went wrong.");
     } finally {
       setSaving(false);
     }

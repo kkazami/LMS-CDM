@@ -7,6 +7,7 @@ import type { CalendarEvent } from "@/lib/lms-types";
 import type { InstituteTheme } from "@/lib/theme";
 import { addCalendarDays, calendarLabel, classOccurrences, eventOnDay, layoutDayEvents, schoolDateKey, schoolInput, schoolTime, WEEKDAYS, type ClassSchedule } from "@/lib/student-calendar";
 import styles from "./calendar.module.css";
+import { isReadableError } from '@/lib/readable-error';
 
 type Props = {
   events: CalendarEvent[];
@@ -206,7 +207,7 @@ export default function StudentCalendar({ events: initialEvents, schedules, user
       const event: CalendarEvent = { ...saved, courseTitle: saved.course?.title, courseCode: saved.course?.code, source: "personal" };
       setEvents((current) => [...current.filter((item) => item.id !== event.id), event]);
       setDate(schoolDateKey(event.eventDate)); setEditor(null);
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not save event."); }
+    } catch (err) { setError(isReadableError(err) ? err.message : "Could not save event."); }
     finally { setBusy(false); }
   }
   async function deleteEvent() {
@@ -215,7 +216,7 @@ export default function StudentCalendar({ events: initialEvents, schedules, user
     try {
       await mutateEvent("DELETE", selection.event.id);
       setEvents((current) => current.filter((item) => item.id !== selection.event.id)); closePopover();
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not delete event."); }
+    } catch (err) { setError(isReadableError(err) ? err.message : "Could not delete event."); }
     finally { setBusy(false); }
   }
   function eventButton(event: CalendarEvent, timed = false, showDetails = false) {

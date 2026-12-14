@@ -2,7 +2,7 @@ import { Text } from '../components/ui/Text';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { icsInk } from '../lib/ics-design';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { QuickNotesDock } from '../components/notes/QuickNotesDock';
 import { RestoreQuickNotes } from '../components/notes/RestoreQuickNotes';
 import { MobileNotesBoard } from './MobileNotesBoard';
+import { showAlert } from '../components/ui/AppDialog';
 
 const TITLES: Record<IcsFeature, string> = { 'learning-materials': 'Learning Materials', codelab: 'CodeLab', ohmward: 'Ohmward', 'knowledge-exchange': 'Knowledge Exchange', 'practical-labs': 'Practical Labs', assessment: 'Assessment', classwork: 'Classwork', 'course-tools': 'Class Tools', 'create-class': 'Add Class', archives: 'Archived Classes', organization: 'Organizational Chart', seasons: 'Leaderboard Manager', 'instructor-message': 'Message instructor', help: 'Help center', 'report-a-problem': 'Report a problem', leaderboards: 'Leaderboards', notes: 'Notes' };
 
@@ -83,7 +84,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
     if (Platform.OS === 'web' || error || !allowed || useMobileNotes) { router.back(); return; }
     if (loading) {
       if (!ready.current) { router.back(); return; }
-      Alert.alert('Leave this workspace?', 'The page is reloading, so the app cannot confirm whether the latest changes saved.', [{ text: 'Stay here', style: 'cancel' }, { text: 'Leave workspace', style: 'destructive', onPress: () => router.back() }]);
+      showAlert('Leave this workspace?', 'The page is reloading, so the app cannot confirm whether the latest changes saved.', [{ text: 'Stay here', style: 'cancel' }, { text: 'Leave workspace', style: 'destructive', onPress: () => router.back() }]);
       return;
     }
     exitAction.current = action;
@@ -198,7 +199,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
             if (message.type !== 'FEATURE_EXIT' || typeof message.safe !== 'boolean') return;
             const leave = () => { if (exitAction.current === 'back') web.current?.goBack(); else router.back(); };
             if (message.safe) leave();
-            else Alert.alert('Unsaved work', 'Save your work before leaving. Unsaved changes may be lost.', [
+            else showAlert('Unsaved work', 'Save your work before leaving. Unsaved changes may be lost.', [
               { text: 'Keep working', style: 'cancel' }, { text: 'Leave without saving', style: 'destructive', onPress: leave },
             ]);
           } catch { /* Ignore messages outside the feature protocol. */ }
@@ -218,7 +219,7 @@ function FeatureWorkspace({ feature, path }: { feature: IcsFeature; path: string
           }
           if (request.url === 'about:blank' || request.url === 'about:srcdoc') return true;
           if (request.isTopFrame === false) return false;
-          void openSafeUrl(request.url, message => Alert.alert('Unable to open link', message));
+          void openSafeUrl(request.url, message => showAlert('Unable to open link', message));
           return false;
         }}
         onLoadEnd={() => { if (!failed.current) setLoading(false); }}

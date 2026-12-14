@@ -6,6 +6,8 @@ import ServiceWorkerRegister from "@/components/common/ServiceWorkerRegister";
 import OfflineBanner from "@/components/common/OfflineBanner";
 import PageTransition from "@/components/common/PageTransition";
 import InAppBrowserPrompt from "@/components/common/InAppBrowserPrompt";
+import AppDialogHost from "@/components/common/AppDialogs";
+import FormErrorHost from "@/components/common/FormErrorHost";
 
 const manrope = localFont({
   src: "../fonts/Manrope.woff2",
@@ -58,6 +60,8 @@ export default async function RootLayout({
         <InAppBrowserPrompt />
         <ServiceWorkerRegister />
         <PageTransition>{children}</PageTransition>
+        <AppDialogHost />
+        <FormErrorHost />
       </body>
     </html>
   );

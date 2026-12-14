@@ -26,6 +26,7 @@ import { useFormAutosave, type AutosavePayload } from "@/hooks/useFormAutosave";
 import { evaluateQuestionVisibility } from "@/lib/forms/conditional-logic";
 import type { FormData, FormQuestionData, FormAttemptData } from "@/types/forms";
 import type { InstituteTheme } from "@/lib/theme";
+import { isReadableError } from '@/lib/readable-error';
 
 interface FormRendererProps {
   form: FormData;
@@ -273,7 +274,7 @@ export default function FormRenderer({
         setSubmissionResult(data);
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Unable to submit. Please try again.");
+      setSubmitError(isReadableError(err) ? err.message : "Unable to submit. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -625,7 +626,7 @@ export default function FormRenderer({
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Unable to submit. Please try again.");
+      setSubmitError(isReadableError(err) ? err.message : "Unable to submit. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

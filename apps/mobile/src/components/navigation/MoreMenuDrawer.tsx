@@ -10,7 +10,6 @@ import {
   BackHandler,
   PanResponder,
   Switch,
-  Alert,
   Linking,
   ScrollView,
   Platform,
@@ -62,6 +61,7 @@ import { ProfileEditModal } from '../profile/ProfileEditModal';
 import { IcsMoreMenu } from './IcsMoreMenu';
 import { IbeMoreMenu } from './IbeMoreMenu';
 import { IteMoreMenu } from './IteMoreMenu';
+import { showAlert } from '../ui/AppDialog';
 
 export interface MoreMenuContextType {
   isOpen: boolean;
@@ -247,10 +247,10 @@ function LegacyMoreMenuDrawer({ role, children }: MoreMenuDrawerProps) {
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert('Unable to Open Web Link', `Please open ${url} in your browser.`);
+        showAlert('Unable to Open Web Link', `Please open ${url} in your browser.`);
       }
     } catch {
-      Alert.alert('Error', 'Unable to open the web link.');
+      showAlert('Error', 'Unable to open the web link.');
     }
   };
 

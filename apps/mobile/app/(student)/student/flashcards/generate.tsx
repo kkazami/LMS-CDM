@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
-import * as Burnt from 'burnt';
 import { FileText, Pencil, Save, Sparkles, Trash2 } from 'lucide-react-native';
 import type { FlashcardFileInfo, GeneratedFlashcard } from '@lms/types';
 import { AppHeader, FormModal, HeaderIconButton, Screen } from '../../../../src/components/ui';
@@ -12,6 +11,7 @@ import { Input } from '../../../../src/components/common/Input';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { useAuthStore } from '../../../../src/stores/auth-store';
 import { isIcsUser } from '../../../../src/lib/ite-eligibility';
+import { showToast } from '../../../../src/components/ui/AppDialog';
 
 const MAX_MB = 25;
 const DOCUMENT_TYPES = [
@@ -122,7 +122,7 @@ export default function GenerateFlashcardsScreen() {
     setStep('saving');
     try {
       const { deckId } = await api.flashcards.saveGeneratedDeck({ deckTitle: deckTitle.trim(), sourceName: file?.name ?? '', deckColor: theme.colors.primary, cards: ready });
-      try { Burnt.toast({ title: 'Deck saved', message: `${ready.length} cards ready to practice.`, preset: 'done' }); } catch { /* toast is optional */ }
+      try { showToast({ title: 'Deck saved', message: `${ready.length} cards ready to practice.`, preset: 'done' }); } catch { /* toast is optional */ }
       router.replace({ pathname: '/student/flashcards/manage/[deckId]' as any, params: { deckId, deckTitle: deckTitle.trim() } });
     } catch (err) {
       setError(messageOf(err, 'The deck could not be saved. Your cards are still here; try again.'));

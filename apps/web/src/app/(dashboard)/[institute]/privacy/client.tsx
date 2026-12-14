@@ -5,6 +5,8 @@ import { KeyRound, Smartphone, Monitor, Shield, LogOut, Loader2 } from "lucide-r
 import ChangePasswordModal from "@/components/common/ChangePasswordModal";
 import SetPinModal from "@/components/common/SetPinModal";
 import { useRouter } from "next/navigation";
+import { appConfirm } from "@/components/common/AppDialogs";
+import { toast } from "@/components/common/Toast";
 
 interface SessionInfo {
   id: string;
@@ -26,14 +28,14 @@ export default function PrivacyClient({ sessions, currentSessionId, hasSecurityP
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   async function handleRevokeAll() {
-    if (!window.confirm('Sign out on all devices, including this one?')) return;
+    if (!(await appConfirm({ title: 'Sign out everywhere?', message: 'Sign out on all devices, including this one?', confirmLabel: 'Sign out all' }))) return;
     setRevokingId('all');
     try {
       const response = await fetch('/api/auth/sessions?all=1', { method: 'DELETE' });
       if (response.ok) window.location.assign('/login');
-      else alert(response.status === 403 ? 'Sign out on this device and sign back in before ending all sessions.' : 'Unable to end all sessions. Try again.');
+      else toast.error('Sessions not ended', response.status === 403 ? 'Sign out on this device and sign back in before ending all sessions.' : 'Unable to end all sessions. Try again.');
     } catch {
-      alert('Unable to end all sessions. Try again.');
+      toast.error('Sessions not ended', 'Unable to end all sessions. Try again.');
     } finally {
       setRevokingId(null);
     }
@@ -48,12 +50,12 @@ export default function PrivacyClient({ sessions, currentSessionId, hasSecurityP
       if (res.ok) {
         router.refresh();
       } else {
-        alert(res.status === 403
+        toast.error('Session not revoked', res.status === 403
           ? 'Sign out on this device and sign back in before ending another session.'
           : 'Failed to revoke session. Please try again.');
       }
     } catch (err) {
-      alert("An error occurred while revoking the session.");
+      toast.error("Session not revoked", "An error occurred while revoking the session.");
     } finally {
       setRevokingId(null);
     }
