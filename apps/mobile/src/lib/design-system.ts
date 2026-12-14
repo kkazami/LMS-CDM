@@ -3,6 +3,8 @@ import { AccessibilityInfo, Dimensions, Platform, useWindowDimensions } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { InstituteTheme } from './theme';
 import { useTheme } from '../hooks/useTheme';
+import { computeFloatingTabBarMetrics } from './ite-nav-layout';
+import { useIteNavStore } from '../stores/ite-nav-store';
 
 /**
  * Returns a high-contrast on-primary color.
@@ -129,8 +131,12 @@ export const FLOATING_TAB_BAR_MARGIN_HORIZONTAL = 18;
 export function useFloatingTabBarHeight() {
   const insets = useSafeAreaInsets();
   const code = useTheme().code;
-  const isAnchored = code === 'ics' || code === 'ibe';
   const { fontScale } = useWindowDimensions();
+  const iteNavExpanded = useIteNavStore((s) => (code === 'ite' ? s.expanded : false));
+  if (code === 'ite') {
+    return computeFloatingTabBarMetrics('ite', insets.bottom, fontScale, iteNavExpanded);
+  }
+  const isAnchored = code === 'ics' || code === 'ibe';
   const barHeight = isAnchored ? Math.max(56, Math.ceil(32 + 24 * Math.min(fontScale, 2))) : Math.max(76, Math.ceil(40 + 36 * Math.min(fontScale, 2)));
   const bottomLift = isAnchored ? 0 : Math.max(insets.bottom, 12) + 6;
   // ICS floats its bar over the content: 64px pill, lifted 6px above max(inset, 10).

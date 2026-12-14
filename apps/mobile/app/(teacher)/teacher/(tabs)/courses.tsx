@@ -21,9 +21,14 @@ import { ScreenWrapper, ScreenHeaderContainer } from '../../../../src/components
 import { Badge } from '../../../../src/components/common/Badge';
 import { Button } from '../../../../src/components/common/Button';
 import { Card } from '../../../../src/components/common/Card';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
+import { IteHeader } from '../../../../src/components/institute/IteHeader';
+import { IteCourseCard } from '../../../../src/components/institute/IteCourseCard';
+import { useFloatingTabBarHeight } from '../../../../src/lib/design-system';
+import { iteFill, iteType } from '../../../../src/lib/ite-design';
 import { getCanonicalInstituteName } from '../../../../src/lib/theme';
 import type { Course } from '@lms/types';
-import { ErrorBanner, SavedDataHint } from '../../../../src/components/ui';
+import { ErrorBanner, SavedDataHint, SkeletonBlock } from '../../../../src/components/ui';
 import { fetchWithCache, friendlyError } from '../../../../src/lib/cached-load';
 
 export default function TeacherCoursesScreen() {
@@ -36,6 +41,8 @@ function TeacherCourses() {
   const user = useAuthStore((s) => s.user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const isIte = theme.code === 'ite';
+  const { contentPaddingBottom } = useFloatingTabBarHeight();
   const { s, font, maxFontSizeMultiplier, bottomClearance } = useResponsive();
 
   const [courses, setCourses] = useState<Course[]>([]);
@@ -80,7 +87,47 @@ function TeacherCourses() {
 
   return (
     <ScreenWrapper>
-      {/* Header Container with Safe Area Inset */}
+      {isIte ? (
+        <>
+          <IteHeader teacher title="Classes" />
+          <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 10, width: '100%', maxWidth: 760, alignSelf: 'center', gap: 10 }}>
+            <View>
+              <Text accessibilityRole="header" style={[iteType.largeTitle, { color: theme.colors.text }]}>
+                My Classes
+              </Text>
+              <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 2 }]}>
+                {courses.length} Active Teaching Assignments · {getCanonicalInstituteName(user?.institute?.code, user?.institute?.name || theme.name)}
+              </Text>
+            </View>
+            <Button title="Attendance helper assignments" variant="outline" onPress={() => router.push('/teacher/attendance')} />
+            <View
+              style={[
+                styles.searchBar,
+                {
+                  backgroundColor: iteFill(theme.isDark),
+                  borderWidth: 0,
+                  minHeight: 44,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                },
+              ]}
+            >
+              <Search size={17} color={theme.colors.textSecondary} style={{ marginRight: 8 }} />
+              <TextInput
+                style={[styles.searchInput, { color: theme.colors.text, fontSize: 15 }]}
+                placeholder="Filter classes by code or title..."
+                placeholderTextColor={theme.colors.textSecondary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                clearButtonMode="while-editing"
+                autoCorrect={false}
+                maxFontSizeMultiplier={maxFontSizeMultiplier}
+              />
+            </View>
+          </View>
+        </>
+      ) : (
+      /* Header Container with Safe Area Inset */
       <ScreenHeaderContainer
         style={[
           styles.headerContainer,
@@ -132,11 +179,19 @@ function TeacherCourses() {
           />
         </View>
       </ScreenHeaderContainer>
+      )}
 
       {/* Course Cards List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          {isIte ? (
+            <View style={{ width: '100%', maxWidth: 760, gap: 14, padding: 20 }}>
+              <SkeletonBlock height={116} width="100%" />
+              <SkeletonBlock height={116} width="100%" />
+            </View>
+          ) : (
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          )}
         </View>
       ) : (
         <FlatList
@@ -144,10 +199,19 @@ function TeacherCourses() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.listContent,
-            {
-              padding: s(13),
-              paddingBottom: bottomClearance,
-            },
+            isIte
+              ? {
+                  paddingHorizontal: 20,
+                  paddingTop: 6,
+                  paddingBottom: contentPaddingBottom,
+                  width: '100%',
+                  maxWidth: 760,
+                  alignSelf: 'center',
+                }
+              : {
+                  padding: s(13),
+                  paddingBottom: bottomClearance,
+                },
           ]}
           refreshControl={
             <RefreshControl
@@ -164,39 +228,60 @@ function TeacherCourses() {
             </>
           }
           ListEmptyComponent={error ? undefined :
-            <Card style={[styles.emptyCard, { paddingVertical: s(32) }]}>
-              <BookOpen size={s(40)} color={theme.colors.textSecondary} />
-              <Text
-                style={[styles.emptyTitle, { color: theme.colors.text, fontSize: font(15) }]}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-              >
-                {searchQuery ? 'No Matching Classes Found' : 'No Classes Assigned'}
-              </Text>
-              <Text
-                style={[styles.emptySubtitle, { color: theme.colors.textSecondary, fontSize: font(12) }]}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-              >
-                {searchQuery
-                  ? 'Try modifying your search query.'
-                  : 'Classes assigned to you will appear here.'}
-              </Text>
-            </Card>
+            isIte ? (
+              <EmptyState
+                icon={BookOpen}
+                title={searchQuery ? 'No Matching Classes Found' : 'No Classes Assigned'}
+                message={
+                  searchQuery
+                    ? 'Try modifying your search query.'
+                    : 'Classes assigned to you will appear here.'
+                }
+              />
+            ) : (
+              <Card style={[styles.emptyCard, { paddingVertical: s(32) }]}>
+                <BookOpen size={s(40)} color={theme.colors.textSecondary} />
+                <Text
+                  style={[styles.emptyTitle, { color: theme.colors.text, fontSize: font(15) }]}
+                  maxFontSizeMultiplier={maxFontSizeMultiplier}
+                >
+                  {searchQuery ? 'No Matching Classes Found' : 'No Classes Assigned'}
+                </Text>
+                <Text
+                  style={[styles.emptySubtitle, { color: theme.colors.textSecondary, fontSize: font(12) }]}
+                  maxFontSizeMultiplier={maxFontSizeMultiplier}
+                >
+                  {searchQuery
+                    ? 'Try modifying your search query.'
+                    : 'Classes assigned to you will appear here.'}
+                </Text>
+              </Card>
+            )
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[
-                styles.courseCard,
-                {
-                  backgroundColor: theme.colors.card,
-                  borderColor: theme.colors.border,
-                  borderRadius: s(14),
-                  padding: s(12),
-                  marginBottom: s(10),
-                },
-              ]}
-              onPress={() => router.push({ pathname: '/teacher/courses/[courseId]' as any, params: { courseId: item.id } })}
-              activeOpacity={0.85}
-            >
+          renderItem={({ item, index }) => (
+            isIte ? (
+              <IteCourseCard
+                course={item}
+                teacher
+                index={index}
+                showTeacherQuickLinks
+                onPress={() => router.push({ pathname: '/teacher/courses/[courseId]' as any, params: { courseId: item.id } })}
+              />
+            ) : (
+              <TouchableOpacity
+                style={[
+                  styles.courseCard,
+                  {
+                    backgroundColor: theme.colors.card,
+                    borderColor: theme.colors.border,
+                    borderRadius: s(14),
+                    padding: s(12),
+                    marginBottom: s(10),
+                  },
+                ]}
+                onPress={() => router.push({ pathname: '/teacher/courses/[courseId]' as any, params: { courseId: item.id } })}
+                activeOpacity={0.85}
+              >
               <View style={[styles.courseHeader, { marginBottom: s(6) }]}>
                 <Badge label={item.code || 'CODE'} variant="primary" size="sm" />
                 {item.section && (
@@ -338,6 +423,7 @@ function TeacherCourses() {
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
+            )
           )}
         />
       )}

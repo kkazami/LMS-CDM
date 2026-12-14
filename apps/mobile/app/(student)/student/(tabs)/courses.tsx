@@ -18,6 +18,11 @@ import { useAuthStore } from '../../../../src/stores/auth-store';
 import { useTheme } from '../../../../src/hooks/useTheme';
 import { Badge } from '../../../../src/components/common/Badge';
 import { Card } from '../../../../src/components/common/Card';
+import { EmptyState } from '../../../../src/components/common/EmptyState';
+import { IteHeader } from '../../../../src/components/institute/IteHeader';
+import { IteCourseCard } from '../../../../src/components/institute/IteCourseCard';
+import { useFloatingTabBarHeight } from '../../../../src/lib/design-system';
+import { iteFill, iteType } from '../../../../src/lib/ite-design';
 import { Screen, AppHeader, ErrorBanner, SkeletonBlock } from '../../../../src/components/ui';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { getCachedData, setCachedData } from '../../../../src/lib/offline-storage';
@@ -34,6 +39,8 @@ function StudentCourses() {
   const user = useAuthStore((s) => s.user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const isIte = theme.code === 'ite';
+  const { contentPaddingBottom } = useFloatingTabBarHeight();
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,15 +91,43 @@ function StudentCourses() {
 
   return (
     <Screen style={styles.screen}>
-      {/* AppHeader */}
-      <AppHeader
-        title="Enrolled Courses"
-        subtitle={`${courses.length} Active ${courses.length === 1 ? 'Course' : 'Courses'} • ${getCanonicalInstituteName(user?.institute?.code, user?.institute?.name || theme.name)}`}
-      />
+      {/* Header */}
+      {isIte ? (
+        <IteHeader teacher={false} title="Courses" />
+      ) : (
+        <AppHeader
+          title="Enrolled Courses"
+          subtitle={`${courses.length} Active ${courses.length === 1 ? 'Course' : 'Courses'} • ${getCanonicalInstituteName(user?.institute?.code, user?.institute?.name || theme.name)}`}
+        />
+      )}
 
       {/* Search Bar */}
-      <View style={[styles.searchContainer, { backgroundColor: theme.colors.card, borderBottomColor: theme.colors.border }]}>
-        <View style={[styles.searchBar, { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border }]}>
+      <View
+        style={[
+          styles.searchContainer,
+          isIte
+            ? { backgroundColor: theme.colors.background, borderBottomWidth: 0, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 10, width: '100%', maxWidth: 760, alignSelf: 'center' }
+            : { backgroundColor: theme.colors.card, borderBottomColor: theme.colors.border },
+        ]}
+      >
+        {isIte && (
+          <View style={{ marginBottom: 10 }}>
+            <Text accessibilityRole="header" style={[iteType.largeTitle, { color: theme.colors.text }]}>
+              My Courses
+            </Text>
+            <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 2 }]}>
+              {courses.length} Active {courses.length === 1 ? 'Course' : 'Courses'} · {getCanonicalInstituteName(user?.institute?.code, user?.institute?.name || theme.name)}
+            </Text>
+          </View>
+        )}
+        <View
+          style={[
+            styles.searchBar,
+            isIte
+              ? { backgroundColor: iteFill(theme.isDark), borderWidth: 0, borderRadius: 12 }
+              : { backgroundColor: theme.colors.cardSecondary, borderColor: theme.colors.border },
+          ]}
+        >
           <Search size={18} color={theme.colors.textSecondary} style={styles.searchIcon} />
           <TextInput
             style={[styles.searchInput, { color: theme.colors.text }]}
@@ -120,13 +155,16 @@ function StudentCourses() {
       {/* Courses List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <View style={{ width: '100%', gap: 16, padding: 20 }}><SkeletonBlock height={100} width="100%" /><SkeletonBlock height={100} width="100%" /><SkeletonBlock height={100} width="100%" /></View>
+          <View style={{ width: '100%', maxWidth: 760, gap: 16, padding: 20 }}><SkeletonBlock height={100} width="100%" /><SkeletonBlock height={100} width="100%" /><SkeletonBlock height={100} width="100%" /></View>
         </View>
       ) : (
         <FlatList
           data={filteredCourses}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            isIte && { paddingHorizontal: 20, paddingTop: 6, paddingBottom: contentPaddingBottom, width: '100%', maxWidth: 760, alignSelf: 'center' },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -136,65 +174,85 @@ function StudentCourses() {
             />
           }
           ListEmptyComponent={
-            <Card style={styles.emptyCard}>
-              <BookOpen size={48} color={theme.colors.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
-                {searchQuery ? 'No Matching Courses Found' : 'No Enrolled Courses'}
-              </Text>
-              <Text style={[styles.emptySubtitle, { color: theme.colors.textSecondary }]}>
-                {searchQuery
-                  ? 'Try adjusting your search criteria or clear the query.'
-                  : 'Courses will appear here once your enrollment is confirmed.'}
-              </Text>
-            </Card>
-          }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.courseCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
-              onPress={() => router.push({ pathname: '/student/courses/[courseId]' as any, params: { courseId: item.id } })}
-              activeOpacity={0.8}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel={`Course: ${item.title}`}
-            >
-              <View style={styles.courseCardTop}>
-                <Badge label={item.code || 'COURSE'} variant="primary" size="sm" />
-                <View style={styles.badgeGroup}>
-                  {item.section && (
-                    <Badge label={item.section} variant="default" size="sm" />
-                  )}
-                </View>
-              </View>
-
-              <Text style={[styles.courseTitle, { color: theme.colors.text }]}>
-                {item.title}
-              </Text>
-
-              {item.description && (
-                <Text
-                  style={[styles.courseDescription, { color: theme.colors.textSecondary }]}
-                  numberOfLines={2}
-                >
-                  {item.description}
+            isIte ? (
+              <EmptyState
+                icon={BookOpen}
+                title={searchQuery ? 'No Matching Courses Found' : 'No Enrolled Courses'}
+                message={
+                  searchQuery
+                    ? 'Try adjusting your search criteria or clear the query.'
+                    : 'Courses will appear here once your enrollment is confirmed.'
+                }
+              />
+            ) : (
+              <Card style={styles.emptyCard}>
+                <BookOpen size={48} color={theme.colors.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+                  {searchQuery ? 'No Matching Courses Found' : 'No Enrolled Courses'}
                 </Text>
-              )}
-
-              <View style={[styles.courseCardFooter, { borderTopColor: theme.colors.border }]}>
-                <View style={styles.instructorInfo}>
-                  <Users size={16} color={theme.colors.textSecondary} />
-                  <Text style={[styles.instructorName, { color: theme.colors.textSecondary }]}>
-                    {item.instructorName || 'Faculty Professor'}
-                  </Text>
+                <Text style={[styles.emptySubtitle, { color: theme.colors.textSecondary }]}>
+                  {searchQuery
+                    ? 'Try adjusting your search criteria or clear the query.'
+                    : 'Courses will appear here once your enrollment is confirmed.'}
+                </Text>
+              </Card>
+            )
+          }
+          renderItem={({ item, index }) => (
+            isIte ? (
+              <IteCourseCard
+                course={item}
+                index={index}
+                onPress={() => router.push({ pathname: '/student/courses/[courseId]' as any, params: { courseId: item.id } })}
+              />
+            ) : (
+              <TouchableOpacity
+                style={[styles.courseCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}
+                onPress={() => router.push({ pathname: '/student/courses/[courseId]' as any, params: { courseId: item.id } })}
+                activeOpacity={0.8}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={`Course: ${item.title}`}
+              >
+                <View style={styles.courseCardTop}>
+                  <Badge label={item.code || 'COURSE'} variant="primary" size="sm" />
+                  <View style={styles.badgeGroup}>
+                    {item.section && (
+                      <Badge label={item.section} variant="default" size="sm" />
+                    )}
+                  </View>
                 </View>
 
-                <View style={styles.actionPrompt}>
-                  <Text style={[styles.actionText, { color: theme.colors.primary }]}>
-                    View Hub
+                <Text style={[styles.courseTitle, { color: theme.colors.text }]}>
+                  {item.title}
+                </Text>
+
+                {item.description && (
+                  <Text
+                    style={[styles.courseDescription, { color: theme.colors.textSecondary }]}
+                    numberOfLines={2}
+                  >
+                    {item.description}
                   </Text>
-                  <ChevronRight size={16} color={theme.colors.primary} />
+                )}
+
+                <View style={[styles.courseCardFooter, { borderTopColor: theme.colors.border }]}>
+                  <View style={styles.instructorInfo}>
+                    <Users size={16} color={theme.colors.textSecondary} />
+                    <Text style={[styles.instructorName, { color: theme.colors.textSecondary }]}>
+                      {item.instructorName || 'Faculty Professor'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.actionPrompt}>
+                    <Text style={[styles.actionText, { color: theme.colors.primary }]}>
+                      View Hub
+                    </Text>
+                    <ChevronRight size={16} color={theme.colors.primary} />
+                  </View>
                 </View>
-              </View>
-            </TouchableOpacity>
+              </TouchableOpacity>
+            )
           )}
         />
       )}

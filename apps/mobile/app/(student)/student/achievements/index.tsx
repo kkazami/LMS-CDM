@@ -62,6 +62,10 @@ import { Badge } from '../../../../src/components/common/Badge';
 import { radius, spacing } from '../../../../src/lib/theme';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { getBadgeCriteria } from '../../../../src/lib/badge-catalog';
+import {
+  filterAchievementsForInstitute,
+  summarizeAchievements,
+} from '../../../../src/lib/ite-achievements';
 import type { StudentBadge } from '@lms/types';
 
 type CategoryFilter = 'ALL' | 'LEARNING' | 'STREAK' | 'EXCELLENCE' | 'LEVEL' | 'SPECIAL';
@@ -115,12 +119,29 @@ export default function StudentAchievementsScreen() {
     fetchBadges();
   }, [fetchBadges]);
 
-  const unlockedCount = useMemo(() => badges.filter((b) => b.isUnlocked).length, [badges]);
-  const totalCount = badges.length;
-  const progressPercent = totalCount > 0 ? Math.round((unlockedCount / totalCount) * 100) : 0;
+  const visibleBadges = useMemo(
+    () => (theme.code === 'ite' ? filterAchievementsForInstitute(theme.code, badges) : badges),
+    [theme.code, badges],
+  );
+
+  const iteSummary = useMemo(
+    () => (theme.code === 'ite' ? summarizeAchievements(visibleBadges) : null),
+    [theme.code, visibleBadges],
+  );
+
+  const unlockedCount = useMemo(
+    () => (iteSummary ? iteSummary.unlockedCount : badges.filter((b) => b.isUnlocked).length),
+    [iteSummary, badges],
+  );
+  const totalCount = iteSummary ? iteSummary.totalCount : badges.length;
+  const progressPercent = iteSummary
+    ? iteSummary.progressPercent
+    : totalCount > 0
+      ? Math.round((unlockedCount / totalCount) * 100)
+      : 0;
 
   const filteredBadges = useMemo(() => {
-    return badges.filter((item) => {
+    return visibleBadges.filter((item) => {
       const matchCat = selectedCategory === 'ALL' || item.category === selectedCategory;
       const matchStatus =
         statusFilter === 'ALL' ||
@@ -128,7 +149,7 @@ export default function StudentAchievementsScreen() {
         (statusFilter === 'LOCKED' && !item.isUnlocked);
       return matchCat && matchStatus;
     });
-  }, [badges, selectedCategory, statusFilter]);
+  }, [visibleBadges, selectedCategory, statusFilter]);
 
   const renderBadgeIcon = (iconName: string, isUnlocked: boolean) => {
     const iconSize = s(24);

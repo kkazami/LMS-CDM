@@ -36,6 +36,11 @@ import {
 } from '../../../../src/components/ui';
 import { TOUCH_TARGET } from '../../../../src/lib/typography';
 import { radius, spacing } from '../../../../src/lib/theme';
+import { iteInk, iteTint } from '../../../../src/lib/ite-design';
+import {
+  filterAchievementsForInstitute,
+  summarizeAchievements,
+} from '../../../../src/lib/ite-achievements';
 import type { LeaderboardEntry, StudentBadge } from '@lms/types';
 
 type ActiveTab = 'leaderboard' | 'badges';
@@ -52,6 +57,9 @@ function HallOfFame() {
   const user = useAuthStore((s) => s.user);
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const isIte = theme.code === 'ite';
+  const accentColor = isIte ? iteInk(theme.isDark) : theme.colors.primary;
+  const accentSoftBg = isIte ? iteTint(theme.isDark) : `${theme.colors.primary}12`;
   const { s, font, maxFontSizeMultiplier } = useResponsive();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('leaderboard');
@@ -139,15 +147,30 @@ function HallOfFame() {
     }
   };
 
+  const visibleBadges = useMemo(
+    () => (theme.code === 'ite' ? filterAchievementsForInstitute(theme.code, badges) : badges),
+    [theme.code, badges],
+  );
+
   // Filtered badges
   const filteredBadges = useMemo(() => {
-    if (selectedCategory === 'ALL') return badges;
-    return badges.filter((b) => b.category === selectedCategory);
-  }, [badges, selectedCategory]);
+    if (selectedCategory === 'ALL') return visibleBadges;
+    return visibleBadges.filter((b) => b.category === selectedCategory);
+  }, [visibleBadges, selectedCategory]);
+
+  const iteBadgesSummary = useMemo(
+    () => (theme.code === 'ite' ? summarizeAchievements(visibleBadges) : null),
+    [theme.code, visibleBadges],
+  );
 
   const unlockedBadgesCount = useMemo(() => {
-    return badges.filter((b) => b.isUnlocked).length;
-  }, [badges]);
+    return iteBadgesSummary ? iteBadgesSummary.unlockedCount : badges.filter((b) => b.isUnlocked).length;
+  }, [iteBadgesSummary, badges]);
+
+  const totalBadgesCount = iteBadgesSummary ? iteBadgesSummary.totalCount : badges.length;
+  const badgesProgressPercent = iteBadgesSummary
+    ? iteBadgesSummary.progressPercent
+    : Math.round((unlockedBadgesCount / (badges.length || 1)) * 100);
 
   // Current student rank
   const selfRankEntry = useMemo(() => {
@@ -188,7 +211,7 @@ function HallOfFame() {
             {isAnonymized ? (
               <EyeOff size={s(18)} color={theme.colors.textSecondary} />
             ) : (
-              <Eye size={s(18)} color={theme.colors.primary} />
+              <Eye size={s(18)} color={accentColor} />
             )}
             <Text
               style={[styles.privacyTitle, { color: theme.colors.text, fontSize: font(14) }]}
@@ -224,8 +247,8 @@ function HallOfFame() {
           style={[
             styles.selfRankCard,
             {
-              backgroundColor: `${theme.colors.primary}12`,
-              borderColor: theme.colors.primary,
+              backgroundColor: accentSoftBg,
+              borderColor: accentColor,
               borderRadius: radius.lg,
               padding: s(spacing.md),
               marginBottom: s(spacing.lg),
@@ -271,7 +294,7 @@ function HallOfFame() {
             <View style={[styles.selfRankMetrics, { gap: s(spacing.lg) }]}>
               <View style={styles.metricItem}>
                 <Text
-                  style={[styles.metricValue, { color: theme.colors.primary, fontSize: font(16) }]}
+                  style={[styles.metricValue, { color: accentColor, fontSize: font(16) }]}
                   maxFontSizeMultiplier={maxFontSizeMultiplier}
                 >
                   {selfRankEntry.totalPoints.toLocaleString()}
@@ -649,13 +672,13 @@ function HallOfFame() {
               style={[styles.badgeStatsValue, { color: theme.colors.primary, fontSize: font(22) }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             >
-              {unlockedBadgesCount} / {badges.length}
+              {unlockedBadgesCount} / {totalBadgesCount}
             </Text>
             <Text
               style={[styles.badgeStatsLabel, { color: theme.colors.textSecondary, fontSize: font(13), marginTop: 4 }]}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             >
-              Badges Unlocked ({Math.round((unlockedBadgesCount / (badges.length || 1)) * 100)}%)
+              Badges Unlocked ({badgesProgressPercent}%)
             </Text>
           </View>
           <View
@@ -823,7 +846,7 @@ function HallOfFame() {
             styles.tabItem,
             { paddingVertical: s(spacing.md) },
             activeTab === 'leaderboard' && {
-              borderBottomColor: theme.colors.primary,
+              borderBottomColor: accentColor,
               borderBottomWidth: 3,
             },
           ]}
@@ -832,7 +855,7 @@ function HallOfFame() {
         >
           <Trophy
             size={s(18)}
-            color={activeTab === 'leaderboard' ? theme.colors.primary : theme.colors.textSecondary}
+            color={activeTab === 'leaderboard' ? accentColor : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -841,7 +864,7 @@ function HallOfFame() {
                 fontSize: font(14),
                 color:
                   activeTab === 'leaderboard'
-                    ? theme.colors.primary
+                    ? accentColor
                     : theme.colors.textSecondary,
                 fontWeight: activeTab === 'leaderboard' ? '700' : '500',
               },
@@ -860,7 +883,7 @@ function HallOfFame() {
             styles.tabItem,
             { paddingVertical: s(spacing.md) },
             activeTab === 'badges' && {
-              borderBottomColor: theme.colors.primary,
+              borderBottomColor: accentColor,
               borderBottomWidth: 3,
             },
           ]}
@@ -869,7 +892,7 @@ function HallOfFame() {
         >
           <Award
             size={s(18)}
-            color={activeTab === 'badges' ? theme.colors.primary : theme.colors.textSecondary}
+            color={activeTab === 'badges' ? accentColor : theme.colors.textSecondary}
           />
           <Text
             style={[
@@ -878,7 +901,7 @@ function HallOfFame() {
                 fontSize: font(14),
                 color:
                   activeTab === 'badges'
-                    ? theme.colors.primary
+                    ? accentColor
                     : theme.colors.textSecondary,
                 fontWeight: activeTab === 'badges' ? '700' : '500',
               },

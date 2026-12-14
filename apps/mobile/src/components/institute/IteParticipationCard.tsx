@@ -1,11 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import {
   Activity,
   TrendingUp,
@@ -16,11 +10,13 @@ import {
   RefreshCw,
   Clock,
 } from 'lucide-react-native';
+import { Text } from '../ui/Text';
+import { SurfacePressable } from '../motion/SurfacePressable';
 import { useAuthStore } from '../../stores/auth-store';
 import { useTheme } from '../../hooks/useTheme';
-import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
 import { TOUCH_TARGET } from '../../lib/typography';
+import { iteFill, iteInk, iteSeparator, iteTint, iteType } from '../../lib/ite-design';
 import type { StudentCourseParticipation } from '@lms/api-client';
 
 interface IteParticipationCardProps {
@@ -30,6 +26,8 @@ interface IteParticipationCardProps {
 export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardProps) {
   const api = useAuthStore((s) => s.api);
   const theme = useTheme();
+  const accent = iteInk(theme.isDark);
+  const tint = iteTint(theme.isDark);
 
   const [courses, setCourses] = useState<StudentCourseParticipation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +44,6 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
         setCourses([]);
       }
     } catch {
-      // Graceful error message without exposing database or server internals
       setError('Participation insights are temporarily unavailable.');
     } finally {
       setLoading(false);
@@ -59,50 +56,49 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
 
   if (loading) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.primary}15` }]}>
-            <Activity size={18} color={theme.colors.primary} />
+          <View style={[styles.iconBox, { backgroundColor: tint }]}>
+            <Activity size={20} color={accent} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             My Course Participation
           </Text>
         </View>
         <View style={styles.loadingBox}>
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 8 }]}>
             Analyzing course engagement...
           </Text>
         </View>
-      </Card>
+      </View>
     );
   }
 
   if (error) {
     return (
-      <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+      <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
         <View style={styles.headerRow}>
-          <View style={[styles.iconBox, { backgroundColor: `${theme.colors.warning}15` }]}>
-            <AlertCircle size={18} color={theme.colors.warning} />
+          <View style={[styles.iconBox, { backgroundColor: theme.colors.warningBg }]}>
+            <AlertCircle size={20} color={theme.colors.warning} />
           </View>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             My Course Participation
           </Text>
         </View>
-        <Text style={[styles.errorText, { color: theme.colors.textSecondary }]}>
+        <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginBottom: 12 }]}>
           {error}
         </Text>
-        <TouchableOpacity
+        <SurfacePressable
           accessibilityRole="button"
           accessibilityLabel="Retry loading participation"
-          style={[styles.retryBtn, { borderColor: theme.colors.border, backgroundColor: theme.colors.cardSecondary }]}
+          style={[styles.retryBtn, { backgroundColor: iteFill(theme.isDark) }]}
           onPress={fetchParticipation}
-          activeOpacity={0.7}
         >
-          <RefreshCw size={14} color={theme.colors.primary} />
-          <Text style={[styles.retryBtnText, { color: theme.colors.primary }]}>Retry</Text>
-        </TouchableOpacity>
-      </Card>
+          <RefreshCw size={14} color={accent} />
+          <Text style={[styles.retryBtnText, { color: accent }]}>Retry</Text>
+        </SurfacePressable>
+      </View>
     );
   }
 
@@ -110,19 +106,21 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
     return null;
   }
 
-  const atRiskCourses = courses.filter((c) => c.riskLevel === 'HIGH' || c.riskLevel === 'CRITICAL' || c.riskLevel === 'MEDIUM');
+  const atRiskCourses = courses.filter(
+    (c) => c.riskLevel === 'HIGH' || c.riskLevel === 'CRITICAL' || c.riskLevel === 'MEDIUM'
+  );
 
   return (
-    <Card style={[styles.card, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.colors.card }]}>
       <View style={styles.headerRow}>
-        <View style={[styles.iconBox, { backgroundColor: `${theme.colors.primary}15` }]}>
-          <Activity size={18} color={theme.colors.primary} />
+        <View style={[styles.iconBox, { backgroundColor: tint }]}>
+          <Activity size={20} color={accent} />
         </View>
         <View style={styles.headerTextCol}>
-          <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
+          <Text style={[iteType.headline, { color: theme.colors.text }]}>
             Course Participation & Progress
           </Text>
-          <Text style={[styles.cardSubtitle, { color: theme.colors.textSecondary }]}>
+          <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 1 }]}>
             ITE engagement analytics and activity trends
           </Text>
         </View>
@@ -130,13 +128,13 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
 
       {/* At-risk banner if needed */}
       {atRiskCourses.length > 0 && (
-        <View style={[styles.riskBanner, { backgroundColor: `${theme.colors.warning}15`, borderColor: `${theme.colors.warning}40` }]}>
+        <View style={[styles.riskBanner, { backgroundColor: theme.colors.warningBg }]}>
           <AlertTriangle size={16} color={theme.colors.warning} style={styles.riskIcon} />
           <View style={styles.riskBannerContent}>
             <Text style={[styles.riskBannerTitle, { color: theme.colors.warning }]}>
               Attention Needed
             </Text>
-            <Text style={[styles.riskBannerDetail, { color: theme.colors.textSecondary }]}>
+            <Text style={[iteType.footnote, { color: theme.colors.textSecondary, marginTop: 2 }]}>
               {atRiskCourses.length === 1
                 ? `${atRiskCourses[0].courseCode} engagement needs a boost this week.`
                 : `${atRiskCourses.length} courses require active participation to stay on track.`}
@@ -147,21 +145,27 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
 
       {/* Course items */}
       <View style={styles.courseList}>
-        {courses.map((course) => {
+        {courses.map((course, index) => {
           const isImproving = course.trend === 'improving';
           const isDeclining = course.trend === 'declining';
 
           return (
             <View
               key={course.courseId}
-              style={[styles.courseRow, { borderBottomColor: theme.colors.border }]}
+              style={[
+                styles.courseRow,
+                index > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: iteSeparator(theme.isDark),
+                },
+              ]}
             >
               <View style={styles.courseHeader}>
                 <View style={styles.courseTitleCol}>
                   <Text style={[styles.courseName, { color: theme.colors.text }]} numberOfLines={1}>
                     {course.courseTitle}
                   </Text>
-                  <Text style={[styles.courseCode, { color: theme.colors.textSecondary }]}>
+                  <Text style={[iteType.caption, { color: accent, marginTop: 2 }]}>
                     {course.courseCode}
                   </Text>
                 </View>
@@ -203,7 +207,7 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
               {/* Score bar */}
               <View style={styles.metricRow}>
                 <View style={styles.progressContainer}>
-                  <View style={[styles.progressBarBg, { backgroundColor: theme.colors.surfaceAlt }]}>
+                  <View style={[styles.progressBarBg, { backgroundColor: theme.colors.cardSecondary }]}>
                     <View
                       style={[
                         styles.progressBarFill,
@@ -232,7 +236,10 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
                   <View style={styles.subMetric}>
                     <Clock size={12} color={theme.colors.textSecondary} />
                     <Text style={[styles.subMetricText, { color: theme.colors.textSecondary }]}>
-                      On-time: <Text style={{ fontWeight: '700', color: theme.colors.text }}>{Math.round(course.onTimeRate)}%</Text>
+                      On-time:{' '}
+                      <Text style={{ fontWeight: '700', color: theme.colors.text }}>
+                        {Math.round(course.onTimeRate)}%
+                      </Text>
                     </Text>
                   </View>
                 )}
@@ -240,7 +247,10 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
                 {course.dailySeries && course.dailySeries.length > 0 && (
                   <View style={styles.subMetric}>
                     <Text style={[styles.subMetricText, { color: theme.colors.textSecondary }]}>
-                      Past 7 days: <Text style={{ fontWeight: '700', color: theme.colors.text }}>{course.dailySeries.reduce((acc, d) => acc + (d.count || 0), 0)} activities</Text>
+                      Past 7 days:{' '}
+                      <Text style={{ fontWeight: '700', color: theme.colors.text }}>
+                        {course.dailySeries.reduce((acc, d) => acc + (d.count || 0), 0)} activities
+                      </Text>
                     </Text>
                   </View>
                 )}
@@ -249,77 +259,57 @@ export function IteParticipationCard({ onRefreshTrigger }: IteParticipationCardP
           );
         })}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 22,
     marginBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     marginBottom: 12,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
   },
   headerTextCol: {
     flex: 1,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  cardSubtitle: {
-    fontSize: 12,
-    marginTop: 1,
   },
   loadingBox: {
     paddingVertical: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadingText: {
-    fontSize: 13,
-    marginTop: 8,
-  },
-  errorText: {
-    fontSize: 13,
-    marginBottom: 12,
-    marginTop: 4,
-  },
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: 12,
     alignSelf: 'flex-start',
     minHeight: TOUCH_TARGET,
   },
   retryBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   riskBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
+    padding: 12,
+    borderRadius: 14,
     marginBottom: 12,
   },
   riskIcon: {
@@ -330,19 +320,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   riskBannerTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
-  riskBannerDetail: {
-    fontSize: 12,
+  courseList: {
     marginTop: 2,
   },
-  courseList: {
-    marginTop: 4,
-  },
   courseRow: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: 12,
   },
   courseHeader: {
     flexDirection: 'row',
@@ -355,12 +340,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   courseName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
-  },
-  courseCode: {
-    fontSize: 12,
-    marginTop: 1,
   },
   trendBadgeRow: {
     flexDirection: 'row',
@@ -372,7 +353,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
   },
   trendText: {
@@ -388,13 +369,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   progressBarBg: {
-    height: 8,
-    borderRadius: 4,
+    height: 6,
+    borderRadius: 3,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 4,
+    borderRadius: 3,
   },
   scoreValue: {
     fontSize: 13,
@@ -410,7 +391,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 8,
   },
   subMetric: {
     flexDirection: 'row',
@@ -418,6 +399,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   subMetricText: {
-    fontSize: 11,
+    fontSize: 12,
   },
 });

@@ -7,6 +7,7 @@ import { LucideIcon } from 'lucide-react-native';
 import { getOnPrimaryColor } from '../../lib/design-system';
 import { SurfacePressable } from '../motion/SurfacePressable';
 import { icsFill, icsInk, icsRadius, tapHaptic } from '../../lib/ics-design';
+import { iteInk } from '../../lib/ite-design';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 
@@ -35,9 +36,11 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const { isIcsV2 } = useMobilePresentation();
+  const isIte = theme.code === 'ite';
+  const useCalm = isIcsV2 || isIte;
 
   const getContainerStyle = (): ViewStyle => {
-    if (isIcsV2) {
+    if (useCalm) {
       // Apple-style: filled primary, gray-filled secondary/outline, plain ghost. No outlines.
       switch (variant) {
         case 'primary': return { backgroundColor: theme.colors.primary, borderWidth: 0 };
@@ -64,11 +67,11 @@ export function Button({
   const getTextColor = (): string => {
     if (disabled) return '#9CA3AF';
     if (explicitTextColor) return explicitTextColor;
-    if (isIcsV2) {
+    if (useCalm) {
       if (variant === 'primary') return getOnPrimaryColor(theme.colors.primary);
       if (variant === 'danger') return theme.isDark ? '#1C1C1E' : '#FFFFFF';
       if (variant === 'secondary') return theme.colors.text;
-      return icsInk(theme.isDark);
+      return isIte ? iteInk(theme.isDark) : icsInk(theme.isDark);
     }
     switch (variant) {
       case 'primary':
@@ -85,15 +88,15 @@ export function Button({
   const containerStyle = [
     styles.container,
     getContainerStyle(),
-    isIcsV2 && { borderRadius: icsRadius.control + 2, paddingHorizontal: 18, minHeight: 50 },
-    isIcsV2 && variant === 'ghost' && { minHeight: 44, paddingHorizontal: 12 },
+    useCalm && { borderRadius: icsRadius.control + 2, paddingHorizontal: 18, minHeight: 50 },
+    useCalm && variant === 'ghost' && { minHeight: 44, paddingHorizontal: 12 },
     disabled && styles.disabledContainer,
     style,
   ];
 
   const textColor = getTextColor();
 
-  if (isIcsV2) {
+  if (useCalm) {
     return (
       <SurfacePressable
         accessibilityRole="button"
