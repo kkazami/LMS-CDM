@@ -25,7 +25,7 @@ const INSTITUTE_CODE = /^[a-z][a-z0-9-]{1,15}$/;
 // Top-level web routes that are not institute codes.
 const NON_INSTITUTE_SEGMENTS = new Set([
   'api', '_next', 'login', 'register', 'forgot-password', 'reset-password', 'activate', 'mfa', 'join-class',
-  'attachment-preview', 'privacy', 'terms', 'support', 'codelab-sandbox', 'favicon.ico', 'icon.png', 'apple-icon.png',
+  'attachment-preview', 'privacy', 'terms', 'support', 'codelab-sandbox', 'favicon.ico', 'icon.png', 'apple-icon.png', 'icons',
 ]);
 
 export function isInstituteCode(value: unknown): value is string {

@@ -624,7 +624,7 @@ export default function Sidebar({
             onClick={handleLinkClick}
             className="flex items-center gap-2 group"
           >
-            <Image src="/images/cdm-logo.png" alt="" width={30} height={30} className="shrink-0" />
+            <Image src="/brand/lms-mark.svg" alt="" width={30} height={30} className="shrink-0" unoptimized />
             <span
               className="text-lg font-bold text-slate-900 dark:text-[#F0F2F8] tracking-tight whitespace-nowrap transition-colors"
             >

@@ -121,7 +121,7 @@ export default function LoginClient({
         <div className={styles.loginArea}>
           <section className={styles.panel} aria-labelledby="sign-in-title">
             <header className={styles.panelBrand}>
-              <Image src="/images/cdm-logo.png" alt="Colegio de Montalban crest" width={64} height={64} priority />
+              <Image src="/brand/lms-mark.svg" alt="CdM LMS" width={64} height={64} unoptimized priority />
               <h2 id="sign-in-title">{isDesktopAdminMode ? "Admin and Super User sign in" : "Welcome back."}</h2>
               <p>{activeUser ? "You are currently signed into CdM LMS." : isDesktopAdminMode ? "Dedicated access to your desktop console." : "Sign in to your CdM learning space."}</p>
               {isDesktopAdminMode && <span className={styles.adminBadge}><ShieldCheck aria-hidden="true" />Desktop console</span>}

@@ -151,7 +151,7 @@ export default function RegisterForm({
       <div className={styles.loginArea}>
         <section className={`${styles.panel} ${register.panel}`} aria-labelledby="create-account-title">
           <header className={styles.panelBrand}>
-            <Image src="/images/cdm-logo.png" alt="Colegio de Montalban crest" width={64} height={64} priority />
+            <Image src="/brand/lms-mark.svg" alt="CdM LMS" width={64} height={64} unoptimized priority />
             <h2 id="create-account-title">{linking ? 'Sign in and connect Google' : googleProfile ? 'Complete your student account' : 'Create your student account'}</h2>
             <p>{linking ? `An account already exists for this email in ${institute.toUpperCase()}.` : 'A few details, and you’re ready for your first class.'}</p>
           </header>

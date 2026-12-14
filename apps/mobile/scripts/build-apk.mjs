@@ -5,6 +5,7 @@
 //   pnpm --filter mobile build --debug-signed  local test build with the debug key
 //   pnpm --filter mobile build --skip-prebuild reuse the current android/ folder
 //   pnpm --filter mobile build --all-abis      also include x86/x86_64 (emulators)
+//   pnpm --filter mobile build --classic-ui    leave the redesigned ICS UI off
 //
 // By default only phone CPUs (arm64-v8a, armeabi-v7a) are built with two Gradle
 // workers, which keeps the native build within a few GB of memory.
@@ -55,10 +56,18 @@ if (missing.length === 0) {
 // 2. Crash reporting: without a Sentry token, skip the source-map upload step.
 if (!env.SENTRY_AUTH_TOKEN) env.SENTRY_DISABLE_AUTO_UPLOAD = 'true';
 
+// 2b. ICS look: the redesigned ICS screens and the study companion (pet) sit behind
+// EXPO_PUBLIC_ICS_UI_V2, which the code keeps off unless set. Dev previews set it in
+// the gitignored .env.development.local, which release builds never read, so the APK
+// turns it on here. Pass --classic-ui (or set EXPO_PUBLIC_ICS_UI_V2=false) to opt out.
+if (args.has('--classic-ui')) env.EXPO_PUBLIC_ICS_UI_V2 = 'false';
+else if (env.EXPO_PUBLIC_ICS_UI_V2 === undefined) env.EXPO_PUBLIC_ICS_UI_V2 = 'true';
+console.log(`ICS redesigned UI: ${env.EXPO_PUBLIC_ICS_UI_V2 === 'true' ? 'on' : 'off'}`);
+
 // 3. Server URL sanity check
 const apiUrl = env.EXPO_PUBLIC_API_URL;
 if (apiUrl && !apiUrl.startsWith('https://')) fail(`EXPO_PUBLIC_API_URL must be HTTPS for a release build (got ${apiUrl}).`);
-console.log(`Server: ${apiUrl || 'https://lms-cdm.vercel.app (default)'}`);
+console.log(`Server: ${apiUrl || 'https://cdm-lms.vercel.app (default)'}`);
 
 // 4. Android toolchain
 if (!env.ANDROID_HOME && !env.ANDROID_SDK_ROOT) fail('ANDROID_HOME is not set. Install the Android SDK (Android Studio) and set ANDROID_HOME.');

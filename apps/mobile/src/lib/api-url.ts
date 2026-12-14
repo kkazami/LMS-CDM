@@ -1,4 +1,4 @@
-export const LIVE_API_URL = 'https://lms-cdm.vercel.app';
+export const LIVE_API_URL = 'https://cdm-lms.vercel.app';
 
 export function normalizeApiUrl(value: string): string | null {
   try {

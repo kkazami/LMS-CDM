@@ -1019,7 +1019,7 @@ export default function HomePage() {
           }
           style={{ WebkitBackdropFilter: isScrolled ? "blur(16px)" : "blur(0px)" }}
         >
-          {/* Left: CDM Seal / Logo + CdM LMS Brand */}
+          {/* Left: CdM LMS mark + brand */}
           <a
             href="#"
             onClick={(e) => {
@@ -1029,13 +1029,14 @@ export default function HomePage() {
             }}
             className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-lg p-1 shrink-0"
           >
-            <div className="relative w-7 h-7 sm:w-8 sm:h-8 aspect-square rounded-full overflow-hidden bg-white p-0.5 border border-amber-400/40 shadow-sm shrink-0">
+            <div className="relative w-7 h-7 sm:w-8 sm:h-8 aspect-square shrink-0">
               <Image
-                src="/images/cdm-logo.png"
-                alt="Colegio de Montalban Seal"
+                src="/brand/lms-mark.svg"
+                alt=""
                 fill
                 sizes="32px"
                 className="object-contain"
+                unoptimized
                 priority
               />
             </div>
