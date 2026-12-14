@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 import {
   BOARD_MAX_HEIGHT_CAP_PX,
   canShowIteParticipationDrawer,
+  computeAssemblyTranslateY,
   computeBoardMaxHeightPx,
   computeRibbonTopOffset,
   countAtRiskParticipationCourses,
+  DEFAULT_BOARD_HEIGHT_FALLBACK_PX,
   DEFAULT_HEADER_HEIGHT_DESKTOP_PX,
   DEFAULT_HEADER_HEIGHT_MOBILE_PX,
   getAtRiskParticipationCourses,
@@ -88,9 +90,21 @@ describe("ITE Participation hanging ribbon header-offset and board height math",
     assert.equal(computeBoardMaxHeightPx(56, 1000, false), BOARD_MAX_HEIGHT_CAP_PX);
     // Medium desktop viewport uses 70% of height (490px)
     assert.equal(computeBoardMaxHeightPx(56, 700, false), 490);
-    // Short mobile viewport leaves room for header + ribbon + MobileBottomNav
+    // Short mobile viewport leaves room for header + bottom ribbon + MobileBottomNav
     const mobileMax = computeBoardMaxHeightPx(48, 600, true);
-    assert.ok(mobileMax <= 600 - 48 - 54 - 92, "Board must stay clear of MobileBottomNav");
+    assert.ok(mobileMax <= 600 - 48 - 64 - 92, "Board must stay clear of MobileBottomNav");
     assert.ok(mobileMax >= 220, "Board keeps a usable scrollable minimum height");
+  });
+
+  it("computes closed and open GPU translateY offsets for the unified board+ribbon assembly", () => {
+    assert.equal(computeAssemblyTranslateY(true, 380), 0);
+    assert.equal(computeAssemblyTranslateY(true, null), 0);
+    assert.equal(computeAssemblyTranslateY(false, 380.4), -380);
+    assert.equal(computeAssemblyTranslateY(false, 512.7), -513);
+    // Safe fallbacks when board height is not yet measured or invalid
+    assert.equal(computeAssemblyTranslateY(false, null), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
+    assert.equal(computeAssemblyTranslateY(false, 0), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
+    assert.equal(computeAssemblyTranslateY(false, -10), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
+    assert.equal(computeAssemblyTranslateY(false, Number.NaN), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
   });
 });

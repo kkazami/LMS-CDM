@@ -8,6 +8,8 @@ export const MIN_MEASURED_HEADER_HEIGHT_PX = 40;
 export const MAX_MEASURED_HEADER_HEIGHT_PX = 120;
 export const BOARD_MAX_HEIGHT_CAP_PX = 560;
 export const BOARD_MIN_HEIGHT_PX = 220;
+export const RIBBON_HEIGHT_PX = 50;
+export const DEFAULT_BOARD_HEIGHT_FALLBACK_PX = 420;
 
 /**
  * The ITE Participation control is strictly for ITE students only.
@@ -67,22 +69,42 @@ export function computeRibbonTopOffset(
 
 /**
  * Computes the compact slide-down board max-height (px) so it stays within min(70dvh, 560px)
- * and never collides with MobileBottomNav on narrow viewports or overflows short viewports.
+ * and reserves space for the bottom-attached ribbon plus MobileBottomNav on narrow viewports.
  */
 export function computeBoardMaxHeightPx(
   headerHeight: number,
   viewportHeight: number,
   isNarrowViewport: boolean
 ): number {
-  const ribbonAndGap = 54;
+  const ribbonAndTopRings = RIBBON_HEIGHT_PX + 14;
   const bottomReserve = isNarrowViewport ? 92 : 24;
   const available = Math.max(
     BOARD_MIN_HEIGHT_PX,
-    viewportHeight - headerHeight - ribbonAndGap - bottomReserve
+    viewportHeight - headerHeight - ribbonAndTopRings - bottomReserve
   );
   return Math.min(
     Math.round(viewportHeight * 0.7),
     BOARD_MAX_HEIGHT_CAP_PX,
     available
   );
+}
+
+/**
+ * Computes the GPU translateY offset (px) for the unified board+ribbon assembly.
+ * Open: 0 (board unrolled below header, ribbon at bottom edge of board).
+ * Closed: -boardHeight (board rolled up behind header, only ribbon visible below header).
+ */
+export function computeAssemblyTranslateY(
+  isOpen: boolean,
+  measuredBoardHeight: number | null | undefined
+): number {
+  if (isOpen) return 0;
+  if (
+    typeof measuredBoardHeight === "number" &&
+    Number.isFinite(measuredBoardHeight) &&
+    measuredBoardHeight > 0
+  ) {
+    return -Math.round(measuredBoardHeight);
+  }
+  return -DEFAULT_BOARD_HEIGHT_FALLBACK_PX;
 }
