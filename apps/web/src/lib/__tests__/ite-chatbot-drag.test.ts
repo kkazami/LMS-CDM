@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
-  avoidRightDrawerTabZone,
+  avoidRightRibbonZone,
   buildIteChatbotStorageKey,
   canEnableIteDraggableChatbot,
   clampBubblePosition,
@@ -16,6 +16,7 @@ import {
   MOBILE_EDGE_MARGIN_PX,
   readStoredChatbotPosition,
   resolveStoredPosition,
+  RIGHT_RIBBON_CLEARANCE_PX,
   snapBubbleToEdge,
   writeStoredChatbotPosition,
   type StorageLike,
@@ -66,7 +67,7 @@ describe("Drag threshold (6px)", () => {
   });
 });
 
-describe("Clamping, edge snapping, and right-edge drawer tab avoidance", () => {
+describe("Clamping, edge snapping, and top-right hanging ribbon clearance", () => {
   it("clamps inside header, bottom nav/safe area, and horizontal margins", () => {
     const topLeft = clampBubblePosition(-50, -10, DESKTOP);
     assert.equal(topLeft.x, DESKTOP_EDGE_MARGIN_PX);
@@ -91,19 +92,25 @@ describe("Clamping, edge snapping, and right-edge drawer tab avoidance", () => {
     assert.equal(rightSnap.x, DESKTOP.width - DESKTOP_EDGE_MARGIN_PX - DESKTOP.bubbleSize);
   });
 
-  it("nudges bubble clear of the right-edge Participation drawer tab zone when snapped right", () => {
-    const tabCenterY = DESKTOP.height * 0.54; // 432px
-    const tabTop = tabCenterY - 46; // 386px
-    const tabBottom = tabCenterY + 46; // 478px
+  it("allows using the middle right edge freely while keeping clear of the top-right hanging ribbon", () => {
+    // Middle of the right edge (where the old drawer tab used to be) is now completely usable
+    const midY = Math.round(DESKTOP.height * 0.54);
+    const midRightSnap = snapBubbleToEdge(1100, midY, DESKTOP, true);
+    assert.equal(midRightSnap.side, "right");
+    assert.equal(midRightSnap.y, midY);
 
-    const nudged = avoidRightDrawerTabZone(tabCenterY - 20, DESKTOP);
-    const overlaps = nudged < tabBottom && nudged + DESKTOP.bubbleSize > tabTop;
-    assert.equal(overlaps, false, "Bubble must not overlap the right drawer tab zone");
+    // Top-right corner is pushed below the hanging ribbon zone
+    const topRightY = avoidRightRibbonZone(HEADER_CLEARANCE_PX, DESKTOP);
+    assert.equal(topRightY, RIGHT_RIBBON_CLEARANCE_PX);
 
-    // On the left edge, the bubble is NOT pushed away from 54% height
-    const leftSnap = snapBubbleToEdge(50, tabCenterY - 20, DESKTOP, true);
-    assert.equal(leftSnap.side, "left");
-    assert.equal(leftSnap.y, tabCenterY - 20);
+    const topRightSnap = snapBubbleToEdge(1100, HEADER_CLEARANCE_PX, DESKTOP, true);
+    assert.equal(topRightSnap.side, "right");
+    assert.equal(topRightSnap.y, RIGHT_RIBBON_CLEARANCE_PX);
+
+    // Top-left corner is NOT pushed down since the ribbon is on the right
+    const topLeftSnap = snapBubbleToEdge(50, HEADER_CLEARANCE_PX, DESKTOP, true);
+    assert.equal(topLeftSnap.side, "left");
+    assert.equal(topLeftSnap.y, HEADER_CLEARANCE_PX);
   });
 
   it("defaults to bottom-right when stored position is null and re-clamps on resize", () => {

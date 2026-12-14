@@ -31,6 +31,7 @@ export interface StorageLike {
 
 export const DRAG_THRESHOLD_PX = 6;
 export const HEADER_CLEARANCE_PX = 76;
+export const RIGHT_RIBBON_CLEARANCE_PX = 120;
 export const DESKTOP_EDGE_MARGIN_PX = 24;
 export const MOBILE_EDGE_MARGIN_PX = 16;
 export const DESKTOP_BOTTOM_CLEARANCE_PX = 24;
@@ -106,43 +107,21 @@ export function clampBubblePosition(
 }
 
 /**
- * Right-edge Participation drawer tab sits around 54% viewport height (~68px tall).
- * When snapped to the right edge, nudge the chatbot bubble clear of that vertical band.
+ * The old mid-right edge drawer tab is gone, so the owl can use the middle/lower right edge freely.
+ * When snapped to the right edge, keep the owl below the top-right hanging participation ribbon
+ * (header ~56px + ribbon ~48px + breathing room = 120px).
  */
-export function avoidRightDrawerTabZone(y: number, metrics: ViewportMetrics): number {
+export function avoidRightRibbonZone(y: number, metrics: ViewportMetrics): number {
   const { minY, maxY } = getBounds(metrics);
-  const tabCenterY = metrics.height * 0.54;
-  const tabHalfHeight = 46; // includes padding + badge clearance
-  const tabTop = tabCenterY - tabHalfHeight;
-  const tabBottom = tabCenterY + tabHalfHeight;
-
-  const bubbleBottom = y + metrics.bubbleSize;
-  const overlapsTab = y < tabBottom && bubbleBottom > tabTop;
-  if (!overlapsTab) {
-    return clamp(y, minY, maxY);
-  }
-
-  const candidateAbove = tabTop - metrics.bubbleSize - 8;
-  const candidateBelow = tabBottom + 8;
-
-  const canPlaceAbove = candidateAbove >= minY;
-  const canPlaceBelow = candidateBelow <= maxY;
-
-  if (canPlaceAbove && canPlaceBelow) {
-    const distAbove = Math.abs(y - candidateAbove);
-    const distBelow = Math.abs(candidateBelow - y);
-    return distAbove <= distBelow ? candidateAbove : candidateBelow;
-  }
-  if (canPlaceBelow) return candidateBelow;
-  if (canPlaceAbove) return candidateAbove;
-  return clamp(y, minY, maxY);
+  const rightMinY = Math.min(maxY, Math.max(minY, RIGHT_RIBBON_CLEARANCE_PX));
+  return clamp(y, rightMinY, maxY);
 }
 
 export function snapBubbleToEdge(
   x: number,
   y: number,
   metrics: ViewportMetrics,
-  avoidRightTab: boolean = true
+  avoidRightRibbon: boolean = true
 ): ResolvedBubblePosition {
   const { minX, maxX, minY, maxY } = getBounds(metrics);
   const centerX = x + metrics.bubbleSize / 2;
@@ -150,8 +129,8 @@ export function snapBubbleToEdge(
   const snappedX = side === "left" ? minX : maxX;
 
   let finalY = clamp(y, minY, maxY);
-  if (side === "right" && avoidRightTab) {
-    finalY = avoidRightDrawerTabZone(finalY, metrics);
+  if (side === "right" && avoidRightRibbon) {
+    finalY = avoidRightRibbonZone(finalY, metrics);
   }
 
   const spanY = Math.max(1, maxY - minY);
@@ -163,15 +142,15 @@ export function snapBubbleToEdge(
 export function resolveStoredPosition(
   stored: StoredChatbotPosition | null,
   metrics: ViewportMetrics,
-  avoidRightTab: boolean = true
+  avoidRightRibbon: boolean = true
 ): ResolvedBubblePosition {
   const { minX, maxX, minY, maxY } = getBounds(metrics);
   const side: ChatbotSnapSide = stored ? stored.side : "right";
   const ratio = stored ? clamp(stored.yRatio, 0, 1) : 1;
 
   let y = minY + ratio * Math.max(0, maxY - minY);
-  if (side === "right" && avoidRightTab) {
-    y = avoidRightDrawerTabZone(y, metrics);
+  if (side === "right" && avoidRightRibbon) {
+    y = avoidRightRibbonZone(y, metrics);
   } else {
     y = clamp(y, minY, maxY);
   }

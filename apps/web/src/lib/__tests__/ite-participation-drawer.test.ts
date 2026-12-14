@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  BOARD_MAX_HEIGHT_CAP_PX,
   canShowIteParticipationDrawer,
+  computeBoardMaxHeightPx,
+  computeRibbonTopOffset,
   countAtRiskParticipationCourses,
+  DEFAULT_HEADER_HEIGHT_DESKTOP_PX,
+  DEFAULT_HEADER_HEIGHT_MOBILE_PX,
   getAtRiskParticipationCourses,
   isAtRiskParticipationCourse,
 } from "../ite-participation-drawer";
@@ -64,5 +69,28 @@ describe("ITE Participation Drawer badge count matches StudentParticipationCard 
       countAtRiskParticipationCourses([{ riskLevel: "LOW" }, { riskLevel: "LOW" }]),
       0
     );
+  });
+});
+
+describe("ITE Participation hanging ribbon header-offset and board height math", () => {
+  it("uses measured header bottom when valid and falls back safely by viewport width", () => {
+    assert.equal(computeRibbonTopOffset(57.4, 1280), 57);
+    assert.equal(computeRibbonTopOffset(48, 390), 48);
+    // Out-of-range or missing measurements fall back safely
+    assert.equal(computeRibbonTopOffset(null, 1280), DEFAULT_HEADER_HEIGHT_DESKTOP_PX);
+    assert.equal(computeRibbonTopOffset(undefined, 390), DEFAULT_HEADER_HEIGHT_MOBILE_PX);
+    assert.equal(computeRibbonTopOffset(0, 1280), DEFAULT_HEADER_HEIGHT_DESKTOP_PX);
+    assert.equal(computeRibbonTopOffset(500, 390), DEFAULT_HEADER_HEIGHT_MOBILE_PX);
+  });
+
+  it("caps board max-height to min(70dvh, 560px) and reserves MobileBottomNav space on narrow viewports", () => {
+    // Tall desktop viewport caps at 560px
+    assert.equal(computeBoardMaxHeightPx(56, 1000, false), BOARD_MAX_HEIGHT_CAP_PX);
+    // Medium desktop viewport uses 70% of height (490px)
+    assert.equal(computeBoardMaxHeightPx(56, 700, false), 490);
+    // Short mobile viewport leaves room for header + ribbon + MobileBottomNav
+    const mobileMax = computeBoardMaxHeightPx(48, 600, true);
+    assert.ok(mobileMax <= 600 - 48 - 54 - 92, "Board must stay clear of MobileBottomNav");
+    assert.ok(mobileMax >= 220, "Board keeps a usable scrollable minimum height");
   });
 });
