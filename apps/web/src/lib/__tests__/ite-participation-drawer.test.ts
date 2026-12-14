@@ -92,7 +92,7 @@ describe("ITE Participation hanging ribbon header-offset and board height math",
     assert.equal(computeBoardMaxHeightPx(56, 700, false), 490);
     // Short mobile viewport leaves room for header + bottom ribbon + MobileBottomNav
     const mobileMax = computeBoardMaxHeightPx(48, 600, true);
-    assert.ok(mobileMax <= 600 - 48 - 64 - 92, "Board must stay clear of MobileBottomNav");
+    assert.ok(mobileMax <= 600 - 48 - 60 - 92, "Board must stay clear of MobileBottomNav");
     assert.ok(mobileMax >= 220, "Board keeps a usable scrollable minimum height");
   });
 

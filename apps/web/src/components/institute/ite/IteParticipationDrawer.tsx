@@ -22,7 +22,6 @@ import styles from "./IteParticipationDrawer.module.css";
 
 const BOARD_ID = "ite-participation-drawer";
 const BOARD_TITLE_ID = "ite-participation-drawer-title";
-const HANGER_RINGS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 interface IteParticipationDrawerProps {
   theme: InstituteTheme;
@@ -49,20 +48,20 @@ export default function IteParticipationDrawer({
   const [boardHeight, setBoardHeight] = useState(DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [shouldPulseBadge, setShouldPulseBadge] = useState(false);
+  const [shouldFadeBadge, setShouldFadeBadge] = useState(false);
 
   const assemblyRef = useRef<HTMLDivElement>(null);
   const boardWrapRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const ribbonButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
-  const hasPulsedBadgeRef = useRef(false);
+  const hasFadedBadgeRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Track tab visibility and prefers-reduced-motion to pause ribbon sway when hidden/reduced
+  // Track tab visibility and prefers-reduced-motion to pause idle float when hidden/reduced
   useEffect(() => {
     if (!mounted || !isAllowed) return;
 
@@ -176,13 +175,13 @@ export default function IteParticipationDrawer({
 
   const atRiskCount = countAtRiskParticipationCourses(courses);
 
-  // Pulse the badge once softly when at-risk count > 0 on initial load
+  // Gentle one-time fade on the badge when at-risk count > 0 on initial load
   useEffect(() => {
     if (!mounted || loading || prefersReducedMotion || !isTabVisible) return;
-    if (atRiskCount > 0 && !hasPulsedBadgeRef.current) {
-      hasPulsedBadgeRef.current = true;
-      setShouldPulseBadge(true);
-      const timer = window.setTimeout(() => setShouldPulseBadge(false), 1200);
+    if (atRiskCount > 0 && !hasFadedBadgeRef.current) {
+      hasFadedBadgeRef.current = true;
+      setShouldFadeBadge(true);
+      const timer = window.setTimeout(() => setShouldFadeBadge(false), 950);
       return () => window.clearTimeout(timer);
     }
   }, [mounted, loading, atRiskCount, prefersReducedMotion, isTabVisible]);
@@ -210,7 +209,7 @@ export default function IteParticipationDrawer({
       setIsSettledClosed(true);
       return;
     }
-    const timer = window.setTimeout(() => setIsSettledClosed(true), 290);
+    const timer = window.setTimeout(() => setIsSettledClosed(true), 260);
     return () => window.clearTimeout(timer);
   }, [isOpen, prefersReducedMotion]);
 
@@ -259,7 +258,7 @@ export default function IteParticipationDrawer({
         ? styles.assemblyOpening
         : styles.assemblyClosing;
 
-  const enableRibbonSway = !isOpen && !prefersReducedMotion && isTabVisible;
+  const enableRibbonFloat = !isOpen && !prefersReducedMotion && isTabVisible;
 
   return createPortal(
     /* Clip wrapper starts flush at the header bottom edge (z-45 < Topbar z-50 & Chatbot z-60/70).
@@ -275,10 +274,10 @@ export default function IteParticipationDrawer({
         style={{ transform: `translateY(${translateY}px)` }}
         className={`flex flex-col items-end ${styles.assembly} ${assemblyMotionClass}`}
       >
-        {/* Board wrapper (includes top ring clearance so rings sit cleanly below the header when open) */}
+        {/* Clean dashboard card wrapper */}
         <div
           ref={boardWrapRef}
-          className={`pt-3 transition-opacity duration-200 motion-reduce:transition-none ${
+          className={`pt-2 transition-opacity duration-200 motion-reduce:transition-none ${
             isOpen ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -292,7 +291,7 @@ export default function IteParticipationDrawer({
             inert={!isOpen || undefined}
             tabIndex={-1}
             style={{ maxHeight: `${boardMaxHeight}px` }}
-            className={`relative flex w-[min(92vw,400px)] max-w-[calc(100vw-32px)] flex-col rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white dark:bg-[#161B27] shadow-[0_14px_36px_rgba(15,23,36,0.16)] dark:shadow-[0_16px_42px_rgba(2,6,23,0.6)] ${
+            className={`relative flex w-[min(92vw,400px)] max-w-[calc(100vw-32px)] flex-col rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#161B27] shadow-xl ${
               isOpen
                 ? "pointer-events-auto visible"
                 : isSettledClosed
@@ -300,22 +299,6 @@ export default function IteParticipationDrawer({
                   : "pointer-events-none visible"
             }`}
           >
-            {/* Top-edge flip-chart / binder ring detail (ITE-only styling) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2.5 inset-x-7 flex items-center justify-between"
-            >
-              {HANGER_RINGS.map((idx) => (
-                <span key={idx} className="relative flex flex-col items-center">
-                  <span
-                    className="h-3.5 w-2 rounded-full border-[1.75px] bg-transparent shadow-xs"
-                    style={{ borderColor: theme.colors.primary }}
-                  />
-                  <span className="-mt-1 h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600 ring-1 ring-slate-200 dark:ring-white/15" />
-                </span>
-              ))}
-            </div>
-
             {/* Pinned board header */}
             <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-slate-100 dark:border-white/10 shrink-0 rounded-t-2xl bg-slate-50/70 dark:bg-white/[0.02]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -378,7 +361,7 @@ export default function IteParticipationDrawer({
           aria-label={ribbonAriaLabel}
           className={`group relative -mt-px mr-1.5 flex min-h-[48px] min-w-[44px] flex-col items-center justify-start pt-2 pb-3.5 px-2.5 text-white cursor-pointer pointer-events-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F1219] ${
             styles.ribbon
-          } ${enableRibbonSway ? styles.ribbonSway : ""} ${
+          } ${enableRibbonFloat ? styles.ribbonFloat : ""} ${
             !isTabVisible ? styles.ribbonPaused : ""
           }`}
         >
@@ -408,12 +391,12 @@ export default function IteParticipationDrawer({
             />
           </span>
 
-          {/* At-risk count badge (pulses once softly on first load when > 0; hidden at 0) */}
+          {/* At-risk count badge (gentle one-time fade on first load when > 0; hidden at 0) */}
           {atRiskCount > 0 && (
             <span
               aria-hidden="true"
               className={`absolute -left-1.5 top-1.5 z-20 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-slate-950 ring-2 ring-white dark:ring-[#161B27] shadow-xs ${
-                shouldPulseBadge ? styles.badgePulseOnce : ""
+                shouldFadeBadge ? styles.badgeFadeOnce : ""
               }`}
             >
               {badgeLabel}

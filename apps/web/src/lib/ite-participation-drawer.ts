@@ -76,11 +76,11 @@ export function computeBoardMaxHeightPx(
   viewportHeight: number,
   isNarrowViewport: boolean
 ): number {
-  const ribbonAndTopRings = RIBBON_HEIGHT_PX + 14;
+  const ribbonAndTopGap = RIBBON_HEIGHT_PX + 10;
   const bottomReserve = isNarrowViewport ? 92 : 24;
   const available = Math.max(
     BOARD_MIN_HEIGHT_PX,
-    viewportHeight - headerHeight - ribbonAndTopRings - bottomReserve
+    viewportHeight - headerHeight - ribbonAndTopGap - bottomReserve
   );
   return Math.min(
     Math.round(viewportHeight * 0.7),
