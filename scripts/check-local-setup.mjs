@@ -37,7 +37,7 @@ export function checkLocalSetup(target, root = process.cwd(), env = process.env,
     if (value === 'auto') messages.push('Mobile: local API discovery. Start pnpm dev:web and use the same network; a Metro tunnel does not expose the local API.');
     else {
       try {
-        const url = new URL(value || 'https://lms-cdm.vercel.app');
+        const url = new URL(value || 'https://cdm-lms.vercel.app');
         if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || !['','/','/api','/api/'].includes(url.pathname)) throw Error();
         messages.push(`Mobile backend: ${url.origin}. Mobile does not need database or SMTP credentials.`);
       } catch { fail('EXPO_PUBLIC_API_URL must be a server origin or auto, without credentials or a page path.'); }

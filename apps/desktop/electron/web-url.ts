@@ -1,5 +1,5 @@
 export function resolveDesktopWebUrl(configured: string | undefined, development: boolean): string {
-  const fallback = development ? 'http://localhost:3000' : 'https://lms-cdm.vercel.app';
+  const fallback = development ? 'http://localhost:3000' : 'https://cdm-lms.vercel.app';
   let url: URL;
   try { url = new URL(configured?.trim() || fallback); }
   catch { throw new Error('LMS_WEB_URL must be a valid server origin.'); }
