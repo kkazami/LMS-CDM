@@ -42,7 +42,7 @@ import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
 import { ExpRing } from "@/components/dashboard/ExpRing";
 import { StatPill } from "@/components/dashboard/StatPill";
 import { QuickActionCard } from "@/components/dashboard/QuickActionCard";
-import StudentParticipationCard from "@/components/institute/ite/StudentParticipationCard";
+import IteParticipationDrawer from "@/components/institute/ite/IteParticipationDrawer";
 import StudentFocusCard from "@/components/focus/StudentFocusCard";
 import StudentSuggestionsCard from "@/components/guidance/StudentSuggestionsCard";
 import IteStudentProgramSection, {
@@ -877,7 +877,7 @@ export default function StudentDashboardClient({
               <>
                 <StudentSuggestionsCard theme={theme} instituteCode={instituteCode} />
                 <StudentFocusCard theme={theme} instituteCode={instituteCode} />
-                <StudentParticipationCard theme={theme} instituteCode={instituteCode} />
+                <IteParticipationDrawer theme={theme} instituteCode={instituteCode} userRole="STUDENT" />
               </>
             )}
             <div className="space-y-4">
