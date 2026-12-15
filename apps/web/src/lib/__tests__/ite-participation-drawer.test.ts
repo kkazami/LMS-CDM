@@ -5,16 +5,22 @@ import {
   canShowIteParticipationDrawer,
   computeAssemblyTranslateY,
   computeBoardMaxHeightPx,
+  computeHangingBoardHorizontalLayout,
   computeRibbonTopOffset,
   countAtRiskParticipationCourses,
   DEFAULT_BOARD_HEIGHT_FALLBACK_PX,
   DEFAULT_HEADER_HEIGHT_DESKTOP_PX,
   DEFAULT_HEADER_HEIGHT_MOBILE_PX,
+  formatCalendarMonthSubtitle,
   getAtRiskParticipationCourses,
   getNextBoardPhase,
   HEADER_SEAM_OVERLAP_PX,
   isAtRiskParticipationCourse,
   isBoardHiddenFromAssistiveTech,
+  reduceActiveHangingBoard,
+  RIBBON_GAP_DESKTOP_PX,
+  RIBBON_GAP_MOBILE_PX,
+  RIBBON_WIDTH_PX,
 } from "../ite-participation-drawer";
 
 describe("ITE Participation Drawer gating", () => {
@@ -137,5 +143,75 @@ describe("ITE Participation hanging ribbon header-offset and board height math",
     assert.equal(isBoardHiddenFromAssistiveTech("closing"), false);
     // Hidden only once fully closed
     assert.equal(isBoardHiddenFromAssistiveTech("closed"), true);
+  });
+});
+
+describe("ITE two-ribbon coordinator & horizontal layout math", () => {
+  it("enforces only one hanging board open at a time (open A, open B closes A, outside/Escape closes)", () => {
+    let active = reduceActiveHangingBoard(null, { type: "toggle", id: "participation" });
+    assert.equal(active, "participation");
+
+    // Opening Calendar while Participation is open closes Participation
+    active = reduceActiveHangingBoard(active, { type: "toggle", id: "calendar" });
+    assert.equal(active, "calendar");
+
+    // Toggling the already-open board closes it
+    active = reduceActiveHangingBoard(active, { type: "toggle", id: "calendar" });
+    assert.equal(active, null);
+
+    // Explicit open + close on Escape / outside click
+    active = reduceActiveHangingBoard(active, { type: "open", id: "participation" });
+    assert.equal(active, "participation");
+    // Closing a different ID is a no-op
+    assert.equal(
+      reduceActiveHangingBoard(active, { type: "close", id: "calendar" }),
+      "participation"
+    );
+    // Closing the active ID or close_all resets to null
+    assert.equal(
+      reduceActiveHangingBoard(active, { type: "close", id: "participation" }),
+      null
+    );
+    assert.equal(
+      reduceActiveHangingBoard("calendar", { type: "close_all" }),
+      null
+    );
+  });
+
+  it("places the Calendar ribbon to the left of Participation with clear gap and clamps both boards inside viewport", () => {
+    // Desktop 1280px
+    const partDesktop = computeHangingBoardHorizontalLayout(0, 1280, 400);
+    const calDesktop = computeHangingBoardHorizontalLayout(1, 1280, 420);
+    assert.equal(
+      calDesktop.ribbonRightPx - partDesktop.ribbonRightPx,
+      RIBBON_WIDTH_PX + RIBBON_GAP_DESKTOP_PX
+    );
+    assert.equal(calDesktop.boardWidthPx, 420);
+    assert.equal(calDesktop.boardRightPx, calDesktop.ribbonRightPx);
+    assert.equal(calDesktop.ribbonMarginRightPx, 0);
+
+    // Narrow mobile 390px: ribbons stay side by side with 10px gap; Calendar board clamps inside viewport
+    const partMobile = computeHangingBoardHorizontalLayout(0, 390, 400);
+    const calMobile = computeHangingBoardHorizontalLayout(1, 390, 420);
+    assert.equal(
+      calMobile.ribbonRightPx - partMobile.ribbonRightPx,
+      RIBBON_WIDTH_PX + RIBBON_GAP_MOBILE_PX
+    );
+    assert.ok(calMobile.boardRightPx >= 8, "Right margin >= 8px on narrow screen");
+    assert.ok(
+      calMobile.boardRightPx + calMobile.boardWidthPx <= 390 - 8,
+      "Left margin >= 8px on narrow screen"
+    );
+    assert.equal(
+      calMobile.boardRightPx + calMobile.ribbonMarginRightPx,
+      calMobile.ribbonRightPx
+    );
+  });
+
+  it("formats calendar month subtitle safely from YYYY-MM-DD", () => {
+    assert.equal(formatCalendarMonthSubtitle("2026-12-15"), "December 2026");
+    assert.equal(formatCalendarMonthSubtitle("2026-01-03"), "January 2026");
+    assert.equal(formatCalendarMonthSubtitle("invalid"), null);
+    assert.equal(formatCalendarMonthSubtitle(null), null);
   });
 });

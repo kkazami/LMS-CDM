@@ -42,7 +42,7 @@ import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
 import { ExpRing } from "@/components/dashboard/ExpRing";
 import { StatPill } from "@/components/dashboard/StatPill";
 import { QuickActionCard } from "@/components/dashboard/QuickActionCard";
-import IteParticipationDrawer from "@/components/institute/ite/IteParticipationDrawer";
+import IteDashboardRibbons from "@/components/institute/ite/IteDashboardRibbons";
 import StudentFocusCard from "@/components/focus/StudentFocusCard";
 import StudentSuggestionsCard from "@/components/guidance/StudentSuggestionsCard";
 import IbeStudentProgramSection, {
@@ -865,7 +865,14 @@ export default function StudentDashboardClient({
               <>
                 <StudentSuggestionsCard theme={theme} instituteCode={instituteCode} />
                 <StudentFocusCard theme={theme} instituteCode={instituteCode} />
-                <IteParticipationDrawer theme={theme} instituteCode={instituteCode} userRole="STUDENT" />
+                <IteDashboardRibbons
+                  theme={theme}
+                  instituteCode={instituteCode}
+                  userRole="STUDENT"
+                  userId={userId}
+                  today={today}
+                  calendar={calendar}
+                />
               </>
             )}
             <div className="space-y-4">
@@ -951,10 +958,12 @@ export default function StudentDashboardClient({
                 </Link>
               </div>
             </div>
-            <div id="calendar" className="min-w-0 scroll-mt-20">
-              <Link href={`/${instituteCode}/tasks`} className="mb-2 inline-flex min-h-9 items-center text-sm font-semibold text-slate-600 dark:text-slate-300">Open full calendar <ChevronRight className="ml-1 h-4 w-4" /></Link>
-              <StudentCalendar {...calendar} compact userId={userId} instituteCode={instituteCode} theme={theme} today={today} />
-            </div>
+            {!isIte && (
+              <div id="calendar" className="min-w-0 scroll-mt-20">
+                <Link href={`/${instituteCode}/tasks`} className="mb-2 inline-flex min-h-9 items-center text-sm font-semibold text-slate-600 dark:text-slate-300">Open full calendar <ChevronRight className="ml-1 h-4 w-4" /></Link>
+                <StudentCalendar {...calendar} compact userId={userId} instituteCode={instituteCode} theme={theme} today={today} />
+              </div>
+            )}
           </div>
           </div>
         </div>
