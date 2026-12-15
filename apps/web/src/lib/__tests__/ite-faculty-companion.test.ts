@@ -130,7 +130,7 @@ describe("Isolation: IteChatPanel defaults to student-owl and ChatbotWidget defa
     assert.ok(widgetSource.includes('"Open ITE Faculty Assistant"'));
   });
 
-  it("renders the capybara companion art with glasses, scarf, yawn teeth, and ear twitch, and zero whale remnants", () => {
+  it("renders the 3/4-profile capybara companion art with blocky head, low rear ear twitch, glasses, scarf, and yawn teeth, and zero whale remnants", () => {
     const compSource = readWebFile("apps/web/src/components/institute/ite/IteFacultyCompanion.tsx");
     const cssSource = readWebFile("apps/web/src/components/institute/ite/IteFacultyCompanion.module.css");
 
@@ -138,10 +138,12 @@ describe("Isolation: IteChatPanel defaults to student-owl and ChatbotWidget defa
     assert.equal(/whale|spout|flipper|fluke/i.test(compSource), false);
     assert.equal(/whale|spout|flipper|fluke/i.test(cssSource), false);
 
-    // Capybara details present: ITE blue glasses, scarf, ear twitch, thinking glint, yawn front teeth
+    // Capybara details present: blocky head group, low rear ear twitch, ITE blue glasses, scarf, whisker dots, thinking glint, yawn front teeth
+    assert.ok(compSource.includes("styles.headGroup"));
+    assert.ok(compSource.includes("styles.earRear"));
     assert.ok(compSource.includes("var(--capy-glasses)"));
     assert.ok(compSource.includes("var(--capy-scarf)"));
-    assert.ok(compSource.includes("styles.earRight"));
+    assert.ok(compSource.includes("var(--capy-whisker)"));
     assert.ok(compSource.includes("styles.glassesGlint"));
     assert.ok(compSource.includes("Two front capybara teeth"));
     assert.ok(cssSource.includes("@keyframes capy-ear-twitch"));
