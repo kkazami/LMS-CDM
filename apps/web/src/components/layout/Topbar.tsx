@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, Settings, User, Shield, HelpCircle, LogOut, Sun, Moon, FileText, ArrowLeft } from "lucide-react";
+import { Search, Settings, User, Shield, HelpCircle, LogOut, Sun, Moon, FileText, ArrowLeft, Flag } from "lucide-react";
+import { shouldShowIteProfileReportProblem } from "@/lib/ite-admin-nav";
 import { PolicyLink } from "@/components/legal/PolicyNavigation";
 import { getInstituteName } from "@lms/types";
 import type { InstituteTheme } from "@/lib/theme";
@@ -24,6 +25,8 @@ type TopbarProps = {
   userName: string;
   userRole: string;
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
   studentNumber?: string | null;
   avatarUrl?: string | null;
   exp?: number;
@@ -40,6 +43,7 @@ export default function Topbar({
   userName,
   userRole,
   instituteCode,
+  userInstituteCode,
   studentNumber,
   avatarUrl,
   exp = 0,
@@ -418,6 +422,16 @@ export default function Topbar({
                 <HelpCircle className="mr-3 h-4 w-4 text-slate-400 dark:text-[#8B92A5]" aria-hidden="true" />
                 Help
               </Link>
+              {shouldShowIteProfileReportProblem(userInstituteCode ?? instituteCode, userRole) && (
+                <Link
+                  href={`/${instituteCode}/report-a-problem`}
+                  onClick={() => setIsDropdownOpen(false)}
+                  className="flex items-center px-4 py-2 text-sm text-slate-700 dark:text-[#F0F2F8] hover:bg-slate-50 dark:hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563eb] dark:focus-visible:outline-[#60a5fa] transition-colors font-medium"
+                >
+                  <Flag className="mr-3 h-4 w-4 text-slate-400 dark:text-[#8B92A5]" aria-hidden="true" />
+                  Report a problem
+                </Link>
+              )}
 
 
               <button

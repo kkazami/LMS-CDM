@@ -179,6 +179,7 @@ export default function DashboardLayout({
             studentNumber={studentNumber}
             avatarUrl={avatarUrl ?? null}
             instituteCode={instituteCode}
+            userInstituteCode={userInstituteCode}
             exp={exp}
             isEligibleForActivities={isEligibleForActivities}
             isEligibleForPracticum={isEligibleForPracticum}

@@ -62,3 +62,24 @@ export function shouldRenderChatbotWidget(
 ): boolean {
   return !isIteAdminSession(sessionInstituteCode, userRole);
 }
+
+/**
+ * Decides whether the Topbar profile dropdown includes "Report a problem".
+ * - Shown (`true`) ONLY for ITE session users (STUDENT, TEACHER, PROFESSOR, ADMIN).
+ * - Hidden (`false`) for ICS, IBE, SUPER_USER, unknown roles, and non-ITE sessions
+ *   (decided from `session.user.institute.code`, never the URL segment).
+ */
+export function shouldShowIteProfileReportProblem(
+  sessionInstituteCode: string | null | undefined,
+  userRole: string | null | undefined
+): boolean {
+  if (!sessionInstituteCode || !userRole) return false;
+  if (sessionInstituteCode.trim().toLowerCase() !== "ite") return false;
+  const role = userRole.trim().toUpperCase();
+  return (
+    role === "STUDENT" ||
+    role === "PROFESSOR" ||
+    role === "TEACHER" ||
+    role === "ADMIN"
+  );
+}

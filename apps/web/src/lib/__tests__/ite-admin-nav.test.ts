@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   isIteAdminSession,
   shouldRenderChatbotWidget,
+  shouldShowIteProfileReportProblem,
   shouldShowLectureVideosInNav,
 } from "../ite-admin-nav";
 import { resolveIteCompanionVariant } from "../ite-chatbot-drag";
@@ -181,5 +182,46 @@ describe("ITE Admin Chatbot removal gate (session institute + role === ADMIN)", 
         "showChatbotWidget ? <ChatbotWidget theme={theme} draggableConfig={iteChatbotDraggableConfig} /> : null"
       )
     );
+  });
+});
+
+describe("ITE Topbar profile menu Report a problem gate (session institute === ite only)", () => {
+  it("shows Report a problem ONLY for ITE student, teacher, professor, and admin; excludes ICS, IBE, and SUPER_USER", () => {
+    assert.equal(shouldShowIteProfileReportProblem("ite", "STUDENT"), true);
+    assert.equal(shouldShowIteProfileReportProblem("ite", "TEACHER"), true);
+    assert.equal(shouldShowIteProfileReportProblem("ite", "PROFESSOR"), true);
+    assert.equal(shouldShowIteProfileReportProblem("ite", "ADMIN"), true);
+    assert.equal(shouldShowIteProfileReportProblem("ITE", "student"), true);
+
+    // ICS, IBE, SUPER_USER, and unknown/empty values stay unchanged (false)
+    assert.equal(shouldShowIteProfileReportProblem("ics", "STUDENT"), false);
+    assert.equal(shouldShowIteProfileReportProblem("ics", "PROFESSOR"), false);
+    assert.equal(shouldShowIteProfileReportProblem("ics", "ADMIN"), false);
+    assert.equal(shouldShowIteProfileReportProblem("ibe", "STUDENT"), false);
+    assert.equal(shouldShowIteProfileReportProblem("ibe", "ADMIN"), false);
+    assert.equal(shouldShowIteProfileReportProblem("ite", "SUPER_USER"), false);
+    assert.equal(shouldShowIteProfileReportProblem("", "STUDENT"), false);
+    assert.equal(shouldShowIteProfileReportProblem(null, "ADMIN"), false);
+  });
+
+  it("places Report a problem between Help and Logout in Topbar.tsx gated by session userInstituteCode", () => {
+    const topbarSource = readWebFile("apps/web/src/components/layout/Topbar.tsx");
+    const dashboardLayoutSource = readWebFile(
+      "apps/web/src/components/layout/DashboardLayout.tsx"
+    );
+
+    assert.ok(
+      topbarSource.includes(
+        "shouldShowIteProfileReportProblem(userInstituteCode ?? instituteCode, userRole)"
+      )
+    );
+    assert.ok(
+      dashboardLayoutSource.includes("userInstituteCode={userInstituteCode}")
+    );
+
+    const helpIdx = topbarSource.indexOf("href={`/${instituteCode}/help`}");
+    const reportIdx = topbarSource.indexOf("href={`/${instituteCode}/report-a-problem`}");
+    const logoutIdx = topbarSource.indexOf("onClick={handleLogout}");
+    assert.ok(helpIdx !== -1 && reportIdx > helpIdx && logoutIdx > reportIdx);
   });
 });
