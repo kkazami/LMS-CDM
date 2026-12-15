@@ -11,7 +11,6 @@ import {
   type IteSidebarCollapsedMap,
   type IteSidebarLinkLike,
 } from "@/lib/ite-sidebar";
-import styles from "./IteSidebarNav.module.css";
 
 const COLLAPSE_DURATION_MS = 200;
 
@@ -71,10 +70,18 @@ function IteSidebarSectionBlock<T extends IteSidebarLinkLike>({
   }, [isSectionCollapsed]);
 
   return (
-    <div className={styles.section} role="group" aria-label={title}>
+    <div
+      className="mt-0.5 flex flex-col border-t border-slate-400/25 pt-2 dark:border-white/8"
+      role="group"
+      aria-label={title}
+    >
       <button
         type="button"
-        className={`${styles.sectionHeader} ${isSectionCollapsed ? styles.sectionHeaderCollapsed : ""}`}
+        className={`flex min-h-10 w-full cursor-pointer select-none items-center justify-start rounded-lg border-0 bg-transparent px-2.5 py-1.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-[#1e40af]/6 hover:text-[#1e40af] focus-visible:bg-[#1e40af]/8 focus-visible:text-[#1e40af] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb] dark:hover:bg-[#3b82f6]/12 dark:hover:text-[#93c5fd] dark:focus-visible:bg-[#3b82f6]/14 dark:focus-visible:text-[#93c5fd] dark:focus-visible:outline-[#60a5fa] ${
+          isSectionCollapsed
+            ? "text-[#475569] dark:text-[#94a3b8]"
+            : "text-[#334155] dark:text-[#cbd5e1]"
+        }`}
         aria-expanded={!isSectionCollapsed}
         aria-controls={panelId}
         onClick={() => onToggle(sectionId)}
@@ -84,12 +91,14 @@ function IteSidebarSectionBlock<T extends IteSidebarLinkLike>({
 
       <div
         id={panelId}
-        className={`${styles.panel} ${isSectionCollapsed ? styles.panelCollapsed : ""}`}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+          isSectionCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
+        }`}
         inert={isInert}
         aria-hidden={isInert ? true : undefined}
       >
-        <div className={styles.panelInner}>
-          <div className={styles.itemsList}>{items.map(renderLink)}</div>
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-1 pt-1">{items.map(renderLink)}</div>
         </div>
       </div>
     </div>
@@ -174,7 +183,7 @@ export default function IteSidebarNav<T extends IteSidebarLinkLike>({
   };
 
   return (
-    <nav aria-label="LMS navigation" className={styles.nav}>
+    <nav aria-label="LMS navigation" className="flex shrink-0 flex-col gap-1.5 p-3">
       {/* Dashboard sits alone at the very top with no section heading */}
       {dashboard && renderLink(dashboard)}
 
@@ -184,7 +193,7 @@ export default function IteSidebarNav<T extends IteSidebarLinkLike>({
               key={section.id}
               role="group"
               aria-label={section.title}
-              className={styles.sectionCollapsedSidebar}
+              className="mt-1 flex flex-col gap-1 border-t border-slate-400/25 pt-2 dark:border-white/8"
             >
               {section.items.map(renderLink)}
             </div>
