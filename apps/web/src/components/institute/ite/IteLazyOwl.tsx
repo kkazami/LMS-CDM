@@ -11,6 +11,14 @@ import {
   resolveOwlMood,
   type IteOwlTransientCue,
 } from "@/lib/ite-chatbot-drag";
+import {
+  OwlAuraLayer,
+  OwlBackLayer,
+  OwlClothesLayer,
+  OwlHatLayer,
+  OwlHeldItemLayer,
+} from "@/components/institute/ite/IteOwlCosmetics";
+import type { OwlHatId, OwlOutfitId } from "@/lib/ite-owl-wardrobe";
 import styles from "./IteLazyOwl.module.css";
 
 export interface IteLazyOwlProps {
@@ -19,6 +27,12 @@ export interface IteLazyOwlProps {
   isHappy?: boolean;
   /** Render completely static with zero timers or looping animations (used for small reply avatars). */
   still?: boolean;
+  /** Under 40px: drop aura, particles, and held items to stay crisp and readable. */
+  compact?: boolean;
+  /** Small reply avatars show hat only (no outfit/particles/held items). */
+  hatOnly?: boolean;
+  hatId?: OwlHatId;
+  outfitId?: OwlOutfitId;
   /** Increment on hover, pointerdown, or focus to wake the owl and reset the 45s sleep timer. */
   wakeNonce?: number;
 }
@@ -28,6 +42,10 @@ function IteLazyOwlImpl({
   isThinking = false,
   isHappy = false,
   still = false,
+  compact = false,
+  hatOnly = false,
+  hatId = "none",
+  outfitId = "none",
   wakeNonce = 0,
 }: IteLazyOwlProps) {
   const [isSleeping, setIsSleeping] = useState(false);
@@ -177,6 +195,18 @@ function IteLazyOwlImpl({
           focusable="false"
           aria-hidden="true"
         >
+          {/* Layer 1: Aura & cosmic particles (behind everything; dropped under 40px or hatOnly) */}
+          {!hatOnly && (
+            <OwlAuraLayer
+              outfitId={outfitId}
+              compact={compact}
+              still={!animate}
+            />
+          )}
+
+          {/* Layer 2: Back cape or energy wings (behind owl body) */}
+          {!hatOnly && <OwlBackLayer outfitId={outfitId} still={!animate} />}
+
           {/* Left wing */}
           <g className={styles.wingLeft}>
             <path
@@ -259,7 +289,16 @@ function IteLazyOwlImpl({
           <ellipse cx={33} cy={61} rx={4.5} ry={2.6} fill="var(--owl-cheek)" opacity={0.85} />
           <ellipse cx={87} cy={61} rx={4.5} ry={2.6} fill="var(--owl-cheek)" opacity={0.85} />
 
-          {/* Eyes */}
+          {/* Layer 4: Outfit clothes (below eyes/beak, over torso) */}
+          {!hatOnly && (
+            <OwlClothesLayer
+              outfitId={outfitId}
+              compact={compact}
+              still={!animate}
+            />
+          )}
+
+          {/* Layer 5: Eyes */}
           {effectiveEye === "lazy" && (
             <g>
               <circle cx={45} cy={54} r={7.2} fill="#FFFFFF" stroke="var(--owl-plumage-deep)" strokeWidth={2} />
@@ -355,6 +394,18 @@ function IteLazyOwlImpl({
               stroke="var(--owl-beak-shadow)"
               strokeWidth={2}
               strokeLinejoin="round"
+            />
+          )}
+
+          {/* Layer 6: Hat (sits above head, clear of eyes & beak) */}
+          <OwlHatLayer hatId={hatId} />
+
+          {/* Layer 7: Held item (front-most; dropped under 40px or hatOnly) */}
+          {!hatOnly && (
+            <OwlHeldItemLayer
+              outfitId={outfitId}
+              compact={compact}
+              still={!animate}
             />
           )}
         </svg>

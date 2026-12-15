@@ -339,12 +339,129 @@
   }
 }
 
+/* ── Cosmetic animations (paused when hidden/still, disabled on reduced motion) ── */
+
+.auraPulse {
+  transform-origin: 60px 66px;
+  animation: owl-aura-pulse 3.2s ease-in-out infinite;
+}
+
+.auraShift {
+  transform-origin: 60px 64px;
+  animation: owl-aura-shift 5.6s ease-in-out infinite;
+}
+
+.orbitStars {
+  transform-origin: 60px 64px;
+  animation: owl-orbit-stars 14s linear infinite;
+}
+
+.capeFlow {
+  transform-origin: 60px 64px;
+  animation: owl-cape-flow 3.8s ease-in-out infinite;
+}
+
+.energyWings {
+  transform-origin: 60px 60px;
+  animation: owl-energy-wings 3.4s ease-in-out infinite;
+}
+
+.sparkleFloat {
+  animation: owl-sparkle-twinkle 2.8s ease-in-out infinite;
+}
+
+.bookFloat {
+  animation: owl-book-float 2.6s ease-in-out infinite;
+}
+
+@keyframes owl-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes owl-aura-shift {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(0.97) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05) rotate(12deg);
+  }
+}
+
+@keyframes owl-orbit-stars {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes owl-cape-flow {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(2.5deg);
+  }
+}
+
+@keyframes owl-energy-wings {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes owl-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes owl-book-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
 /* Reduced motion: completely static owl, zero looping animations */
 @media (prefers-reduced-motion: reduce) {
   .body,
   .wingLeft,
   .wingRight,
-  .floatingZ {
+  .floatingZ,
+  .auraPulse,
+  .auraShift,
+  .orbitStars,
+  .capeFlow,
+  .energyWings,
+  .sparkleFloat,
+  .bookFloat {
     animation: none !important;
     transition: none !important;
   }

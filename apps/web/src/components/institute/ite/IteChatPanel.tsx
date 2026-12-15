@@ -14,6 +14,7 @@ import {
 import type { ChatMessage } from "@/lib/chatbot-context";
 import type { InstituteTheme } from "@/lib/theme";
 import type { ResolvedBubblePosition } from "@/lib/ite-chatbot-drag";
+import type { OwlHatId, OwlOutfitId } from "@/lib/ite-owl-wardrobe";
 import {
   computeChatPanelAnchor,
   getRetryRemainingSeconds,
@@ -39,6 +40,8 @@ interface IteChatPanelProps {
   onClose: () => void;
   bubblePos: ResolvedBubblePosition | null;
   userName?: string;
+  hatId?: OwlHatId;
+  outfitId?: OwlOutfitId;
   panelRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -130,6 +133,8 @@ export default function IteChatPanel({
   onClose,
   bubblePos,
   userName,
+  hatId = "none",
+  outfitId = "none",
   panelRef,
 }: IteChatPanelProps) {
   const [isMobile, setIsMobile] = useState(false);
@@ -296,7 +301,7 @@ export default function IteChatPanel({
         <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-[#1A1F2E] border-b border-slate-200/80 dark:border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-10 w-10 shrink-0">
-              <IteLazyOwl isThinking={isTyping} />
+              <IteLazyOwl isThinking={isTyping} hatId={hatId} outfitId={outfitId} />
             </div>
             <div className="min-w-0">
               <h3 className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
@@ -331,7 +336,7 @@ export default function IteChatPanel({
             <div className="flex min-h-full flex-col justify-end gap-5 pt-4 pb-1">
               <div className="flex flex-col items-center text-center">
                 <div className="h-20 w-20">
-                  <IteLazyOwl />
+                  <IteLazyOwl hatId={hatId} outfitId={outfitId} />
                 </div>
                 <p className="mt-2.5 text-base font-semibold text-slate-900 dark:text-white">
                   {firstName ? `Hi ${firstName}!` : "Hi there!"}
@@ -391,7 +396,7 @@ export default function IteChatPanel({
                 return (
                   <div key={msg.id} className={`flex items-start gap-2 ${styles.messageEnter}`}>
                     <div className="h-7 w-7 shrink-0 mt-0.5">
-                      {isFirstInBotGroup ? <IteLazyOwl still /> : null}
+                      {isFirstInBotGroup ? <IteLazyOwl still compact hatOnly hatId={hatId} /> : null}
                     </div>
                     <div className="min-w-0 max-w-[85%] flex flex-col items-start gap-1">
                       <div className="rounded-[20px] rounded-tl-md bg-white dark:bg-[#1D2232] border border-slate-200/80 dark:border-white/10 px-3.5 py-2.5 shadow-2xs">
@@ -431,7 +436,7 @@ export default function IteChatPanel({
               {isTyping && (
                 <div className={`flex items-start gap-2 ${styles.messageEnter}`}>
                   <div className="h-7 w-7 shrink-0 mt-0.5">
-                    <IteLazyOwl still />
+                    <IteLazyOwl still compact hatOnly hatId={hatId} />
                   </div>
                   <div
                     aria-label="ITE Study Owl is thinking"

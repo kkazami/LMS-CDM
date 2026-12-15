@@ -441,6 +441,7 @@ model Institute {
 model User {
   attendanceRecords     AttendanceRecord[]
   assistantConversations AssistantConversation[]
+  iteOwlWardrobe        IteOwlWardrobe?
   ohmwardLearner        OhmwardLearner?
   labTemplates          LabTemplate[]           @relation("LabAuthor")
   createdLabAssignments LabAssignment[]         @relation("LabAssignmentCreator")
@@ -3193,4 +3194,16 @@ model AssistantMessage {
   createdAt      DateTime              @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+/// ITE student Owl Wardrobe cosmetic look (hat, level-unlocked outfit, and seen unlock notices).
+model IteOwlWardrobe {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hatId         String   @default("none")
+  outfitId      String   @default("none")
+  seenUnlockIds String[] @default([])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
