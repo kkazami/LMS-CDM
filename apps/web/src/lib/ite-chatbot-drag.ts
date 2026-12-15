@@ -3,6 +3,7 @@ export type ChatbotSnapSide = "left" | "right";
 export interface ChatbotDraggableConfig {
   storageKey: string;
   avoidRightTab?: boolean;
+  userName?: string;
 }
 
 export interface StoredChatbotPosition {

@@ -17,6 +17,8 @@ export interface IteLazyOwlProps {
   isDragging?: boolean;
   isThinking?: boolean;
   isHappy?: boolean;
+  /** Render completely static with zero timers or looping animations (used for small reply avatars). */
+  still?: boolean;
   /** Increment on hover, pointerdown, or focus to wake the owl and reset the 45s sleep timer. */
   wakeNonce?: number;
 }
@@ -25,6 +27,7 @@ function IteLazyOwlImpl({
   isDragging = false,
   isThinking = false,
   isHappy = false,
+  still = false,
   wakeNonce = 0,
 }: IteLazyOwlProps) {
   const [isSleeping, setIsSleeping] = useState(false);
@@ -35,6 +38,8 @@ function IteLazyOwlImpl({
 
   // Pause timers & animations when the browser tab is hidden; respect prefers-reduced-motion.
   useEffect(() => {
+    if (still) return;
+
     setIsTabVisible(document.visibilityState === "visible");
     const onVisibility = () => {
       setIsTabVisible(document.visibilityState === "visible");
@@ -52,13 +57,13 @@ function IteLazyOwlImpl({
       document.removeEventListener("visibilitychange", onVisibility);
       mq.removeEventListener?.("change", onMotionChange);
     };
-  }, []);
+  }, [still]);
 
-  const animate = isTabVisible && !prefersReducedMotion;
+  const animate = !still && isTabVisible && !prefersReducedMotion;
 
   // Wake up on interaction (hover, pointerdown, focus) and trigger a brief wake hop.
   useEffect(() => {
-    if (wakeNonce === 0) return;
+    if (still || wakeNonce === 0) return;
     setIsSleeping(false);
     setCue("none");
     if (!animate) return;
@@ -66,10 +71,11 @@ function IteLazyOwlImpl({
     setIsWaking(true);
     const timer = window.setTimeout(() => setIsWaking(false), 320);
     return () => window.clearTimeout(timer);
-  }, [wakeNonce, animate]);
+  }, [still, wakeNonce, animate]);
 
   // Drift off to sleep after 45s of inactivity when idle and tab is visible.
   useEffect(() => {
+    if (still) return;
     if (isDragging || isThinking || isHappy) {
       setIsSleeping(false);
       return;
@@ -81,7 +87,7 @@ function IteLazyOwlImpl({
     }, OWL_SLEEP_IDLE_MS);
 
     return () => window.clearTimeout(sleepTimer);
-  }, [animate, isDragging, isThinking, isHappy, isSleeping, wakeNonce]);
+  }, [still, animate, isDragging, isThinking, isHappy, isSleeping, wakeNonce]);
 
   const mood = resolveOwlMood({
     isDragging,
@@ -141,26 +147,28 @@ function IteLazyOwlImpl({
 
   const effectiveEye = resolveOwlEyeState(mood, cue);
 
-  const bodyStateClass = isWaking
-    ? styles.waking
-    : mood === "drag"
-      ? styles.drag
-      : mood === "happy"
-        ? styles.happy
-        : mood === "thinking"
-          ? styles.thinking
-          : mood === "sleep"
-            ? styles.sleep
-            : cue === "yawn"
-              ? styles.yawn
-              : styles.idle;
+  const bodyStateClass = still
+    ? ""
+    : isWaking
+      ? styles.waking
+      : mood === "drag"
+        ? styles.drag
+        : mood === "happy"
+          ? styles.happy
+          : mood === "thinking"
+            ? styles.thinking
+            : mood === "sleep"
+              ? styles.sleep
+              : cue === "yawn"
+                ? styles.yawn
+                : styles.idle;
 
   return (
     <span
-      className={`${styles.root} ${!isTabVisible ? styles.paused : ""}`}
+      className={`${styles.root} ${still || !isTabVisible ? styles.paused : ""}`}
       aria-hidden="true"
     >
-      <span className={styles.groundShadow} />
+      {!still && <span className={styles.groundShadow} />}
 
       <span className={`${styles.body} ${bodyStateClass}`}>
         <svg

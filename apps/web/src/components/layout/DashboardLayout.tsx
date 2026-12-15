@@ -121,6 +121,7 @@ export default function DashboardLayout({
     ? {
         storageKey: buildIteChatbotStorageKey(userId, instituteCode),
         avoidRightTab: true,
+        userName,
       }
     : undefined;
 

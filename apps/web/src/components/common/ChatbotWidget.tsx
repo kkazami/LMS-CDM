@@ -6,6 +6,12 @@ import { useChatbot } from "@/lib/chatbot-context";
 import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 import IteLazyOwl from "@/components/institute/ite/IteLazyOwl";
+import IteChatPanel from "@/components/institute/ite/IteChatPanel";
+import {
+  buildIteChatError,
+  planIteChatSend,
+  type IteChatErrorState,
+} from "@/lib/ite-chat-panel";
 import {
   clampBubblePosition,
   hasExceededDragThreshold,
@@ -42,11 +48,13 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
   const bubbleRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
-  // Opt-in drag state (only active when draggableConfig is provided, i.e., ITE students)
+  // Opt-in drag & ITE panel state (only active when draggableConfig is provided, i.e., ITE students)
   const [dragPos, setDragPos] = useState<ResolvedBubblePosition | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [owlWakeNonce, setOwlWakeNonce] = useState(0);
+  const [iteError, setIteError] = useState<IteChatErrorState | null>(null);
+  const iteSendingRef = useRef(false);
   const storedPosRef = useRef<StoredChatbotPosition | null>(null);
   const suppressClickRef = useRef(false);
   const dragSessionRef = useRef<{
@@ -194,6 +202,70 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
     setIsOpen(true);
   }, [setIsOpen]);
 
+  // ITE-student-only send flow (lives in ChatbotWidget so closing IteChatPanel mid-reply preserves state)
+  const sendIteMessage = useCallback(
+    async (rawText: string, isRetry: boolean = false) => {
+      const plan = planIteChatSend({
+        rawText,
+        isInFlight: iteSendingRef.current || isTyping,
+        isRetry,
+        messages,
+      });
+      if (!plan.allowed) return;
+
+      iteSendingRef.current = true;
+      setIteError(null);
+      if (plan.shouldAppendUserMessage) {
+        addMessage("user", plan.text);
+        setInput("");
+      }
+      setIsTyping(true);
+
+      try {
+        const res = await fetch("/api/chatbot/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: plan.text,
+            history: plan.apiHistory,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.reply) {
+          addMessage("bot", data.reply);
+        } else {
+          setIteError(
+            buildIteChatError({
+              status: res.status,
+              serverMessage: data.reply || data.error || null,
+              retryPrompt: plan.text,
+              retryAfterHeader: res.headers.get("retry-after"),
+            })
+          );
+        }
+      } catch {
+        const isOffline =
+          typeof navigator !== "undefined" && navigator.onLine === false;
+        setIteError(
+          buildIteChatError({
+            retryPrompt: plan.text,
+            isOffline,
+          })
+        );
+      } finally {
+        iteSendingRef.current = false;
+        setIsTyping(false);
+      }
+    },
+    [addMessage, isTyping, messages]
+  );
+
+  const handleIteRetry = useCallback(() => {
+    if (!iteError) return;
+    void sendIteMessage(iteError.retryPrompt, true);
+  }, [iteError, sendIteMessage]);
+
   // Dialog behaviour: Esc closes, Tab stays inside the panel. The input is focused by the
   // effect below, so the hook does not move focus itself.
   useDialogA11y(isOpen, () => setIsOpen(false), panelRef, { autoFocus: false });
@@ -340,7 +412,23 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
       )}
 
       {/* ── Chat panel ── */}
-      {isOpen && (
+      {isOpen && draggableConfig && (
+        <IteChatPanel
+          theme={theme}
+          messages={messages}
+          input={input}
+          onInputChange={setInput}
+          isTyping={isTyping}
+          errorState={iteError}
+          onSend={(text) => void sendIteMessage(text, false)}
+          onRetry={handleIteRetry}
+          onClose={() => setIsOpen(false)}
+          bubblePos={dragPos}
+          userName={draggableConfig.userName}
+          panelRef={panelRef}
+        />
+      )}
+      {isOpen && !draggableConfig && (
         <div
           id="chatbot-panel"
           ref={panelRef}
