@@ -116,7 +116,7 @@ export default function DashboardLayout({
   const canUseQuickNotes = canUseNotesBoard(instituteCode, userRole);
   // ICS students and instructors get a companion + the LMS-aware assistant instead of the generic chatbot.
   const hasCompanion = canUseCompanionFor(instituteCode, userRole) && !!userId;
-  // Draggable companion is strictly for ITE students (owl) and ITE teachers/professors (whale).
+  // Draggable companion is strictly for ITE students (owl) and ITE teachers/professors (capybara).
   // ICS, IBE, ADMIN, and unknown roles receive undefined (original default widget).
   const iteCompanionVariant = resolveIteCompanionVariant(instituteCode, userRole);
   const iteChatbotDraggableConfig = iteCompanionVariant

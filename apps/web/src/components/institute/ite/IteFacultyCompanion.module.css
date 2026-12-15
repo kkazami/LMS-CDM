@@ -1,15 +1,21 @@
 .root {
-  --whale-body: #1e40af;
-  --whale-deep: #172554;
-  --whale-fin: #1e3a8a;
-  --whale-belly: #eff6ff;
-  --whale-belly-line: #93c5fd;
-  --whale-glasses: #f59e0b;
-  --whale-pupil: #0f172a;
-  --whale-cheek: #bfdbfe;
-  --whale-spout: #38bdf8;
-  --whale-z: #1e40af;
-  --whale-ground: rgba(15, 23, 42, 0.22);
+  --capy-fur: #8b5e3c;
+  --capy-fur-shade: #734b2e;
+  --capy-outline: #4a2e1b;
+  --capy-ear-inner: #c49a74;
+  --capy-muzzle: #c9a17a;
+  --capy-belly: #dfc2a0;
+  --capy-nose: #432818;
+  --capy-nose-nostril: #26140b;
+  --capy-cheek: #d98c72;
+  --capy-pupil: #1f130c;
+  --capy-glasses: #1e40af;
+  --capy-lens: rgba(219, 234, 254, 0.24);
+  --capy-scarf: #2563eb;
+  --capy-scarf-accent: #1d4ed8;
+  --capy-scarf-deep: #1e3a8a;
+  --capy-z: #1e40af;
+  --capy-ground: rgba(15, 23, 42, 0.22);
 
   position: relative;
   display: inline-flex;
@@ -22,27 +28,33 @@
 }
 
 :global(.dark) .root {
-  --whale-body: #2563eb;
-  --whale-deep: #1d4ed8;
-  --whale-fin: #1e3a8a;
-  --whale-belly: #e0eeff;
-  --whale-belly-line: #93c5fd;
-  --whale-glasses: #fbbf24;
-  --whale-cheek: #93c5fd;
-  --whale-spout: #7dd3fc;
-  --whale-z: #93c5fd;
-  --whale-ground: rgba(2, 6, 23, 0.5);
+  --capy-fur: #9c6b45;
+  --capy-fur-shade: #805434;
+  --capy-outline: #3b2314;
+  --capy-ear-inner: #cfa882;
+  --capy-muzzle: #d4ae88;
+  --capy-belly: #e5cba9;
+  --capy-nose: #3b2214;
+  --capy-nose-nostril: #1f1109;
+  --capy-cheek: #e0967d;
+  --capy-glasses: #60a5fa;
+  --capy-lens: rgba(147, 197, 253, 0.22);
+  --capy-scarf: #3b82f6;
+  --capy-scarf-accent: #2563eb;
+  --capy-scarf-deep: #1e3a8a;
+  --capy-z: #93c5fd;
+  --capy-ground: rgba(2, 6, 23, 0.5);
 }
 
 .groundShadow {
   position: absolute;
   bottom: 2px;
   left: 50%;
-  width: 72%;
+  width: 74%;
   height: 12%;
   transform: translateX(-50%);
   border-radius: 9999px;
-  background: var(--whale-ground);
+  background: var(--capy-ground);
   filter: blur(3px);
   pointer-events: none;
 }
@@ -51,7 +63,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 60%;
+  transform-origin: 50% 62%;
   filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.18));
   will-change: transform;
 }
@@ -67,57 +79,57 @@
   overflow: visible;
 }
 
-.tail {
-  transform-origin: 86px 70px;
-  transition: transform 200ms ease-out;
+.earLeft {
+  transform-origin: 31px 37px;
+  transition: transform 180ms ease-out;
 }
 
-.flipper {
-  transform-origin: 50px 80px;
-  transition: transform 200ms ease-out;
+.earRight {
+  transform-origin: 89px 37px;
+  transition: transform 180ms ease-out;
+}
+
+.glassesGlint {
+  opacity: 0;
+  animation: capy-glint 1.8s ease-in-out infinite;
 }
 
 /* ── States ── */
 
 .idle {
-  animation: whale-bob 4.2s ease-in-out infinite;
+  animation: capy-breathe 4.4s ease-in-out infinite;
 }
 
-.idle .tail {
-  animation: whale-tail-swish 4.2s ease-in-out infinite;
+.idle .earRight {
+  animation: capy-ear-twitch 6.8s ease-in-out infinite;
 }
 
 .sleep {
-  animation: whale-sleep-bob 5.6s ease-in-out infinite;
+  animation: capy-sleep-breathe 5.8s ease-in-out infinite;
 }
 
 .drag {
-  animation: whale-drag-lean 240ms ease-out forwards;
+  animation: capy-drag-lean 240ms ease-out forwards;
 }
 
-.drag .flipper {
-  transform: rotate(-18deg);
+.drag .earLeft {
+  transform: rotate(-10deg);
 }
 
-.drag .tail {
-  transform: rotate(12deg);
+.drag .earRight {
+  transform: rotate(10deg);
 }
 
 .thinking {
-  animation: whale-think-bob 2.2s ease-in-out infinite;
+  animation: capy-think-tilt 2.4s ease-in-out infinite;
 }
 
 .yawn {
-  animation: whale-yawn-stretch 1.15s ease-in-out;
+  animation: capy-yawn-stretch 1.15s ease-in-out;
 }
 
 .waking {
-  animation: whale-wake-hop 340ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.spout {
-  transform-origin: 48px 34px;
-  animation: whale-spout-spray 1.2s ease-out infinite;
+  animation: capy-wake-lift 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ── Floating sleep Z glyphs ── */
@@ -130,21 +142,21 @@
 
 .floatingZ {
   position: absolute;
-  top: 12%;
+  top: 10%;
   opacity: 0;
-  color: var(--whale-z);
-  animation: whale-float-z 2.4s ease-out infinite;
+  color: var(--capy-z);
+  animation: capy-float-z 2.4s ease-out infinite;
 }
 
 .z1 {
-  left: 68%;
+  left: 69%;
   width: 20%;
   height: 20%;
   animation-delay: 0s;
 }
 
 .z2 {
-  left: 75%;
+  left: 76%;
   width: 22%;
   height: 22%;
   animation-delay: 0.75s;
@@ -164,97 +176,109 @@
 
 /* ── Keyframes ── */
 
-@keyframes whale-bob {
+@keyframes capy-breathe {
   0%,
   100% {
     transform: translateY(0) scaleX(1) scaleY(1);
   }
   50% {
-    transform: translateY(-2px) scaleX(1.02) scaleY(0.98);
+    transform: translateY(-1.5px) scaleX(1.02) scaleY(0.985);
   }
 }
 
-@keyframes whale-tail-swish {
+@keyframes capy-ear-twitch {
   0%,
+  72%,
   100% {
     transform: rotate(0deg);
   }
-  50% {
-    transform: rotate(5deg);
+  75% {
+    transform: rotate(14deg);
+  }
+  78% {
+    transform: rotate(-4deg);
+  }
+  81% {
+    transform: rotate(9deg);
+  }
+  84% {
+    transform: rotate(0deg);
   }
 }
 
-@keyframes whale-sleep-bob {
+@keyframes capy-sleep-breathe {
   0%,
   100% {
-    transform: translateY(1.5px) rotate(-4deg) scaleX(1) scaleY(1);
+    transform: translateY(2px) rotate(-3deg) scaleX(1) scaleY(1);
   }
   50% {
-    transform: translateY(2.5px) rotate(-4deg) scaleX(1.025) scaleY(0.965);
+    transform: translateY(3.2px) rotate(-3deg) scaleX(1.025) scaleY(0.968);
   }
 }
 
-@keyframes whale-drag-lean {
+@keyframes capy-drag-lean {
   0% {
     transform: translateY(0) rotate(0deg) scale(0.96, 1.04);
   }
   50% {
-    transform: translateY(-4px) rotate(-7deg) scale(1, 1);
+    transform: translateY(-4px) rotate(-6deg) scale(1, 1);
   }
   100% {
-    transform: translateY(-1px) rotate(-7deg) scale(1, 1);
+    transform: translateY(-1px) rotate(-6deg) scale(1, 1);
   }
 }
 
-@keyframes whale-think-bob {
+@keyframes capy-think-tilt {
   0%,
   100% {
-    transform: translateY(0) rotate(4deg);
+    transform: translateY(-1px) rotate(3deg);
   }
   50% {
-    transform: translateY(-2px) rotate(-3deg);
+    transform: translateY(-2.5px) rotate(-2deg);
   }
 }
 
-@keyframes whale-yawn-stretch {
+@keyframes capy-yawn-stretch {
   0%,
   100% {
     transform: scaleX(1) scaleY(1);
   }
   45% {
-    transform: scaleX(0.97) scaleY(1.05);
+    transform: scaleX(0.98) scaleY(1.04);
   }
   75% {
-    transform: scaleX(1.02) scaleY(0.98);
+    transform: scaleX(1.02) scaleY(0.985);
   }
 }
 
-@keyframes whale-wake-hop {
+@keyframes capy-wake-lift {
   0%,
   100% {
     transform: translateY(0);
   }
   40% {
-    transform: translateY(-5px);
+    transform: translateY(-4.5px);
   }
 }
 
-@keyframes whale-spout-spray {
-  0% {
-    opacity: 0;
-    transform: translateY(4px) scale(0.75);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+@keyframes capy-glint {
+  0%,
+  20%,
   100% {
     opacity: 0;
-    transform: translateY(-6px) scale(1.08);
+    transform: translate(-3px, -2px);
+  }
+  45% {
+    opacity: 0.9;
+    transform: translate(0, 0);
+  }
+  70% {
+    opacity: 0;
+    transform: translate(3px, 2px);
   }
 }
 
-@keyframes whale-float-z {
+@keyframes capy-float-z {
   0% {
     opacity: 0;
     transform: translate(0, 0) scale(0.55);
@@ -273,9 +297,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .body,
-  .tail,
-  .flipper,
-  .spout,
+  .earLeft,
+  .earRight,
+  .glassesGlint,
   .floatingZ {
     animation: none !important;
     transition: none !important;

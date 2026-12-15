@@ -18,7 +18,7 @@ export interface IteFacultyCompanionProps {
   isThinking?: boolean;
   /** Render completely static with zero timers or looping animations (used for small reply avatars). */
   still?: boolean;
-  /** Increment on hover, pointerdown, or focus to wake the whale and reset the 45s sleep timer. */
+  /** Increment on hover, pointerdown, or focus to wake the capybara and reset the 45s sleep timer. */
   wakeNonce?: number;
 }
 
@@ -59,7 +59,7 @@ function IteFacultyCompanionImpl({
 
   const animate = !still && isTabVisible && !prefersReducedMotion;
 
-  // Wake up on interaction (hover, pointerdown, focus) with a gentle hop & water spout.
+  // Wake up on interaction (hover, pointerdown, focus) with a small head lift.
   useEffect(() => {
     if (still || wakeNonce === 0) return;
     setIsSleeping(false);
@@ -67,7 +67,7 @@ function IteFacultyCompanionImpl({
     if (!animate) return;
 
     setIsWaking(true);
-    const timer = window.setTimeout(() => setIsWaking(false), 600);
+    const timer = window.setTimeout(() => setIsWaking(false), 360);
     return () => window.clearTimeout(timer);
   }, [still, wakeNonce, animate]);
 
@@ -143,7 +143,7 @@ function IteFacultyCompanionImpl({
   }, [animate, mood]);
 
   const effectiveEye = resolveOwlEyeState(mood, cue);
-  const showSpout = !still && (isWaking || mood === "thinking");
+  const showThinkingGlint = !still && mood === "thinking";
 
   const bodyStateClass = still
     ? ""
@@ -173,174 +173,219 @@ function IteFacultyCompanionImpl({
           focusable="false"
           aria-hidden="true"
         >
-          {/* Water spout on wake and thinking */}
-          {showSpout && (
-            <g className={animate ? styles.spout : undefined}>
-              <path
-                d="M46 34 C44 22 36 18 30 22"
-                fill="none"
-                stroke="var(--whale-spout)"
-                strokeWidth={3.2}
-                strokeLinecap="round"
-              />
-              <path
-                d="M48 34 C50 20 58 16 65 20"
-                fill="none"
-                stroke="var(--whale-spout)"
-                strokeWidth={3.2}
-                strokeLinecap="round"
-              />
-              <circle cx={47} cy={17} r={3} fill="var(--whale-spout)" />
-            </g>
-          )}
-
-          {/* Sweeping tail fluke (right side) */}
-          <g className={styles.tail}>
-            <path
-              d="M84 68 C94 67 101 58 103 48 C110 52 114 60 108 69 C114 75 112 84 103 87 C99 79 93 75 84 76 Z"
-              fill="var(--whale-body)"
-              stroke="var(--whale-deep)"
+          {/* Small round capybara ears (right ear twitches occasionally while idle) */}
+          <g className={styles.earLeft}>
+            <ellipse
+              cx={28}
+              cy={34}
+              rx={10.5}
+              ry={9.5}
+              fill="var(--capy-fur-shade)"
+              stroke="var(--capy-outline)"
               strokeWidth={3}
-              strokeLinejoin="round"
             />
+            <ellipse cx={29} cy={35} rx={5.2} ry={4.6} fill="var(--capy-ear-inner)" />
+          </g>
+          <g className={styles.earRight}>
+            <ellipse
+              cx={92}
+              cy={34}
+              rx={10.5}
+              ry={9.5}
+              fill="var(--capy-fur-shade)"
+              stroke="var(--capy-outline)"
+              strokeWidth={3}
+            />
+            <ellipse cx={91} cy={35} rx={5.2} ry={4.6} fill="var(--capy-ear-inner)" />
           </g>
 
-          {/* Plump horizontal whale body */}
+          {/* Chunky, wide, front-facing capybara bust */}
           <path
-            d="M14 66 C14 43 32 34 55 34 C76 34 90 48 90 68 C90 86 76 96 52 96 C26 96 14 86 14 66 Z"
-            fill="var(--whale-body)"
-            stroke="var(--whale-deep)"
+            d="M20 84 C16 62 20 35 38 26 C49 21 71 21 82 26 C100 35 104 62 100 84 C97 98 83 106 60 106 C37 106 23 98 20 84 Z"
+            fill="var(--capy-fur)"
+            stroke="var(--capy-outline)"
             strokeWidth={3.2}
             strokeLinejoin="round"
           />
 
-          {/* Soft ice-blue belly with subtle horizontal whale grooves */}
+          {/* Lighter belly patch */}
           <path
-            d="M17 74 C24 91 46 95 66 93 C74 91 81 86 84 79 C66 84 36 83 17 74 Z"
-            fill="var(--whale-belly)"
-            stroke="var(--whale-deep)"
-            strokeWidth={2.2}
-            strokeLinejoin="round"
-          />
-          <path
-            d="M27 84 Q48 89 68 86 M34 90 Q51 93 64 91"
-            fill="none"
-            stroke="var(--whale-belly-line)"
-            strokeWidth={2}
-            strokeLinecap="round"
+            d="M36 91 C39 102 48 105 60 105 C72 105 81 102 84 91 C75 86 45 86 36 91 Z"
+            fill="var(--capy-belly)"
           />
 
-          {/* Side flipper */}
-          <g className={styles.flipper}>
+          {/* Small ITE blue scarf */}
+          <g>
             <path
-              d="M52 78 C43 84 44 96 56 94 C64 92 67 84 62 78 Z"
-              fill="var(--whale-fin)"
-              stroke="var(--whale-deep)"
-              strokeWidth={2.8}
+              d="M25 83 Q60 95 95 83 C96 89 92 93 88 94 Q60 103 32 94 C28 93 24 89 25 83 Z"
+              fill="var(--capy-scarf)"
+              stroke="var(--capy-scarf-deep)"
+              strokeWidth={2.4}
               strokeLinejoin="round"
+            />
+            <path
+              d="M68 91 L82 90 L85 106 Q77 109 70 105 Z"
+              fill="var(--capy-scarf-accent)"
+              stroke="var(--capy-scarf-deep)"
+              strokeWidth={2.2}
+              strokeLinejoin="round"
+            />
+            <path
+              d="M71 98 L83 97.5"
+              stroke="var(--capy-lens)"
+              strokeWidth={2}
+              strokeLinecap="round"
             />
           </g>
 
-          {/* Rosy-blue cheek */}
-          <ellipse cx={27} cy={69} rx={4.5} ry={2.4} fill="var(--whale-cheek)" opacity={0.85} />
-          <ellipse cx={64} cy={69} rx={4.5} ry={2.4} fill="var(--whale-cheek)" opacity={0.85} />
+          {/* Lighter rounded muzzle */}
+          <ellipse
+            cx={60}
+            cy={67}
+            rx={22.5}
+            ry={14.5}
+            fill="var(--capy-muzzle)"
+          />
 
-          {/* Eyes */}
+          {/* Warm cheeks */}
+          <ellipse cx={30} cy={62} rx={5.2} ry={2.8} fill="var(--capy-cheek)" opacity={0.55} />
+          <ellipse cx={90} cy={62} rx={5.2} ry={2.8} fill="var(--capy-cheek)" opacity={0.55} />
+
+          {/* Eyes (wide-set capybara eyes) */}
           {effectiveEye === "lazy" && (
             <g>
-              <circle cx={35} cy={60} r={6.2} fill="#FFFFFF" stroke="var(--whale-deep)" strokeWidth={2} />
-              <circle cx={56} cy={60} r={6.2} fill="#FFFFFF" stroke="var(--whale-deep)" strokeWidth={2} />
-              <circle cx={35.5} cy={61} r={3.1} fill="var(--whale-pupil)" />
-              <circle cx={56.5} cy={61} r={3.1} fill="var(--whale-pupil)" />
-              <circle cx={36.8} cy={59.6} r={1.1} fill="#FFFFFF" />
-              <circle cx={57.8} cy={59.6} r={1.1} fill="#FFFFFF" />
-              {/* Heavy sleepy eyelids */}
-              <path d="M28 58 Q35 60 42 58 L42 53 L28 53 Z" fill="var(--whale-body)" />
-              <path d="M49 58 Q56 60 63 58 L63 53 L49 53 Z" fill="var(--whale-body)" />
-              <path d="M28.5 58 Q35 60 41.5 58" fill="none" stroke="var(--whale-deep)" strokeWidth={2.2} strokeLinecap="round" />
-              <path d="M49.5 58 Q56 60 62.5 58" fill="none" stroke="var(--whale-deep)" strokeWidth={2.2} strokeLinecap="round" />
+              <circle cx={42} cy={48} r={5.4} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={1.9} />
+              <circle cx={78} cy={48} r={5.4} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={1.9} />
+              <circle cx={42.4} cy={48.8} r={3} fill="var(--capy-pupil)" />
+              <circle cx={78.4} cy={48.8} r={3} fill="var(--capy-pupil)" />
+              <circle cx={43.6} cy={47.5} r={1} fill="#FFFFFF" />
+              <circle cx={79.6} cy={47.5} r={1} fill="#FFFFFF" />
+              {/* Calm, slightly smug half-lidded eyelids */}
+              <path d="M35.5 46.8 Q42 48.2 48.5 46.8 L48.5 41.5 L35.5 41.5 Z" fill="var(--capy-fur)" />
+              <path d="M71.5 46.8 Q78 48.2 84.5 46.8 L84.5 41.5 L71.5 41.5 Z" fill="var(--capy-fur)" />
+              <path d="M36 46.8 Q42 48.2 48 46.8" fill="none" stroke="var(--capy-outline)" strokeWidth={2.3} strokeLinecap="round" />
+              <path d="M72 46.8 Q78 48.2 84 46.8" fill="none" stroke="var(--capy-outline)" strokeWidth={2.3} strokeLinecap="round" />
             </g>
           )}
 
           {effectiveEye === "blink" && (
             <g>
-              <path d="M29 60 Q35 63.5 41 60" fill="none" stroke="var(--whale-deep)" strokeWidth={2.6} strokeLinecap="round" />
-              <path d="M50 60 Q56 63.5 62 60" fill="none" stroke="var(--whale-deep)" strokeWidth={2.6} strokeLinecap="round" />
+              <path d="M36.5 48.5 Q42 51.5 47.5 48.5" fill="none" stroke="var(--capy-outline)" strokeWidth={2.6} strokeLinecap="round" />
+              <path d="M72.5 48.5 Q78 51.5 83.5 48.5" fill="none" stroke="var(--capy-outline)" strokeWidth={2.6} strokeLinecap="round" />
             </g>
           )}
 
           {effectiveEye === "sleep" && (
             <g>
-              <path d="M29 61 Q35 65.5 41 61" fill="none" stroke="var(--whale-deep)" strokeWidth={2.6} strokeLinecap="round" />
-              <path d="M50 61 Q56 65.5 62 61" fill="none" stroke="var(--whale-deep)" strokeWidth={2.6} strokeLinecap="round" />
+              <path d="M36 49.5 Q42 53.5 48 49.5" fill="none" stroke="var(--capy-outline)" strokeWidth={2.6} strokeLinecap="round" />
+              <path d="M72 49.5 Q78 53.5 84 49.5" fill="none" stroke="var(--capy-outline)" strokeWidth={2.6} strokeLinecap="round" />
             </g>
           )}
 
           {effectiveEye === "yawn" && (
             <g>
-              <path d="M29 59 L35 62 L41 59" fill="none" stroke="var(--whale-deep)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M50 59 L56 62 L62 59" fill="none" stroke="var(--whale-deep)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M36.5 47.5 L42 50.5 L47.5 47.5" fill="none" stroke="var(--capy-outline)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M72.5 47.5 L78 50.5 L83.5 47.5" fill="none" stroke="var(--capy-outline)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
             </g>
           )}
 
           {effectiveEye === "wide" && (
             <g>
-              <circle cx={35} cy={59.5} r={7.2} fill="#FFFFFF" stroke="var(--whale-deep)" strokeWidth={2.1} />
-              <circle cx={56} cy={59.5} r={7.2} fill="#FFFFFF" stroke="var(--whale-deep)" strokeWidth={2.1} />
-              <circle cx={35} cy={59.5} r={3.9} fill="var(--whale-pupil)" />
-              <circle cx={56} cy={59.5} r={3.9} fill="var(--whale-pupil)" />
-              <circle cx={36.6} cy={58} r={1.4} fill="#FFFFFF" />
-              <circle cx={57.6} cy={58} r={1.4} fill="#FFFFFF" />
+              <circle cx={42} cy={47.5} r={6.6} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={2} />
+              <circle cx={78} cy={47.5} r={6.6} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={2} />
+              <circle cx={42} cy={47.5} r={3.6} fill="var(--capy-pupil)" />
+              <circle cx={78} cy={47.5} r={3.6} fill="var(--capy-pupil)" />
+              <circle cx={43.4} cy={46} r={1.3} fill="#FFFFFF" />
+              <circle cx={79.4} cy={46} r={1.3} fill="#FFFFFF" />
             </g>
           )}
 
           {effectiveEye === "thinking" && (
             <g>
-              <circle cx={35} cy={59.5} r={6.4} fill="#FFFFFF" stroke="var(--whale-deep)" strokeWidth={2} />
-              <circle cx={56} cy={59.5} r={6.4} fill="#FFFFFF" stroke="var(--whale-deep)" strokeWidth={2} />
-              <circle cx={36.8} cy={57.5} r={3.1} fill="var(--whale-pupil)" />
-              <circle cx={57.8} cy={57.5} r={3.1} fill="var(--whale-pupil)" />
-              <circle cx={38} cy={56.3} r={1.1} fill="#FFFFFF" />
-              <circle cx={59} cy={56.3} r={1.1} fill="#FFFFFF" />
+              <circle cx={42} cy={47.5} r={5.6} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={1.9} />
+              <circle cx={78} cy={47.5} r={5.6} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={1.9} />
+              <circle cx={43.6} cy={45.8} r={2.9} fill="var(--capy-pupil)" />
+              <circle cx={79.6} cy={45.8} r={2.9} fill="var(--capy-pupil)" />
+              <circle cx={44.7} cy={44.6} r={1} fill="#FFFFFF" />
+              <circle cx={80.7} cy={44.6} r={1} fill="#FFFFFF" />
             </g>
           )}
 
-          {/* Small round faculty reading glasses */}
+          {/* Round reading glasses with ITE blue frames (bold stroke so they stay clear at 56px) */}
           <g>
-            <circle cx={35} cy={60} r={8.6} fill="none" stroke="var(--whale-glasses)" strokeWidth={2.4} />
-            <circle cx={56} cy={60} r={8.6} fill="none" stroke="var(--whale-glasses)" strokeWidth={2.4} />
-            <path d="M43.6 60 H47.4" stroke="var(--whale-glasses)" strokeWidth={2.4} strokeLinecap="round" />
-            <path d="M64.6 59 L74 56" stroke="var(--whale-glasses)" strokeWidth={2.2} strokeLinecap="round" />
+            <circle cx={42} cy={48} r={10.5} fill="var(--capy-lens)" stroke="var(--capy-glasses)" strokeWidth={3.2} />
+            <circle cx={78} cy={48} r={10.5} fill="var(--capy-lens)" stroke="var(--capy-glasses)" strokeWidth={3.2} />
+            <path d="M52.5 48 Q60 45.5 67.5 48" fill="none" stroke="var(--capy-glasses)" strokeWidth={3.2} strokeLinecap="round" />
+            <path d="M31.5 47 L22 45" stroke="var(--capy-glasses)" strokeWidth={2.6} strokeLinecap="round" />
+            <path d="M88.5 47 L98 45" stroke="var(--capy-glasses)" strokeWidth={2.6} strokeLinecap="round" />
+            {/* Small glint across the lenses while thinking */}
+            {showThinkingGlint && (
+              <g className={animate ? styles.glassesGlint : undefined}>
+                <path d="M36 43 L44 51" stroke="#FFFFFF" strokeWidth={2.2} strokeLinecap="round" />
+                <path d="M72 43 L80 51" stroke="#FFFFFF" strokeWidth={2.2} strokeLinecap="round" />
+              </g>
+            )}
           </g>
 
-          {/* Gentle whale smile / yawn / surprised mouth */}
+          {/* Big blunt rounded capybara nose */}
+          <rect
+            x={50}
+            y={56}
+            width={20}
+            height={11.5}
+            rx={5.6}
+            fill="var(--capy-nose)"
+          />
+          <circle cx={55.5} cy={62} r={1.6} fill="var(--capy-nose-nostril)" />
+          <circle cx={64.5} cy={62} r={1.6} fill="var(--capy-nose-nostril)" />
+          <path
+            d="M54.5 58.6 Q60 57.6 65.5 58.6"
+            fill="none"
+            stroke="rgba(255,255,255,0.22)"
+            strokeWidth={1.4}
+            strokeLinecap="round"
+          />
+
+          {/* Mouth: yawn with two front teeth, surprised drag mouth, or calm capybara smile */}
           {effectiveEye === "yawn" ? (
-            <ellipse
-              cx={45.5}
-              cy={74}
-              rx={7}
-              ry={6.2}
-              fill="#1E293B"
-              stroke="var(--whale-deep)"
-              strokeWidth={2.2}
-            />
+            <g>
+              <ellipse
+                cx={60}
+                cy={76.5}
+                rx={9}
+                ry={7}
+                fill="#3B1E18"
+                stroke="var(--capy-outline)"
+                strokeWidth={2.2}
+              />
+              {/* Two front capybara teeth */}
+              <rect x={55.6} y={69.8} width={4} height={4.8} rx={1.2} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={1.1} />
+              <rect x={60.4} y={69.8} width={4} height={4.8} rx={1.2} fill="#FFFFFF" stroke="var(--capy-outline)" strokeWidth={1.1} />
+              <ellipse cx={60} cy={80.5} rx={4.5} ry={2} fill="#D97777" />
+            </g>
           ) : effectiveEye === "wide" ? (
-            <circle
-              cx={45.5}
-              cy={74}
-              r={3.8}
-              fill="#1E293B"
-              stroke="var(--whale-deep)"
-              strokeWidth={2}
-            />
+            <g>
+              <path d="M60 67.5 V71.5" stroke="var(--capy-outline)" strokeWidth={2.2} strokeLinecap="round" />
+              <circle
+                cx={60}
+                cy={75.5}
+                r={3.5}
+                fill="#3B1E18"
+                stroke="var(--capy-outline)"
+                strokeWidth={2}
+              />
+            </g>
           ) : (
-            <path
-              d="M37 73 Q45.5 78 54 73"
-              fill="none"
-              stroke="var(--whale-deep)"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-            />
+            <g>
+              <path d="M60 67.5 V73" stroke="var(--capy-outline)" strokeWidth={2.3} strokeLinecap="round" />
+              <path
+                d="M52 73.5 Q60 77.5 68 73.5"
+                fill="none"
+                stroke="var(--capy-outline)"
+                strokeWidth={2.4}
+                strokeLinecap="round"
+              />
+            </g>
           )}
         </svg>
       </span>

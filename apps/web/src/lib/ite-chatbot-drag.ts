@@ -55,7 +55,7 @@ export function canEnableIteDraggableChatbot(
 }
 
 /**
- * Draggable web faculty companion for ITE teachers/professors only (Calm Blue Whale).
+ * Draggable web faculty companion for ITE teachers/professors only (Capybara with glasses).
  * ADMIN, STUDENT, ICS, IBE, and unknown roles are excluded.
  */
 export function canEnableIteFacultyCompanion(
