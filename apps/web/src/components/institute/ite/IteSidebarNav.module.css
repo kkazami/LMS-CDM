@@ -1,0 +1,119 @@
+.nav {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+  padding-top: 0.5rem;
+  margin-top: 0.125rem;
+}
+
+:global(.dark) .section {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.sectionCollapsedSidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+:global(.dark) .sectionCollapsedSidebar {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* WCAG AA contrast >= 7:1 on #FFFFFF in light mode */
+  color: #475569;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.sectionHeader:hover {
+  background-color: rgba(30, 64, 175, 0.06);
+  color: #1e40af;
+}
+
+.sectionHeader:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+:global(.dark) .sectionHeader {
+  /* WCAG AA contrast >= 6.5:1 on #12151E in dark mode */
+  color: #94a3b8;
+}
+
+:global(.dark) .sectionHeader:hover {
+  background-color: rgba(59, 130, 246, 0.1);
+  color: #93c5fd;
+}
+
+:global(.dark) .sectionHeader:focus-visible {
+  outline-color: #60a5fa;
+}
+
+.chevron {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  transition: transform 200ms ease-out;
+}
+
+.chevronCollapsed {
+  transform: rotate(-90deg);
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 200ms ease-out, opacity 200ms ease-out;
+}
+
+.panelCollapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.panelInner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.itemsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sectionHeader,
+  .chevron,
+  .panel {
+    transition: none !important;
+  }
+}

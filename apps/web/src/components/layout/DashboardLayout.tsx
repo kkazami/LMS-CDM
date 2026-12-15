@@ -153,6 +153,7 @@ export default function DashboardLayout({
         <Sidebar
           instituteCode={instituteCode}
           userInstituteCode={userInstituteCode}
+          userId={userId}
           theme={theme}
           userRole={userRole}
           isCollapsed={isSidebarCollapsed}
