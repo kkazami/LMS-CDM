@@ -24,6 +24,7 @@ import {
   buildIteChatbotStorageKey,
   resolveIteCompanionVariant,
 } from "@/lib/ite-chatbot-drag";
+import { shouldRenderChatbotWidget } from "@/lib/ite-admin-nav";
 
 const ChatbotWidget = dynamic(() => import("@/components/common/ChatbotWidget"));
 const BadgeToastProvider = dynamic(() => import("@/components/common/BadgeToast"));
@@ -119,12 +120,15 @@ export default function DashboardLayout({
   const canUseQuickNotes = canUseNotesBoard(instituteCode, userRole);
   // ICS students and instructors get a companion + the LMS-aware assistant instead of the generic chatbot.
   const hasCompanion = canUseCompanionFor(instituteCode, userRole) && !!userId;
+  const sessionInstitute = userInstituteCode ?? instituteCode;
   // Draggable companion is strictly for ITE students (owl) and ITE teachers/professors (capybara).
   // ICS, IBE, ADMIN, and unknown roles receive undefined (original default widget).
-  const iteCompanionVariant = resolveIteCompanionVariant(instituteCode, userRole);
+  // ITE ADMINs do not render ChatbotWidget at all (gated by session institute, never URL).
+  const showChatbotWidget = shouldRenderChatbotWidget(sessionInstitute, userRole);
+  const iteCompanionVariant = resolveIteCompanionVariant(sessionInstitute, userRole);
   const iteChatbotDraggableConfig = iteCompanionVariant
     ? {
-        storageKey: buildIteChatbotStorageKey(userId, instituteCode),
+        storageKey: buildIteChatbotStorageKey(userId, sessionInstitute),
         avoidRightTab: iteCompanionVariant === "student-owl",
         userName,
         variant: iteCompanionVariant,
@@ -234,8 +238,8 @@ export default function DashboardLayout({
         </>
       )}
 
-      {/* ICS companion + assistant; other institutes keep the CdM Assistant widget. */}
-      {nativeFeature === false && (hasCompanion ? <CompanionRoot /> : <ChatbotWidget theme={theme} draggableConfig={iteChatbotDraggableConfig} />)}
+      {/* ICS companion + assistant; ITE admins have no chatbot; all other institutes/roles keep the CdM Assistant widget. */}
+      {nativeFeature === false && (hasCompanion ? <CompanionRoot /> : showChatbotWidget ? <ChatbotWidget theme={theme} draggableConfig={iteChatbotDraggableConfig} /> : null)}
     </div>
   );
 

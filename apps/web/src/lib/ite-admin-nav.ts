@@ -49,3 +49,16 @@ export function shouldShowLectureVideosInNav({
     role === "ADMIN"
   );
 }
+
+/**
+ * Decides whether `DashboardLayout` should render `ChatbotWidget`.
+ * - Hidden (`false`) ONLY for ITE administrators (session institute `ite` AND role strictly `ADMIN`).
+ * - Unchanged (`true`) for ICS admins, IBE admins, SUPER_USER, ITE students, ITE teachers/professors,
+ *   and any non-ITE-admin session.
+ */
+export function shouldRenderChatbotWidget(
+  sessionInstituteCode: string | null | undefined,
+  userRole: string | null | undefined
+): boolean {
+  return !isIteAdminSession(sessionInstituteCode, userRole);
+}

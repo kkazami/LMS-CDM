@@ -4,8 +4,10 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import {
   isIteAdminSession,
+  shouldRenderChatbotWidget,
   shouldShowLectureVideosInNav,
 } from "../ite-admin-nav";
+import { resolveIteCompanionVariant } from "../ite-chatbot-drag";
 
 function readWebFile(relFromRepo: string): string {
   const fromRoot = path.resolve(process.cwd(), relFromRepo);
@@ -122,7 +124,62 @@ describe("ITE Admin Lecture Videos navigation gate (session institute + role ===
 
     assert.ok(layoutSource.includes("userInstituteCode={userInstituteCode}"));
     assert.ok(dashboardLayoutSource.includes("userInstituteCode={userInstituteCode}"));
+    assert.ok(dashboardLayoutSource.includes("shouldRenderChatbotWidget(sessionInstitute, userRole)"));
     assert.ok(sidebarSource.includes("shouldShowLectureVideosInNav"));
     assert.ok(moreSheetSource.includes("shouldShowLectureVideosInNav"));
+  });
+});
+
+describe("ITE Admin Chatbot removal gate (session institute + role === ADMIN)", () => {
+  it("removes ChatbotWidget ONLY for ITE admins and keeps every other user type unchanged across all 7 cases", () => {
+    // 1. ITE admin -> no chatbot, no companion, Lecture Videos hidden
+    assert.equal(shouldRenderChatbotWidget("ite", "ADMIN"), false);
+    assert.equal(shouldRenderChatbotWidget("ITE", "admin"), false);
+    assert.equal(resolveIteCompanionVariant("ite", "ADMIN"), null);
+    assert.equal(
+      shouldShowLectureVideosInNav({
+        sessionInstituteCode: "ite",
+        routeInstituteCode: "ite",
+        userRole: "ADMIN",
+      }),
+      false
+    );
+
+    // 2. ICS admin -> chatbot unchanged (default widget, no ITE companion)
+    assert.equal(shouldRenderChatbotWidget("ics", "ADMIN"), true);
+    assert.equal(resolveIteCompanionVariant("ics", "ADMIN"), null);
+
+    // 3. IBE admin -> chatbot unchanged (default widget, no ITE companion)
+    assert.equal(shouldRenderChatbotWidget("ibe", "ADMIN"), true);
+    assert.equal(resolveIteCompanionVariant("ibe", "ADMIN"), null);
+
+    // 4. SUPER_USER -> unchanged (excluded from ITE admin gate; uses SuperUserShell)
+    assert.equal(shouldRenderChatbotWidget("ite", "SUPER_USER"), true);
+    assert.equal(resolveIteCompanionVariant("ite", "SUPER_USER"), null);
+
+    // 5. ITE teacher & professor -> keeps capybara faculty companion
+    assert.equal(shouldRenderChatbotWidget("ite", "TEACHER"), true);
+    assert.equal(shouldRenderChatbotWidget("ite", "PROFESSOR"), true);
+    assert.equal(resolveIteCompanionVariant("ite", "TEACHER"), "faculty");
+    assert.equal(resolveIteCompanionVariant("ite", "PROFESSOR"), "faculty");
+
+    // 6. ITE student -> keeps lazy owl companion
+    assert.equal(shouldRenderChatbotWidget("ite", "STUDENT"), true);
+    assert.equal(resolveIteCompanionVariant("ite", "STUDENT"), "student-owl");
+
+    // 7. ICS admin on an /ite/ URL -> gated by session institute ("ics"), NOT the URL path
+    assert.equal(shouldRenderChatbotWidget("ics", "ADMIN"), true);
+    assert.equal(resolveIteCompanionVariant("ics", "ADMIN"), null);
+  });
+
+  it("does not render ChatbotWidget when showChatbotWidget is false in DashboardLayout", () => {
+    const dashboardLayoutSource = readWebFile(
+      "apps/web/src/components/layout/DashboardLayout.tsx"
+    );
+    assert.ok(
+      dashboardLayoutSource.includes(
+        "showChatbotWidget ? <ChatbotWidget theme={theme} draggableConfig={iteChatbotDraggableConfig} /> : null"
+      )
+    );
   });
 });
