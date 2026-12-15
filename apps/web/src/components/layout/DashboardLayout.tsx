@@ -22,7 +22,7 @@ import { canUseCompanionFor } from "@/lib/companions/access";
 import { CompanionProvider } from "@/features/companion/CompanionProvider";
 import {
   buildIteChatbotStorageKey,
-  canEnableIteDraggableChatbot,
+  resolveIteCompanionVariant,
 } from "@/lib/ite-chatbot-drag";
 
 const ChatbotWidget = dynamic(() => import("@/components/common/ChatbotWidget"));
@@ -116,12 +116,15 @@ export default function DashboardLayout({
   const canUseQuickNotes = canUseNotesBoard(instituteCode, userRole);
   // ICS students and instructors get a companion + the LMS-aware assistant instead of the generic chatbot.
   const hasCompanion = canUseCompanionFor(instituteCode, userRole) && !!userId;
-  // Draggable chatbot bubble is strictly for ITE students only.
-  const iteChatbotDraggableConfig = canEnableIteDraggableChatbot(instituteCode, userRole)
+  // Draggable companion is strictly for ITE students (owl) and ITE teachers/professors (whale).
+  // ICS, IBE, ADMIN, and unknown roles receive undefined (original default widget).
+  const iteCompanionVariant = resolveIteCompanionVariant(instituteCode, userRole);
+  const iteChatbotDraggableConfig = iteCompanionVariant
     ? {
         storageKey: buildIteChatbotStorageKey(userId, instituteCode),
-        avoidRightTab: true,
+        avoidRightTab: iteCompanionVariant === "student-owl",
         userName,
+        variant: iteCompanionVariant,
       }
     : undefined;
 

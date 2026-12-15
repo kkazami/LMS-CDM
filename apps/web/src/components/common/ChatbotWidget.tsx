@@ -6,6 +6,7 @@ import { useChatbot } from "@/lib/chatbot-context";
 import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 import IteLazyOwl from "@/components/institute/ite/IteLazyOwl";
+import IteFacultyCompanion from "@/components/institute/ite/IteFacultyCompanion";
 import IteChatPanel from "@/components/institute/ite/IteChatPanel";
 import {
   buildIteChatError,
@@ -401,13 +402,25 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
                 }
               : undefined
           }
-          aria-label="Open CdM Assistant"
+          aria-label={
+            draggableConfig.variant === "faculty"
+              ? "Open ITE Faculty Assistant"
+              : "Open CdM Assistant"
+          }
         >
-          <IteLazyOwl
-            isDragging={isDragging}
-            isThinking={isTyping}
-            wakeNonce={owlWakeNonce}
-          />
+          {draggableConfig.variant === "faculty" ? (
+            <IteFacultyCompanion
+              isDragging={isDragging}
+              isThinking={isTyping}
+              wakeNonce={owlWakeNonce}
+            />
+          ) : (
+            <IteLazyOwl
+              isDragging={isDragging}
+              isThinking={isTyping}
+              wakeNonce={owlWakeNonce}
+            />
+          )}
         </button>
       )}
 
@@ -425,6 +438,7 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
           onClose={() => setIsOpen(false)}
           bubblePos={dragPos}
           userName={draggableConfig.userName}
+          variant={draggableConfig.variant}
           panelRef={panelRef}
         />
       )}

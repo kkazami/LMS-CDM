@@ -7,6 +7,13 @@ export const ITE_CHAT_SUGGESTIONS = [
   "What should I focus on most in my courses?",
 ] as const;
 
+export const ITE_FACULTY_CHAT_SUGGESTIONS = [
+  "Which submissions need grading?",
+  "Which students need attention right now?",
+  "Summarize my assigned courses and pending work",
+  "Draft a class announcement for upcoming deadlines",
+] as const;
+
 export const DESKTOP_PANEL_WIDTH_PX = 400;
 export const DESKTOP_PANEL_MAX_HEIGHT_PX = 640;
 export const PANEL_HEADER_CLEARANCE_PX = 68;
@@ -48,6 +55,24 @@ export function getStudentFirstName(userName: string | null | undefined): string
   if (!cleaned) return null;
   const first = cleaned.split(/\s+/)[0];
   return first || null;
+}
+
+const KNOWN_TITLE_PATTERN = /^(?:prof\.?|professor|dr\.?|mr\.?|ms\.?|mrs\.?|engr\.?)$/i;
+
+/**
+ * Extracts a faculty greeting name from the real session name without inventing a title.
+ * If the session name already starts with a title (e.g. "Prof. Maria Santos"), preserves
+ * the title + first name ("Prof. Maria"); otherwise returns the first name as-is.
+ */
+export function getFacultyGreetingName(userName: string | null | undefined): string | null {
+  const cleaned = (userName ?? "").trim();
+  if (!cleaned) return null;
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  if (KNOWN_TITLE_PATTERN.test(parts[0]) && parts.length >= 2) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return parts[0];
 }
 
 /**

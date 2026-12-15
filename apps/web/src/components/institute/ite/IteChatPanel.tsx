@@ -13,18 +13,21 @@ import {
 } from "lucide-react";
 import type { ChatMessage } from "@/lib/chatbot-context";
 import type { InstituteTheme } from "@/lib/theme";
-import type { ResolvedBubblePosition } from "@/lib/ite-chatbot-drag";
+import type { IteCompanionVariant, ResolvedBubblePosition } from "@/lib/ite-chatbot-drag";
 import {
   computeChatPanelAnchor,
+  getFacultyGreetingName,
   getRetryRemainingSeconds,
   getStudentFirstName,
   ITE_CHAT_SUGGESTIONS,
+  ITE_FACULTY_CHAT_SUGGESTIONS,
   parseSafeMarkdownBlocks,
   type ChatPanelAnchorStyle,
   type InlineToken,
   type IteChatErrorState,
 } from "@/lib/ite-chat-panel";
 import IteLazyOwl from "@/components/institute/ite/IteLazyOwl";
+import IteFacultyCompanion from "@/components/institute/ite/IteFacultyCompanion";
 import styles from "./IteChatPanel.module.css";
 
 interface IteChatPanelProps {
@@ -39,6 +42,7 @@ interface IteChatPanelProps {
   onClose: () => void;
   bubblePos: ResolvedBubblePosition | null;
   userName?: string;
+  variant?: IteCompanionVariant;
   panelRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -130,6 +134,7 @@ export default function IteChatPanel({
   onClose,
   bubblePos,
   userName,
+  variant = "student-owl",
   panelRef,
 }: IteChatPanelProps) {
   const [isMobile, setIsMobile] = useState(false);
@@ -237,9 +242,19 @@ export default function IteChatPanel({
     onSend(input);
   }, [input, isTyping, onSend]);
 
+  const isFaculty = variant === "faculty";
+  const assistantTitle = isFaculty ? "ITE Faculty Assistant" : "ITE Study Owl";
+  const assistantSubtitle = isFaculty ? "Your ITE teaching assistant" : "Your ITE study assistant";
+  const welcomeDescription = isFaculty
+    ? "Ask me about pending submissions, students needing attention, your courses, or drafting announcements."
+    : "Ask me about your deadlines, grades, courses, or study planning.";
+  const suggestions = isFaculty ? ITE_FACULTY_CHAT_SUGGESTIONS : ITE_CHAT_SUGGESTIONS;
+
   const conversationMessages = messages.filter((m) => m.id !== "welcome");
   const showWelcome = conversationMessages.length === 0 && !isTyping && !errorState;
-  const firstName = getStudentFirstName(userName);
+  const greetingName = isFaculty
+    ? getFacultyGreetingName(userName)
+    : getStudentFirstName(userName);
 
   const panelStyle = isMobile
     ? mobileMaxHeight
@@ -277,7 +292,7 @@ export default function IteChatPanel({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="ITE Study Owl chat"
+        aria-label={`${assistantTitle} chat`}
         style={panelStyle}
         className={
           isMobile
@@ -296,14 +311,18 @@ export default function IteChatPanel({
         <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-[#1A1F2E] border-b border-slate-200/80 dark:border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-10 w-10 shrink-0">
-              <IteLazyOwl isThinking={isTyping} />
+              {isFaculty ? (
+                <IteFacultyCompanion isThinking={isTyping} />
+              ) : (
+                <IteLazyOwl isThinking={isTyping} />
+              )}
             </div>
             <div className="min-w-0">
               <h3 className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
-                ITE Study Owl
+                {assistantTitle}
               </h3>
               <p className="truncate text-xs text-slate-600 dark:text-slate-400">
-                {isTyping ? "Thinking…" : "Your ITE study assistant"}
+                {isTyping ? "Thinking…" : assistantSubtitle}
               </p>
             </div>
           </div>
@@ -312,7 +331,7 @@ export default function IteChatPanel({
             id="chatbot-close"
             type="button"
             onClick={onClose}
-            aria-label="Close ITE Study Owl chat"
+            aria-label={`Close ${assistantTitle} chat`}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <X className="h-4.5 w-4.5" aria-hidden="true" />
@@ -331,18 +350,18 @@ export default function IteChatPanel({
             <div className="flex min-h-full flex-col justify-end gap-5 pt-4 pb-1">
               <div className="flex flex-col items-center text-center">
                 <div className="h-20 w-20">
-                  <IteLazyOwl />
+                  {isFaculty ? <IteFacultyCompanion /> : <IteLazyOwl />}
                 </div>
                 <p className="mt-2.5 text-base font-semibold text-slate-900 dark:text-white">
-                  {firstName ? `Hi ${firstName}!` : "Hi there!"}
+                  {greetingName ? `Hi ${greetingName}!` : "Hi there!"}
                 </p>
                 <p className="mt-1 max-w-[290px] text-sm text-slate-600 dark:text-slate-400">
-                  Ask me about your deadlines, grades, courses, or study planning.
+                  {welcomeDescription}
                 </p>
               </div>
 
               <div className="grid gap-2">
-                {ITE_CHAT_SUGGESTIONS.map((prompt) => (
+                {suggestions.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
@@ -391,7 +410,13 @@ export default function IteChatPanel({
                 return (
                   <div key={msg.id} className={`flex items-start gap-2 ${styles.messageEnter}`}>
                     <div className="h-7 w-7 shrink-0 mt-0.5">
-                      {isFirstInBotGroup ? <IteLazyOwl still /> : null}
+                      {isFirstInBotGroup ? (
+                        isFaculty ? (
+                          <IteFacultyCompanion still />
+                        ) : (
+                          <IteLazyOwl still />
+                        )
+                      ) : null}
                     </div>
                     <div className="min-w-0 max-w-[85%] flex flex-col items-start gap-1">
                       <div className="rounded-[20px] rounded-tl-md bg-white dark:bg-[#1D2232] border border-slate-200/80 dark:border-white/10 px-3.5 py-2.5 shadow-2xs">
@@ -431,10 +456,10 @@ export default function IteChatPanel({
               {isTyping && (
                 <div className={`flex items-start gap-2 ${styles.messageEnter}`}>
                   <div className="h-7 w-7 shrink-0 mt-0.5">
-                    <IteLazyOwl still />
+                    {isFaculty ? <IteFacultyCompanion still /> : <IteLazyOwl still />}
                   </div>
                   <div
-                    aria-label="ITE Study Owl is thinking"
+                    aria-label={`${assistantTitle} is thinking`}
                     className="flex items-center gap-1.5 rounded-[20px] rounded-tl-md bg-white dark:bg-[#1D2232] border border-slate-200/80 dark:border-white/10 px-4 py-3 shadow-2xs"
                   >
                     <span className={`h-1.5 w-1.5 rounded-full bg-blue-600 dark:bg-blue-400 ${styles.typingDot}`} />
@@ -491,7 +516,7 @@ export default function IteChatPanel({
           >
             <div className="flex items-end gap-2 rounded-[20px] bg-slate-100/80 dark:bg-[#131722] border border-slate-200/90 dark:border-white/10 p-1.5 pl-3.5 focus-within:border-blue-500/70 focus-within:ring-2 focus-within:ring-blue-500/20">
               <label htmlFor="chatbot-input" className="sr-only">
-                Message ITE Study Owl
+                Message {assistantTitle}
               </label>
               <textarea
                 id="chatbot-input"
@@ -505,7 +530,7 @@ export default function IteChatPanel({
                     handleSubmit();
                   }
                 }}
-                placeholder="Ask ITE Study Owl…"
+                placeholder={`Ask ${assistantTitle}…`}
                 disabled={isTyping}
                 className="min-h-[36px] max-h-[96px] flex-1 resize-none bg-transparent py-2 text-sm leading-5 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none disabled:opacity-60"
               />
@@ -522,7 +547,7 @@ export default function IteChatPanel({
             </div>
           </form>
           <p className="mt-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
-            ITE Study Owl can make mistakes. Check important details in your classes.
+            {assistantTitle} can make mistakes. Check important details in your classes.
           </p>
         </div>
       </div>

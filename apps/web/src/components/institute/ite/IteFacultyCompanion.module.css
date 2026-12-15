@@ -1,0 +1,287 @@
+.root {
+  --whale-body: #1e40af;
+  --whale-deep: #172554;
+  --whale-fin: #1e3a8a;
+  --whale-belly: #eff6ff;
+  --whale-belly-line: #93c5fd;
+  --whale-glasses: #f59e0b;
+  --whale-pupil: #0f172a;
+  --whale-cheek: #bfdbfe;
+  --whale-spout: #38bdf8;
+  --whale-z: #1e40af;
+  --whale-ground: rgba(15, 23, 42, 0.22);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+:global(.dark) .root {
+  --whale-body: #2563eb;
+  --whale-deep: #1d4ed8;
+  --whale-fin: #1e3a8a;
+  --whale-belly: #e0eeff;
+  --whale-belly-line: #93c5fd;
+  --whale-glasses: #fbbf24;
+  --whale-cheek: #93c5fd;
+  --whale-spout: #7dd3fc;
+  --whale-z: #93c5fd;
+  --whale-ground: rgba(2, 6, 23, 0.5);
+}
+
+.groundShadow {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 72%;
+  height: 12%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--whale-ground);
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 60%;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.18));
+  will-change: transform;
+}
+
+:global(.dark) .body {
+  filter: drop-shadow(0 5px 10px rgba(2, 6, 23, 0.5));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tail {
+  transform-origin: 86px 70px;
+  transition: transform 200ms ease-out;
+}
+
+.flipper {
+  transform-origin: 50px 80px;
+  transition: transform 200ms ease-out;
+}
+
+/* ── States ── */
+
+.idle {
+  animation: whale-bob 4.2s ease-in-out infinite;
+}
+
+.idle .tail {
+  animation: whale-tail-swish 4.2s ease-in-out infinite;
+}
+
+.sleep {
+  animation: whale-sleep-bob 5.6s ease-in-out infinite;
+}
+
+.drag {
+  animation: whale-drag-lean 240ms ease-out forwards;
+}
+
+.drag .flipper {
+  transform: rotate(-18deg);
+}
+
+.drag .tail {
+  transform: rotate(12deg);
+}
+
+.thinking {
+  animation: whale-think-bob 2.2s ease-in-out infinite;
+}
+
+.yawn {
+  animation: whale-yawn-stretch 1.15s ease-in-out;
+}
+
+.waking {
+  animation: whale-wake-hop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spout {
+  transform-origin: 48px 34px;
+  animation: whale-spout-spray 1.2s ease-out infinite;
+}
+
+/* ── Floating sleep Z glyphs ── */
+
+.zLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floatingZ {
+  position: absolute;
+  top: 12%;
+  opacity: 0;
+  color: var(--whale-z);
+  animation: whale-float-z 2.4s ease-out infinite;
+}
+
+.z1 {
+  left: 68%;
+  width: 20%;
+  height: 20%;
+  animation-delay: 0s;
+}
+
+.z2 {
+  left: 75%;
+  width: 22%;
+  height: 22%;
+  animation-delay: 0.75s;
+}
+
+.z3 {
+  left: 64%;
+  width: 17%;
+  height: 17%;
+  animation-delay: 1.5s;
+}
+
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* ── Keyframes ── */
+
+@keyframes whale-bob {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2px) scaleX(1.02) scaleY(0.98);
+  }
+}
+
+@keyframes whale-tail-swish {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes whale-sleep-bob {
+  0%,
+  100% {
+    transform: translateY(1.5px) rotate(-4deg) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(2.5px) rotate(-4deg) scaleX(1.025) scaleY(0.965);
+  }
+}
+
+@keyframes whale-drag-lean {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(0.96, 1.04);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-7deg) scale(1, 1);
+  }
+  100% {
+    transform: translateY(-1px) rotate(-7deg) scale(1, 1);
+  }
+}
+
+@keyframes whale-think-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(4deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+}
+
+@keyframes whale-yawn-stretch {
+  0%,
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+  45% {
+    transform: scaleX(0.97) scaleY(1.05);
+  }
+  75% {
+    transform: scaleX(1.02) scaleY(0.98);
+  }
+}
+
+@keyframes whale-wake-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes whale-spout-spray {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.75);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.08);
+  }
+}
+
+@keyframes whale-float-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.55);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(11px, -24px) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .tail,
+  .flipper,
+  .spout,
+  .floatingZ {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .floatingZ {
+    opacity: 0 !important;
+  }
+}

@@ -1,9 +1,11 @@
 export type ChatbotSnapSide = "left" | "right";
+export type IteCompanionVariant = "student-owl" | "faculty";
 
 export interface ChatbotDraggableConfig {
   storageKey: string;
   avoidRightTab?: boolean;
   userName?: string;
+  variant?: IteCompanionVariant;
 }
 
 export interface StoredChatbotPosition {
@@ -39,7 +41,7 @@ export const DESKTOP_BOTTOM_CLEARANCE_PX = 24;
 export const MOBILE_BOTTOM_CLEARANCE_PX = 76;
 
 /**
- * Draggable web chatbot bubble is strictly enabled for ITE students only.
+ * Draggable web chatbot bubble for ITE students (Lazy Owl).
  */
 export function canEnableIteDraggableChatbot(
   instituteCode: string | null | undefined,
@@ -50,6 +52,39 @@ export function canEnableIteDraggableChatbot(
     instituteCode.trim().toLowerCase() === "ite" &&
     userRole.trim().toUpperCase() === "STUDENT"
   );
+}
+
+/**
+ * Draggable web faculty companion for ITE teachers/professors only (Calm Blue Whale).
+ * ADMIN, STUDENT, ICS, IBE, and unknown roles are excluded.
+ */
+export function canEnableIteFacultyCompanion(
+  instituteCode: string | null | undefined,
+  userRole: string | null | undefined
+): boolean {
+  if (!instituteCode || !userRole) return false;
+  const inst = instituteCode.trim().toLowerCase();
+  const role = userRole.trim().toUpperCase();
+  return inst === "ite" && (role === "TEACHER" || role === "PROFESSOR");
+}
+
+/**
+ * Resolves the explicit ITE companion variant for DashboardLayout:
+ * - ITE STUDENT -> "student-owl"
+ * - ITE TEACHER / PROFESSOR -> "faculty"
+ * - ICS, IBE, ADMIN, or unknown -> null (keeps the original default ChatbotWidget)
+ */
+export function resolveIteCompanionVariant(
+  instituteCode: string | null | undefined,
+  userRole: string | null | undefined
+): IteCompanionVariant | null {
+  if (canEnableIteDraggableChatbot(instituteCode, userRole)) {
+    return "student-owl";
+  }
+  if (canEnableIteFacultyCompanion(instituteCode, userRole)) {
+    return "faculty";
+  }
+  return null;
 }
 
 /**
