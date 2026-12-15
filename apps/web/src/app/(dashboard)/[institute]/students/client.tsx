@@ -45,9 +45,6 @@ import { QuickActionCard } from "@/components/dashboard/QuickActionCard";
 import IteParticipationDrawer from "@/components/institute/ite/IteParticipationDrawer";
 import StudentFocusCard from "@/components/focus/StudentFocusCard";
 import StudentSuggestionsCard from "@/components/guidance/StudentSuggestionsCard";
-import IteStudentProgramSection, {
-  type IteStudentProgramDashboardData,
-} from "@/components/ite/IteStudentProgramSection";
 import IbeStudentProgramSection, {
   type IbeStudentProgramDashboardData,
 } from "@/components/ibe/IbeStudentProgramSection";
@@ -102,7 +99,6 @@ interface StudentDashboardClientProps {
   showCodeLab?: boolean;
   typingSessionKey?: string;
   greeting: string;
-  iteProgramData?: IteStudentProgramDashboardData | null;
   ibeProgramData?: IbeStudentProgramDashboardData | null;
 }
 
@@ -134,7 +130,6 @@ export default function StudentDashboardClient({
   showCodeLab,
   typingSessionKey,
   greeting,
-  iteProgramData = null,
   ibeProgramData = null,
 }: StudentDashboardClientProps) {
   const [courses, setCourses] = useState<EnrolledCourse[]>(initialCourses);
@@ -481,14 +476,7 @@ export default function StudentDashboardClient({
           </div>
         </FadeIn>
 
-        {/* ─── 1b. ITE Student Program Section (One-time selector or "Your program" panel) ─── */}
-        {isIte && iteProgramData && (
-          <FadeIn y={16} duration={0.4}>
-            <IteStudentProgramSection data={iteProgramData} />
-          </FadeIn>
-        )}
-
-        {/* ─── 1c. IBE Student Program Section (One-time selector or "Your program" panel) ─── */}
+        {/* ─── 1b. IBE Student Program Section (One-time selector or "Your program" panel) ─── */}
         {isIbe && ibeProgramData && (
           <FadeIn y={16} duration={0.4}>
             <IbeStudentProgramSection data={ibeProgramData} />
