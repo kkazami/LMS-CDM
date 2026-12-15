@@ -6,6 +6,8 @@ import { Activity, ChevronDown, X } from "lucide-react";
 import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 import {
+  BOARD_CLOSE_DURATION_MS,
+  BOARD_OPEN_DURATION_MS,
   canShowIteParticipationDrawer,
   computeAssemblyTranslateY,
   computeBoardMaxHeightPx,
@@ -13,6 +15,9 @@ import {
   countAtRiskParticipationCourses,
   DEFAULT_BOARD_HEIGHT_FALLBACK_PX,
   DEFAULT_HEADER_HEIGHT_DESKTOP_PX,
+  getNextBoardPhase,
+  isBoardHiddenFromAssistiveTech,
+  type BoardSlidePhase,
 } from "@/lib/ite-participation-drawer";
 import {
   StudentParticipationContent,
@@ -38,7 +43,7 @@ export default function IteParticipationDrawer({
 
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [isSettledClosed, setIsSettledClosed] = useState(true);
+  const [phase, setPhase] = useState<BoardSlidePhase>("closed");
   const [hasMeasuredBoard, setHasMeasuredBoard] = useState(false);
   const [courses, setCourses] = useState<CourseParticipation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -190,30 +195,42 @@ export default function IteParticipationDrawer({
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
-  }, []);
+    setPhase(getNextBoardPhase(false, prefersReducedMotion));
+  }, [prefersReducedMotion]);
 
   const handleToggle = useCallback(() => {
     setIsOpen((prev) => {
-      if (!prev) {
-        setIsSettledClosed(false);
-      }
-      return !prev;
+      const next = !prev;
+      setPhase(getNextBoardPhase(next, prefersReducedMotion));
+      return next;
     });
-  }, []);
+  }, [prefersReducedMotion]);
 
-  // Keep closed board out of tab order/assistive tech once the close retract finishes
+  // Fallback timer to settle opening/closing phases (cancelled immediately on rapid re-clicks)
   useEffect(() => {
-    if (isOpen) {
-      setIsSettledClosed(false);
-      return;
+    if (phase === "opening") {
+      const timer = window.setTimeout(() => setPhase("open"), BOARD_OPEN_DURATION_MS + 30);
+      return () => window.clearTimeout(timer);
     }
-    if (prefersReducedMotion) {
-      setIsSettledClosed(true);
-      return;
+    if (phase === "closing") {
+      const timer = window.setTimeout(() => setPhase("closed"), BOARD_CLOSE_DURATION_MS + 30);
+      return () => window.clearTimeout(timer);
     }
-    const timer = window.setTimeout(() => setIsSettledClosed(true), 260);
-    return () => window.clearTimeout(timer);
-  }, [isOpen, prefersReducedMotion]);
+  }, [phase]);
+
+  const handleAssemblyTransitionEnd = useCallback(
+    (event: React.TransitionEvent<HTMLDivElement>) => {
+      if (event.target !== assemblyRef.current || event.propertyName !== "transform") {
+        return;
+      }
+      setPhase((curr) => {
+        if (curr === "opening") return "open";
+        if (curr === "closing") return "closed";
+        return curr;
+      });
+    },
+    []
+  );
 
   // Close on clicks outside the unified assembly (no full-screen dim; page underneath stays usable)
   useEffect(() => {
@@ -222,13 +239,13 @@ export default function IteParticipationDrawer({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (target && assemblyRef.current && !assemblyRef.current.contains(target)) {
-        setIsOpen(false);
+        handleClose();
       }
     };
 
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [isOpen]);
+  }, [isOpen, handleClose]);
 
   // Focus trap + Escape key handling while open
   useDialogA11y(isOpen, handleClose, boardRef, { autoFocus: true });
@@ -261,6 +278,7 @@ export default function IteParticipationDrawer({
         : styles.assemblyClosing;
 
   const enableRibbonFloat = !isOpen && !prefersReducedMotion && isTabVisible;
+  const hiddenFromAT = isBoardHiddenFromAssistiveTech(phase);
 
   return createPortal(
     /* Clip wrapper starts flush at the header bottom edge (z-45 < Topbar z-50 & Chatbot z-60/70).
@@ -273,30 +291,26 @@ export default function IteParticipationDrawer({
       {/* Unified board + bottom-attached pull-tab ribbon moving together via a single GPU translateY */}
       <div
         ref={assemblyRef}
+        onTransitionEnd={handleAssemblyTransitionEnd}
         style={{ transform: `translateY(${translateY}px)` }}
         className={`flex flex-col items-end ${styles.assembly} ${assemblyMotionClass}`}
       >
-        {/* Flush header-attached board wrapper (no top padding so top edge touches header exactly) */}
-        <div
-          ref={boardWrapRef}
-          className={`relative z-10 transition-opacity duration-200 motion-reduce:transition-none ${
-            isOpen ? "opacity-100" : "opacity-0"
-          }`}
-        >
+        {/* Flush header-attached board wrapper (stays fully opaque while sliding; no opacity fade) */}
+        <div ref={boardWrapRef} className="relative z-10">
           <div
             id={BOARD_ID}
             ref={boardRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={BOARD_TITLE_ID}
-            aria-hidden={!isOpen}
-            inert={!isOpen || undefined}
+            aria-hidden={hiddenFromAT}
+            inert={hiddenFromAT || undefined}
             tabIndex={-1}
             style={{ maxHeight: `${boardMaxHeight}px` }}
             className={`relative flex w-[min(92vw,400px)] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-t-none rounded-b-2xl border-x border-b border-t-0 border-slate-200/80 dark:border-[rgba(255,255,255,0.07)] bg-white dark:bg-[#1A1D27] shadow-[0_14px_28px_-6px_rgba(15,23,42,0.14),0_6px_12px_-4px_rgba(15,23,42,0.08)] dark:shadow-[0_16px_32px_-6px_rgba(2,6,23,0.58),0_8px_14px_-4px_rgba(2,6,23,0.4)] ${
               isOpen
                 ? "pointer-events-auto visible"
-                : isSettledClosed
+                : hiddenFromAT
                   ? "pointer-events-none invisible"
                   : "pointer-events-none visible"
             }`}

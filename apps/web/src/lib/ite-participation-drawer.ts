@@ -11,6 +11,10 @@ export const BOARD_MAX_HEIGHT_CAP_PX = 560;
 export const BOARD_MIN_HEIGHT_PX = 220;
 export const RIBBON_HEIGHT_PX = 50;
 export const DEFAULT_BOARD_HEIGHT_FALLBACK_PX = 420;
+export const BOARD_OPEN_DURATION_MS = 300;
+export const BOARD_CLOSE_DURATION_MS = 250;
+
+export type BoardSlidePhase = "closed" | "opening" | "open" | "closing";
 
 /**
  * The ITE Participation control is strictly for ITE students only.
@@ -111,4 +115,26 @@ export function computeAssemblyTranslateY(
     return -Math.round(measuredBoardHeight);
   }
   return -DEFAULT_BOARD_HEIGHT_FALLBACK_PX;
+}
+
+/**
+ * Computes the next slide phase when toggling open/closed.
+ * Under reduced motion, switches directly between "open" and "closed" (instant, no slide).
+ */
+export function getNextBoardPhase(
+  nextOpen: boolean,
+  prefersReducedMotion: boolean
+): BoardSlidePhase {
+  if (nextOpen) {
+    return prefersReducedMotion ? "open" : "opening";
+  }
+  return prefersReducedMotion ? "closed" : "closing";
+}
+
+/**
+ * The board is hidden from assistive tech and the tab order ONLY once fully closed.
+ * While opening, open, or closing, it stays visible so the slide is never cut off.
+ */
+export function isBoardHiddenFromAssistiveTech(phase: BoardSlidePhase): boolean {
+  return phase === "closed";
 }

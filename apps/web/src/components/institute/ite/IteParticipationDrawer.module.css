@@ -1,16 +1,16 @@
-/* Unified board + bottom-attached ribbon motion */
+/* Unified board + bottom-attached ribbon motion (transform-only, zero opacity fade) */
 .assembly {
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
 .assemblyOpening {
-  /* Plain ease-out, no overshoot or spring */
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out;
+  /* Calm ease-out, no overshoot or spring */
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .assemblyClosing {
-  /* Plain ease-in-out retract */
-  transition: transform 250ms ease-in-out, opacity 220ms ease-in-out;
+  /* Calm ease-in-out retract */
+  transition: transform 250ms ease-in-out;
 }
 
 .assemblyInstant {

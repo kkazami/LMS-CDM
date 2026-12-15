@@ -11,8 +11,10 @@ import {
   DEFAULT_HEADER_HEIGHT_DESKTOP_PX,
   DEFAULT_HEADER_HEIGHT_MOBILE_PX,
   getAtRiskParticipationCourses,
+  getNextBoardPhase,
   HEADER_SEAM_OVERLAP_PX,
   isAtRiskParticipationCourse,
+  isBoardHiddenFromAssistiveTech,
 } from "../ite-participation-drawer";
 
 describe("ITE Participation Drawer gating", () => {
@@ -121,5 +123,19 @@ describe("ITE Participation hanging ribbon header-offset and board height math",
     assert.equal(computeAssemblyTranslateY(false, 0), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
     assert.equal(computeAssemblyTranslateY(false, -10), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
     assert.equal(computeAssemblyTranslateY(false, Number.NaN), -DEFAULT_BOARD_HEIGHT_FALLBACK_PX);
+  });
+
+  it("tracks slide phases so assistive-tech hiding applies only once fully closed and reduced motion is instant", () => {
+    assert.equal(getNextBoardPhase(true, false), "opening");
+    assert.equal(getNextBoardPhase(false, false), "closing");
+    assert.equal(getNextBoardPhase(true, true), "open");
+    assert.equal(getNextBoardPhase(false, true), "closed");
+
+    // Visible during opening, open, and closing so the slide never cuts off
+    assert.equal(isBoardHiddenFromAssistiveTech("opening"), false);
+    assert.equal(isBoardHiddenFromAssistiveTech("open"), false);
+    assert.equal(isBoardHiddenFromAssistiveTech("closing"), false);
+    // Hidden only once fully closed
+    assert.equal(isBoardHiddenFromAssistiveTech("closed"), true);
   });
 });
