@@ -35,6 +35,8 @@ import { DraftRecoveryProvider } from "@/features/interactive-activities/ohmward
 
 interface DashboardLayoutProps {
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
   instituteName: string;
   userName: string;
   userRole: string;
@@ -70,6 +72,7 @@ interface DashboardLayoutProps {
 
 export default function DashboardLayout({
   instituteCode,
+  userInstituteCode,
   instituteName,
   userName,
   userRole,
@@ -145,6 +148,7 @@ export default function DashboardLayout({
       <div className="flex">
         <Sidebar
           instituteCode={instituteCode}
+          userInstituteCode={userInstituteCode}
           theme={theme}
           userRole={userRole}
           isCollapsed={isSidebarCollapsed}
@@ -199,6 +203,7 @@ export default function DashboardLayout({
       <MobileBottomNav
         isEligibleForOhmward={isEligibleForOhmward}
         instituteCode={instituteCode}
+        userInstituteCode={userInstituteCode}
         primaryColor={theme.colors.primary}
         userRole={userRole}
         userName={userName}

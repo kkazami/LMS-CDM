@@ -13,6 +13,8 @@ import { getNavigationPath } from "@/lib/navigation-path";
 
 interface MobileBottomNavProps {
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
   primaryColor: string;
   userRole: string;
   userName?: string;
@@ -26,6 +28,7 @@ interface MobileBottomNavProps {
 
 export default function MobileBottomNav({
   instituteCode,
+  userInstituteCode,
   primaryColor,
   userRole,
   userName,
@@ -146,6 +149,7 @@ export default function MobileBottomNav({
         isOpen={isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
         instituteCode={instituteCode}
+        userInstituteCode={userInstituteCode}
         primaryColor={primaryColor}
         userRole={userRole}
         userName={userName}

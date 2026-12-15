@@ -48,11 +48,14 @@ import {
 
 import { getNavigationPath } from "@/lib/navigation-path";
 import { ohmwardDestination } from "@/features/interactive-activities/ohmward/domain/eligibility";
+import { shouldShowLectureVideosInNav } from "@/lib/ite-admin-nav";
 
 interface MobileMoreSheetProps {
   isOpen: boolean;
   onClose: () => void;
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
   primaryColor: string;
   userRole: string;
   userName?: string;
@@ -75,6 +78,7 @@ export default function MobileMoreSheet({
   isOpen,
   onClose,
   instituteCode,
+  userInstituteCode,
   primaryColor,
   userRole,
   userName = "User",
@@ -181,10 +185,13 @@ export default function MobileMoreSheet({
       ? [{ label: "Practicum", href: `/${instituteCode}/practicum`, icon: NotebookPen, description: "Student teaching" }]
       : [];
 
-  const lectureVideosItems: NavItem[] =
-    instituteCode.toLowerCase() === "ite"
-      ? [{ label: "Lecture Videos", href: `/${instituteCode}/lecture-videos`, icon: Film, description: "Recorded lectures" }]
-      : [];
+  const lectureVideosItems: NavItem[] = shouldShowLectureVideosInNav({
+    sessionInstituteCode: userInstituteCode ?? instituteCode,
+    routeInstituteCode: instituteCode,
+    userRole,
+  })
+    ? [{ label: "Lecture Videos", href: `/${instituteCode}/lecture-videos`, icon: Film, description: "Recorded lectures" }]
+    : [];
 
   const getProgramIcon = (id: string): LucideIcon => {
     switch (id) {

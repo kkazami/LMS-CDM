@@ -48,6 +48,7 @@ import {
 } from "@/lib/ibe-programs/features";
 import { getNavigationPath } from "@/lib/navigation-path";
 import { ohmwardDestination } from "@/features/interactive-activities/ohmward/domain/eligibility";
+import { shouldShowLectureVideosInNav } from "@/lib/ite-admin-nav";
 
 
 import type { ComponentType } from "react";
@@ -83,6 +84,8 @@ export interface EnrolledCourseSummary {
 
 interface SidebarProps {
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
   theme: InstituteTheme;
   userRole: string;
   isCollapsed?: boolean;
@@ -227,6 +230,7 @@ function getLinks(instituteCode: string, role: string): SidebarLink[] {
 
 export default function Sidebar({
   instituteCode,
+  userInstituteCode,
   theme,
   userRole,
   isCollapsed,
@@ -280,7 +284,13 @@ export default function Sidebar({
     links = [...links, { label: "Practicum", section: "Classes", href: `/${instituteCode}/practicum`, icon: NotebookPen }];
   }
 
-  if (isIte && (isStudent || isProfessor || isAdmin)) {
+  if (
+    shouldShowLectureVideosInNav({
+      sessionInstituteCode: userInstituteCode ?? instituteCode,
+      routeInstituteCode: instituteCode,
+      userRole,
+    })
+  ) {
     links = [
       ...links,
       { label: "Lecture Videos", section: isAdmin ? "Management" : "Classes", href: `/${instituteCode}/lecture-videos`, icon: Film },
