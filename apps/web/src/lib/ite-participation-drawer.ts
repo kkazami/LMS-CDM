@@ -9,12 +9,25 @@ export const MIN_MEASURED_HEADER_HEIGHT_PX = 40;
 export const MAX_MEASURED_HEADER_HEIGHT_PX = 120;
 export const BOARD_MAX_HEIGHT_CAP_PX = 560;
 export const BOARD_MIN_HEIGHT_PX = 220;
+export const RIBBON_WIDTH_PX = 44;
 export const RIBBON_HEIGHT_PX = 50;
+export const RIBBON_GAP_DESKTOP_PX = 14;
+export const RIBBON_GAP_MOBILE_PX = 10;
+export const RIBBON_EDGE_DESKTOP_PX = 24;
+export const RIBBON_EDGE_MOBILE_PX = 16;
 export const DEFAULT_BOARD_HEIGHT_FALLBACK_PX = 420;
 export const BOARD_OPEN_DURATION_MS = 300;
 export const BOARD_CLOSE_DURATION_MS = 250;
 
 export type BoardSlidePhase = "closed" | "opening" | "open" | "closing";
+export type IteHangingBoardId = "participation" | "calendar";
+
+export interface HangingBoardHorizontalLayout {
+  ribbonRightPx: number;
+  boardRightPx: number;
+  boardWidthPx: number;
+  ribbonMarginRightPx: number;
+}
 
 /**
  * The ITE Participation control is strictly for ITE students only.
@@ -76,25 +89,100 @@ export function computeRibbonTopOffset(
 }
 
 /**
- * Computes the compact slide-down board max-height (px) so it stays within min(70dvh, 560px)
+ * Computes the compact slide-down board max-height (px) so it stays within min(vhRatio, maxCap)
  * and reserves space for the bottom-attached ribbon plus MobileBottomNav on narrow viewports.
  */
 export function computeBoardMaxHeightPx(
   headerHeight: number,
   viewportHeight: number,
-  isNarrowViewport: boolean
+  isNarrowViewport: boolean,
+  options?: { maxHeightCapPx?: number; vhRatio?: number }
 ): number {
+  const cap = options?.maxHeightCapPx ?? BOARD_MAX_HEIGHT_CAP_PX;
+  const vhRatio = options?.vhRatio ?? 0.7;
   const ribbonClearance = RIBBON_HEIGHT_PX;
   const bottomReserve = isNarrowViewport ? 92 : 24;
   const available = Math.max(
     BOARD_MIN_HEIGHT_PX,
     viewportHeight - headerHeight - ribbonClearance - bottomReserve
   );
-  return Math.min(
-    Math.round(viewportHeight * 0.7),
-    BOARD_MAX_HEIGHT_CAP_PX,
-    available
+  return Math.min(Math.round(viewportHeight * vhRatio), cap, available);
+}
+
+/**
+ * Computes horizontal placement for one or more right-anchored hanging ribbons (slot 0 = rightmost).
+ * Aligns each board to its own ribbon while clamping the board inside the viewport with >= 8px margins.
+ */
+export function computeHangingBoardHorizontalLayout(
+  slotIndex: number,
+  viewportWidth: number,
+  boardWidthCapPx: number = 400
+): HangingBoardHorizontalLayout {
+  const isDesktop = viewportWidth >= 640;
+  const edgeInset = isDesktop ? RIBBON_EDGE_DESKTOP_PX : RIBBON_EDGE_MOBILE_PX;
+  const gap = isDesktop ? RIBBON_GAP_DESKTOP_PX : RIBBON_GAP_MOBILE_PX;
+  const safeSlot = Math.max(0, Math.floor(slotIndex));
+
+  const ribbonRightPx = edgeInset + safeSlot * (RIBBON_WIDTH_PX + gap);
+  const minMargin = isDesktop ? 16 : 8;
+  const maxAllowedWidth = Math.max(260, viewportWidth - minMargin * 2);
+  const boardWidthPx = Math.min(
+    Math.round(viewportWidth * 0.92),
+    boardWidthCapPx,
+    maxAllowedWidth
   );
+
+  const maxBoardRight = Math.max(minMargin, viewportWidth - minMargin - boardWidthPx);
+  const boardRightPx = Math.round(
+    Math.min(maxBoardRight, Math.max(minMargin, ribbonRightPx))
+  );
+  const ribbonMarginRightPx = Math.max(0, ribbonRightPx - boardRightPx);
+
+  return {
+    ribbonRightPx,
+    boardRightPx,
+    boardWidthPx,
+    ribbonMarginRightPx,
+  };
+}
+
+/**
+ * Pure one-open-at-a-time coordinator for the ITE hanging boards (participation & calendar).
+ */
+export function reduceActiveHangingBoard(
+  current: IteHangingBoardId | null,
+  action:
+    | { type: "toggle"; id: IteHangingBoardId }
+    | { type: "open"; id: IteHangingBoardId }
+    | { type: "close"; id?: IteHangingBoardId }
+    | { type: "close_all" }
+): IteHangingBoardId | null {
+  switch (action.type) {
+    case "toggle":
+      return current === action.id ? null : action.id;
+    case "open":
+      return action.id;
+    case "close":
+      if (!action.id || current === action.id) return null;
+      return current;
+    case "close_all":
+      return null;
+  }
+}
+
+/**
+ * Formats a YYYY-MM-DD school date key into a clean month/year subtitle (e.g. "December 2026").
+ */
+export function formatCalendarMonthSubtitle(dateKey: string | null | undefined): string | null {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey.trim())) return null;
+  const [y, m] = dateKey.trim().split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1, 15));
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /**
