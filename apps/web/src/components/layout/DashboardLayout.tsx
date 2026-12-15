@@ -20,6 +20,11 @@ import notesStyles from "@/components/workspace/notes-dock.module.css";
 import { canUseNotesBoard } from "@/lib/workspace";
 import { canUseCompanionFor } from "@/lib/companions/access";
 import { CompanionProvider } from "@/features/companion/CompanionProvider";
+import {
+  buildIteChatbotStorageKey,
+  resolveIteCompanionVariant,
+} from "@/lib/ite-chatbot-drag";
+import { shouldRenderChatbotWidget } from "@/lib/ite-admin-nav";
 
 const ChatbotWidget = dynamic(() => import("@/components/common/ChatbotWidget"));
 const BadgeToastProvider = dynamic(() => import("@/components/common/BadgeToast"));
@@ -31,6 +36,8 @@ import { DraftRecoveryProvider } from "@/features/interactive-activities/ohmward
 
 interface DashboardLayoutProps {
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
   instituteName: string;
   userName: string;
   userRole: string;
@@ -66,6 +73,7 @@ interface DashboardLayoutProps {
 
 export default function DashboardLayout({
   instituteCode,
+  userInstituteCode,
   instituteName,
   userName,
   userRole,
@@ -112,6 +120,20 @@ export default function DashboardLayout({
   const canUseQuickNotes = canUseNotesBoard(instituteCode, userRole);
   // ICS students and instructors get a companion + the LMS-aware assistant instead of the generic chatbot.
   const hasCompanion = canUseCompanionFor(instituteCode, userRole) && !!userId;
+  const sessionInstitute = userInstituteCode ?? instituteCode;
+  // Draggable companion is strictly for ITE students (owl) and ITE teachers/professors (capybara).
+  // ICS, IBE, ADMIN, and unknown roles receive undefined (original default widget).
+  // ITE ADMINs do not render ChatbotWidget at all (gated by session institute, never URL).
+  const showChatbotWidget = shouldRenderChatbotWidget(sessionInstitute, userRole);
+  const iteCompanionVariant = resolveIteCompanionVariant(sessionInstitute, userRole);
+  const iteChatbotDraggableConfig = iteCompanionVariant
+    ? {
+        storageKey: buildIteChatbotStorageKey(userId, sessionInstitute),
+        avoidRightTab: iteCompanionVariant === "student-owl",
+        userName,
+        variant: iteCompanionVariant,
+      }
+    : undefined;
 
   const layoutContent = (
     <div
@@ -130,6 +152,8 @@ export default function DashboardLayout({
       <div className="flex">
         <Sidebar
           instituteCode={instituteCode}
+          userInstituteCode={userInstituteCode}
+          userId={userId}
           theme={theme}
           userRole={userRole}
           isCollapsed={isSidebarCollapsed}
@@ -155,6 +179,7 @@ export default function DashboardLayout({
             studentNumber={studentNumber}
             avatarUrl={avatarUrl ?? null}
             instituteCode={instituteCode}
+            userInstituteCode={userInstituteCode}
             exp={exp}
             isEligibleForActivities={isEligibleForActivities}
             isEligibleForPracticum={isEligibleForPracticum}
@@ -184,6 +209,7 @@ export default function DashboardLayout({
       <MobileBottomNav
         isEligibleForOhmward={isEligibleForOhmward}
         instituteCode={instituteCode}
+        userInstituteCode={userInstituteCode}
         primaryColor={theme.colors.primary}
         userRole={userRole}
         userName={userName}
@@ -214,8 +240,8 @@ export default function DashboardLayout({
         </>
       )}
 
-      {/* ICS companion + assistant; other institutes keep the CdM Assistant widget. */}
-      {nativeFeature === false && (hasCompanion ? <CompanionRoot /> : <ChatbotWidget theme={theme} />)}
+      {/* ICS companion + assistant; ITE admins have no chatbot; all other institutes/roles keep the CdM Assistant widget. */}
+      {nativeFeature === false && (hasCompanion ? <CompanionRoot /> : showChatbotWidget ? <ChatbotWidget theme={theme} draggableConfig={iteChatbotDraggableConfig} /> : null)}
     </div>
   );
 

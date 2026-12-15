@@ -159,6 +159,7 @@ export default async function InstituteLayout({
   return (
     <DashboardLayout
       instituteCode={theme.code}
+      userInstituteCode={userInstituteCode}
       instituteName={theme.name}
       userName={session.user.name as string}
       userRole={session.user.role as string}

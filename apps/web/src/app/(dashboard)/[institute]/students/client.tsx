@@ -42,12 +42,9 @@ import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
 import { ExpRing } from "@/components/dashboard/ExpRing";
 import { StatPill } from "@/components/dashboard/StatPill";
 import { QuickActionCard } from "@/components/dashboard/QuickActionCard";
-import StudentParticipationCard from "@/components/institute/ite/StudentParticipationCard";
+import IteDashboardRibbons from "@/components/institute/ite/IteDashboardRibbons";
 import StudentFocusCard from "@/components/focus/StudentFocusCard";
 import StudentSuggestionsCard from "@/components/guidance/StudentSuggestionsCard";
-import IteStudentProgramSection, {
-  type IteStudentProgramDashboardData,
-} from "@/components/ite/IteStudentProgramSection";
 import IbeStudentProgramSection, {
   type IbeStudentProgramDashboardData,
 } from "@/components/ibe/IbeStudentProgramSection";
@@ -102,7 +99,6 @@ interface StudentDashboardClientProps {
   showCodeLab?: boolean;
   typingSessionKey?: string;
   greeting: string;
-  iteProgramData?: IteStudentProgramDashboardData | null;
   ibeProgramData?: IbeStudentProgramDashboardData | null;
 }
 
@@ -134,7 +130,6 @@ export default function StudentDashboardClient({
   showCodeLab,
   typingSessionKey,
   greeting,
-  iteProgramData = null,
   ibeProgramData = null,
 }: StudentDashboardClientProps) {
   const [courses, setCourses] = useState<EnrolledCourse[]>(initialCourses);
@@ -481,14 +476,7 @@ export default function StudentDashboardClient({
           </div>
         </FadeIn>
 
-        {/* ─── 1b. ITE Student Program Section (One-time selector or "Your program" panel) ─── */}
-        {isIte && iteProgramData && (
-          <FadeIn y={16} duration={0.4}>
-            <IteStudentProgramSection data={iteProgramData} />
-          </FadeIn>
-        )}
-
-        {/* ─── 1c. IBE Student Program Section (One-time selector or "Your program" panel) ─── */}
+        {/* ─── 1b. IBE Student Program Section (One-time selector or "Your program" panel) ─── */}
         {isIbe && ibeProgramData && (
           <FadeIn y={16} duration={0.4}>
             <IbeStudentProgramSection data={ibeProgramData} />
@@ -877,7 +865,14 @@ export default function StudentDashboardClient({
               <>
                 <StudentSuggestionsCard theme={theme} instituteCode={instituteCode} />
                 <StudentFocusCard theme={theme} instituteCode={instituteCode} />
-                <StudentParticipationCard theme={theme} instituteCode={instituteCode} />
+                <IteDashboardRibbons
+                  theme={theme}
+                  instituteCode={instituteCode}
+                  userRole="STUDENT"
+                  userId={userId}
+                  today={today}
+                  calendar={calendar}
+                />
               </>
             )}
             <div className="space-y-4">
@@ -963,10 +958,12 @@ export default function StudentDashboardClient({
                 </Link>
               </div>
             </div>
-            <div id="calendar" className="min-w-0 scroll-mt-20">
-              <Link href={`/${instituteCode}/tasks`} className="mb-2 inline-flex min-h-9 items-center text-sm font-semibold text-slate-600 dark:text-slate-300">Open full calendar <ChevronRight className="ml-1 h-4 w-4" /></Link>
-              <StudentCalendar {...calendar} compact userId={userId} instituteCode={instituteCode} theme={theme} today={today} />
-            </div>
+            {!isIte && (
+              <div id="calendar" className="min-w-0 scroll-mt-20">
+                <Link href={`/${instituteCode}/tasks`} className="mb-2 inline-flex min-h-9 items-center text-sm font-semibold text-slate-600 dark:text-slate-300">Open full calendar <ChevronRight className="ml-1 h-4 w-4" /></Link>
+                <StudentCalendar {...calendar} compact userId={userId} instituteCode={instituteCode} theme={theme} today={today} />
+              </div>
+            )}
           </div>
           </div>
         </div>

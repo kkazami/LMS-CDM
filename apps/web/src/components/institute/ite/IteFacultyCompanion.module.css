@@ -1,0 +1,319 @@
+.root {
+  --capy-fur: #b07a4b;
+  --capy-fur-dark: #885630;
+  --capy-fur-ear: #7b4c29;
+  --capy-outline: #472b17;
+  --capy-muzzle: #d6b692;
+  --capy-belly: #e2c8a7;
+  --capy-nose: #3c2214;
+  --capy-nostril: #1f1008;
+  --capy-whisker: #5e3b22;
+  --capy-pupil: #1c110a;
+  --capy-glasses: #1e40af;
+  --capy-lens: rgba(219, 234, 254, 0.2);
+  --capy-scarf: #2563eb;
+  --capy-scarf-accent: #1d4ed8;
+  --capy-scarf-deep: #1e3a8a;
+  --capy-z: #1e40af;
+  --capy-ground: rgba(15, 23, 42, 0.22);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+:global(.dark) .root {
+  --capy-fur: #be8655;
+  --capy-fur-dark: #946038;
+  --capy-fur-ear: #855430;
+  --capy-outline: #382112;
+  --capy-muzzle: #dfc09d;
+  --capy-belly: #ead2b4;
+  --capy-nose: #331c10;
+  --capy-nostril: #180c06;
+  --capy-whisker: #5a3820;
+  --capy-glasses: #60a5fa;
+  --capy-lens: rgba(147, 197, 253, 0.2);
+  --capy-scarf: #3b82f6;
+  --capy-scarf-accent: #2563eb;
+  --capy-scarf-deep: #1e3a8a;
+  --capy-z: #93c5fd;
+  --capy-ground: rgba(2, 6, 23, 0.5);
+}
+
+.groundShadow {
+  position: absolute;
+  bottom: 2px;
+  left: 52%;
+  width: 74%;
+  height: 12%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--capy-ground);
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 58% 66%;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.18));
+  will-change: transform;
+}
+
+:global(.dark) .body {
+  filter: drop-shadow(0 5px 10px rgba(2, 6, 23, 0.5));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.headGroup {
+  transform-origin: 68px 54px;
+  transition: transform 220ms ease-out;
+}
+
+.earRear {
+  transform-origin: 83px 38px;
+  transition: transform 180ms ease-out;
+}
+
+.glassesGlint {
+  opacity: 0;
+  animation: capy-glint 1.8s ease-in-out infinite;
+}
+
+/* ── States ── */
+
+.idle {
+  animation: capy-breathe 4.4s ease-in-out infinite;
+}
+
+.idle .earRear {
+  animation: capy-ear-twitch 6.8s ease-in-out infinite;
+}
+
+.sleep {
+  animation: capy-sleep-breathe 5.8s ease-in-out infinite;
+}
+
+.sleep .headGroup {
+  transform: translateY(3.5px) rotate(-7deg);
+}
+
+.drag {
+  animation: capy-drag-lean 240ms ease-out forwards;
+}
+
+.drag .earRear {
+  transform: rotate(12deg);
+}
+
+.thinking {
+  animation: capy-think-breathe 2.6s ease-in-out infinite;
+}
+
+.thinking .headGroup {
+  transform: translateY(-1.5px) rotate(5deg);
+}
+
+.yawn {
+  animation: capy-yawn-stretch 1.15s ease-in-out;
+}
+
+.yawn .headGroup {
+  transform: rotate(3.5deg);
+}
+
+.waking {
+  animation: capy-wake-lift 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Floating sleep Z glyphs ── */
+
+.zLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floatingZ {
+  position: absolute;
+  top: 8%;
+  opacity: 0;
+  color: var(--capy-z);
+  animation: capy-float-z 2.4s ease-out infinite;
+}
+
+.z1 {
+  left: 64%;
+  width: 19%;
+  height: 19%;
+  animation-delay: 0s;
+}
+
+.z2 {
+  left: 72%;
+  width: 21%;
+  height: 21%;
+  animation-delay: 0.75s;
+}
+
+.z3 {
+  left: 58%;
+  width: 16%;
+  height: 16%;
+  animation-delay: 1.5s;
+}
+
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* ── Keyframes ── */
+
+@keyframes capy-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.4px) scaleX(1.018) scaleY(0.986);
+  }
+}
+
+@keyframes capy-ear-twitch {
+  0%,
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+  75% {
+    transform: rotate(16deg);
+  }
+  78% {
+    transform: rotate(-5deg);
+  }
+  81% {
+    transform: rotate(10deg);
+  }
+  84% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes capy-sleep-breathe {
+  0%,
+  100% {
+    transform: translateY(1.5px) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(2.6px) scaleX(1.022) scaleY(0.972);
+  }
+}
+
+@keyframes capy-drag-lean {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(0.96, 1.04);
+  }
+  50% {
+    transform: translateY(-4px) rotate(6deg) scale(1, 1);
+  }
+  100% {
+    transform: translateY(-1px) rotate(6deg) scale(1, 1);
+  }
+}
+
+@keyframes capy-think-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.8px);
+  }
+}
+
+@keyframes capy-yawn-stretch {
+  0%,
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+  45% {
+    transform: scaleX(0.985) scaleY(1.035);
+  }
+  75% {
+    transform: scaleX(1.015) scaleY(0.99);
+  }
+}
+
+@keyframes capy-wake-lift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  40% {
+    transform: translateY(-4px) rotate(2.5deg);
+  }
+}
+
+@keyframes capy-glint {
+  0%,
+  20%,
+  100% {
+    opacity: 0;
+    transform: translate(-2.5px, -1.5px);
+  }
+  45% {
+    opacity: 0.9;
+    transform: translate(0, 0);
+  }
+  70% {
+    opacity: 0;
+    transform: translate(2.5px, 1.5px);
+  }
+}
+
+@keyframes capy-float-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.55);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(11px, -23px) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .headGroup,
+  .earRear,
+  .glassesGlint,
+  .floatingZ {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .floatingZ {
+    opacity: 0 !important;
+  }
+}

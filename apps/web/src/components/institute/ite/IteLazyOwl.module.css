@@ -1,0 +1,355 @@
+.root {
+  --owl-plumage: #1e40af;
+  --owl-plumage-deep: #172554;
+  --owl-wing: #1e3a8a;
+  --owl-face-disc: #eff6ff;
+  --owl-belly: #dbeafe;
+  --owl-feather-line: #93c5fd;
+  --owl-beak: #f59e0b;
+  --owl-beak-shadow: #d97706;
+  --owl-pupil: #0f172a;
+  --owl-cheek: #bfdbfe;
+  --owl-z: #1e40af;
+  --owl-ground: rgba(15, 23, 42, 0.24);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+:global(.dark) .root {
+  --owl-plumage: #2563eb;
+  --owl-plumage-deep: #1d4ed8;
+  --owl-wing: #1e3a8a;
+  --owl-face-disc: #e0eeff;
+  --owl-belly: #dbeafe;
+  --owl-feather-line: #93c5fd;
+  --owl-cheek: #93c5fd;
+  --owl-z: #93c5fd;
+  --owl-ground: rgba(2, 6, 23, 0.52);
+}
+
+.groundShadow {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 68%;
+  height: 13%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--owl-ground);
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 62%;
+  filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.18));
+  will-change: transform;
+}
+
+:global(.dark) .body {
+  filter: drop-shadow(0 5px 10px rgba(2, 6, 23, 0.5));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wingLeft {
+  transform-origin: 30px 67.2px;
+  transition: transform 180ms ease-out;
+}
+
+.wingRight {
+  transform-origin: 90px 67.2px;
+  transition: transform 180ms ease-out;
+}
+
+/* ── Moods ── */
+
+.idle {
+  animation: owl-breathe 3.7s ease-in-out infinite;
+}
+
+.sleep {
+  animation: owl-sleep-breathe 5.2s ease-in-out infinite;
+}
+
+.sleep .wingLeft {
+  transform: rotate(4deg);
+}
+
+.sleep .wingRight {
+  transform: rotate(-4deg);
+}
+
+.drag {
+  animation: owl-drag-perk 260ms ease-out forwards;
+}
+
+.drag .wingLeft {
+  transform: rotate(-18deg);
+}
+
+.drag .wingRight {
+  transform: rotate(18deg);
+}
+
+.thinking {
+  animation: owl-think-tilt 1.8s ease-in-out infinite;
+}
+
+.thinking .wingLeft {
+  transform: rotate(-6deg);
+}
+
+.thinking .wingRight {
+  transform: rotate(6deg);
+}
+
+.happy {
+  animation: owl-happy-hop 520ms ease-out;
+}
+
+.happy .wingLeft {
+  animation: owl-flap-left 560ms ease-in-out;
+}
+
+.happy .wingRight {
+  animation: owl-flap-right 560ms ease-in-out;
+}
+
+.yawn {
+  animation: owl-yawn-stretch 1.15s ease-in-out;
+}
+
+.waking {
+  animation: owl-wake-hop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.waking .wingLeft {
+  animation: owl-wake-wing-left 300ms ease-out;
+}
+
+.waking .wingRight {
+  animation: owl-wake-wing-right 300ms ease-out;
+}
+
+/* ── Floating sleep Z glyphs ── */
+
+.zLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floatingZ {
+  position: absolute;
+  top: 12%;
+  opacity: 0;
+  color: var(--owl-z);
+  animation: owl-float-z 2.4s ease-out infinite;
+}
+
+.z1 {
+  left: 72%;
+  width: 20%;
+  height: 20%;
+  animation-delay: 0s;
+}
+
+.z2 {
+  left: 78%;
+  width: 22%;
+  height: 22%;
+  animation-delay: 0.75s;
+}
+
+.z3 {
+  left: 68%;
+  width: 17%;
+  height: 17%;
+  animation-delay: 1.5s;
+}
+
+/* Pause all animations when browser tab is hidden */
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* ── Keyframes ── */
+
+@keyframes owl-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(0.5px) scaleX(1.02) scaleY(0.97);
+  }
+}
+
+@keyframes owl-sleep-breathe {
+  0%,
+  100% {
+    transform: translateY(1.5px) rotate(-7deg) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translateY(2px) rotate(-7deg) scaleX(1.032) scaleY(0.955);
+  }
+}
+
+@keyframes owl-drag-perk {
+  0% {
+    transform: translateY(0) rotate(0deg) scaleX(0.94) scaleY(1.07);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-6deg) scaleX(1) scaleY(1);
+  }
+  100% {
+    transform: translateY(-1px) rotate(-6deg) scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes owl-think-tilt {
+  0%,
+  100% {
+    transform: rotate(7deg) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: rotate(-4deg) scaleX(1.02) scaleY(0.975);
+  }
+}
+
+@keyframes owl-happy-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-6px) rotate(5deg);
+  }
+  65% {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+}
+
+@keyframes owl-flap-left {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-34deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes owl-flap-right {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(34deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(28deg);
+  }
+}
+
+@keyframes owl-yawn-stretch {
+  0%,
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+  42% {
+    transform: scaleX(0.96) scaleY(1.06);
+  }
+  74% {
+    transform: scaleX(1.02) scaleY(0.98);
+  }
+}
+
+@keyframes owl-wake-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes owl-wake-wing-left {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-16deg);
+  }
+}
+
+@keyframes owl-wake-wing-right {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes owl-float-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.55);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(11px, -26px) scale(1);
+  }
+}
+
+/* Reduced motion: completely static owl, zero looping animations */
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .wingLeft,
+  .wingRight,
+  .floatingZ {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .floatingZ {
+    opacity: 0 !important;
+  }
+}

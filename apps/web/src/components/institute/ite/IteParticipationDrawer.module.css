@@ -1,0 +1,79 @@
+/* Unified board + bottom-attached ribbon motion (transform-only, zero opacity fade) */
+.assembly {
+  will-change: transform;
+}
+
+.assemblyOpening {
+  /* Calm ease-out, no overshoot or spring */
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.assemblyClosing {
+  /* Calm ease-in-out retract */
+  transition: transform 250ms ease-in-out;
+}
+
+.assemblyInstant {
+  transition: none !important;
+}
+
+/* Hanging pull-tab ribbon */
+.ribbon {
+  transition: transform 150ms ease;
+}
+
+.ribbonFloat {
+  animation: ite-ribbon-float 4.4s ease-in-out infinite;
+}
+
+.ribbon:hover,
+.ribbon:focus-visible {
+  animation: none;
+  transform: translateY(3px);
+}
+
+.ribbonPaused {
+  animation-play-state: paused !important;
+}
+
+/* Subtle one-time fade on initial load when at-risk count > 0 (no bounce) */
+.badgeFadeOnce {
+  animation: ite-badge-fade 900ms ease-out 1;
+}
+
+@keyframes ite-ribbon-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes ite-badge-fade {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Respect reduced motion: instant open/close, no idle float, no fade */
+@media (prefers-reduced-motion: reduce) {
+  .assembly,
+  .assemblyOpening,
+  .assemblyClosing,
+  .ribbon,
+  .ribbonFloat,
+  .badgeFadeOnce {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ribbon:hover,
+  .ribbon:focus-visible {
+    transform: none !important;
+  }
+}

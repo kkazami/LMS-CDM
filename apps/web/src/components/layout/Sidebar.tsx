@@ -48,6 +48,9 @@ import {
 } from "@/lib/ibe-programs/features";
 import { getNavigationPath } from "@/lib/navigation-path";
 import { ohmwardDestination } from "@/features/interactive-activities/ohmward/domain/eligibility";
+import { shouldShowLectureVideosInNav } from "@/lib/ite-admin-nav";
+import { shouldUseIteGroupedSidebar } from "@/lib/ite-sidebar";
+import IteSidebarNav from "@/components/institute/ite/IteSidebarNav";
 
 
 import type { ComponentType } from "react";
@@ -83,6 +86,10 @@ export interface EnrolledCourseSummary {
 
 interface SidebarProps {
   instituteCode: string;
+  /** Logged-in session user's own institute code (`session.user.institute.code`), never the URL segment. */
+  userInstituteCode?: string;
+  /** Logged-in user id for scoping ITE sidebar section persistence. */
+  userId?: string;
   theme: InstituteTheme;
   userRole: string;
   isCollapsed?: boolean;
@@ -227,6 +234,8 @@ function getLinks(instituteCode: string, role: string): SidebarLink[] {
 
 export default function Sidebar({
   instituteCode,
+  userInstituteCode,
+  userId,
   theme,
   userRole,
   isCollapsed,
@@ -280,7 +289,13 @@ export default function Sidebar({
     links = [...links, { label: "Practicum", section: "Classes", href: `/${instituteCode}/practicum`, icon: NotebookPen }];
   }
 
-  if (isIte && (isStudent || isProfessor || isAdmin)) {
+  if (
+    shouldShowLectureVideosInNav({
+      sessionInstituteCode: userInstituteCode ?? instituteCode,
+      routeInstituteCode: instituteCode,
+      userRole,
+    })
+  ) {
     links = [
       ...links,
       { label: "Lecture Videos", section: isAdmin ? "Management" : "Classes", href: `/${instituteCode}/lecture-videos`, icon: Film },
@@ -661,6 +676,20 @@ export default function Sidebar({
         ) : null}
       </div>
 
+      {shouldUseIteGroupedSidebar(userInstituteCode ?? instituteCode) ? (
+        <IteSidebarNav
+          links={links}
+          programToolLinks={programToolLinks}
+          userRole={userRole}
+          sessionInstituteCode={userInstituteCode ?? instituteCode}
+          instituteCode={instituteCode}
+          userId={userId}
+          pathname={pathname}
+          activeHref={activeLink?.href}
+          isSidebarCollapsed={Boolean(isCollapsed)}
+          renderLink={renderLink}
+        />
+      ) : (
       <nav aria-label="LMS navigation" className={`flex shrink-0 flex-col p-3 ${isIcs ? "gap-3" : "gap-1"}`}>
         {isIcs ? sidebarSections.map((section) => {
           const items = links.filter((item) => item.section === section);
@@ -690,6 +719,7 @@ export default function Sidebar({
           </>
         )}
       </nav>
+      )}
     </aside>
   );
 }

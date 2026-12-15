@@ -16,7 +16,14 @@ export async function GET(request: Request) {
   if (!session) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers });
   const target = mobileFeaturePath(new URL(request.url).searchParams.get('returnTo'));
   if (!target) return NextResponse.json({ error: 'Invalid mobile workspace.' }, { status: 400, headers });
-  const targetInstitute = target.startsWith('/ibe/') ? 'ibe' : 'ics';
+  const targetInstitute = target.startsWith('/ics/')
+    ? 'ics'
+    : target.startsWith('/ibe/')
+      ? 'ibe'
+      : target.startsWith('/ite/')
+        ? 'ite'
+        : null;
+  if (!targetInstitute) return NextResponse.json({ error: 'Invalid mobile workspace.' }, { status: 400, headers });
   if (session.user.institute.code.toLowerCase() !== targetInstitute || !['STUDENT', 'PROFESSOR', 'TEACHER'].includes(session.user.role)
     || await needsClassEnrollment(session.user)) {
     return NextResponse.json({ error: `This workspace is available to enrolled ${targetInstitute.toUpperCase()} students and faculty.` }, { status: 403, headers });
