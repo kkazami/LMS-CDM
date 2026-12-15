@@ -24,7 +24,6 @@ import {
   buildIteChatbotStorageKey,
   canEnableIteDraggableChatbot,
 } from "@/lib/ite-chatbot-drag";
-import { computeLevelInfo } from "@/lib/gamification/exp-engine";
 
 const ChatbotWidget = dynamic(() => import("@/components/common/ChatbotWidget"));
 const BadgeToastProvider = dynamic(() => import("@/components/common/BadgeToast"));
@@ -123,8 +122,6 @@ export default function DashboardLayout({
         storageKey: buildIteChatbotStorageKey(userId, instituteCode),
         avoidRightTab: true,
         userName,
-        userId,
-        studentLevel: exp > 0 ? computeLevelInfo(exp).level : undefined,
       }
     : undefined;
 

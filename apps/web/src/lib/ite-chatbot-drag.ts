@@ -4,8 +4,6 @@ export interface ChatbotDraggableConfig {
   storageKey: string;
   avoidRightTab?: boolean;
   userName?: string;
-  userId?: string;
-  studentLevel?: number;
 }
 
 export interface StoredChatbotPosition {

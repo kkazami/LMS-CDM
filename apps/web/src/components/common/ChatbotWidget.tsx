@@ -7,7 +7,6 @@ import type { InstituteTheme } from "@/lib/theme";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 import IteLazyOwl from "@/components/institute/ite/IteLazyOwl";
 import IteChatPanel from "@/components/institute/ite/IteChatPanel";
-import { useIteOwlWardrobe } from "@/hooks/useIteOwlWardrobe";
 import {
   buildIteChatError,
   planIteChatSend,
@@ -71,13 +70,6 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
 
   const storageKey = draggableConfig?.storageKey;
   const avoidRightTab = draggableConfig?.avoidRightTab !== false;
-
-  // Saved Owl Wardrobe look (active only for ITE students when draggableConfig is provided)
-  const { wardrobe } = useIteOwlWardrobe({
-    enabled: Boolean(draggableConfig),
-    userId: draggableConfig?.userId,
-    level: draggableConfig?.studentLevel,
-  });
 
   // Hydrate stored drag position and watch viewport resize + reduced motion (effect-only, no SSR mismatch)
   useEffect(() => {
@@ -414,8 +406,6 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
           <IteLazyOwl
             isDragging={isDragging}
             isThinking={isTyping}
-            hatId={wardrobe.hatId}
-            outfitId={wardrobe.outfitId}
             wakeNonce={owlWakeNonce}
           />
         </button>
@@ -435,8 +425,6 @@ export default function ChatbotWidget({ theme, draggableConfig }: ChatbotWidgetP
           onClose={() => setIsOpen(false)}
           bubblePos={dragPos}
           userName={draggableConfig.userName}
-          hatId={wardrobe.hatId}
-          outfitId={wardrobe.outfitId}
           panelRef={panelRef}
         />
       )}

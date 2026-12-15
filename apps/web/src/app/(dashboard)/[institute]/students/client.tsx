@@ -43,7 +43,6 @@ import { ExpRing } from "@/components/dashboard/ExpRing";
 import { StatPill } from "@/components/dashboard/StatPill";
 import { QuickActionCard } from "@/components/dashboard/QuickActionCard";
 import IteParticipationDrawer from "@/components/institute/ite/IteParticipationDrawer";
-import IteOwlProfileTrigger from "@/components/institute/ite/IteOwlProfileTrigger";
 import StudentFocusCard from "@/components/focus/StudentFocusCard";
 import StudentSuggestionsCard from "@/components/guidance/StudentSuggestionsCard";
 import IteStudentProgramSection, {
@@ -449,26 +448,15 @@ export default function StudentDashboardClient({
                 </p>
               </div>
 
-              {/* EXP Ring & ITE Owl Wardrobe trigger */}
-              <div className="flex items-center gap-3 self-end sm:self-center md:self-auto shrink-0">
-                {isIte && (
-                  <IteOwlProfileTrigger
-                    theme={theme}
-                    instituteCode={instituteCode}
-                    userRole="STUDENT"
-                    userId={userId}
-                    level={levelInfo.level}
-                  />
-                )}
-                <div className="hidden sm:block shrink-0">
-                  <ExpRing
-                    level={levelInfo.level}
-                    currentExp={levelInfo.currentLevelProgress}
-                    nextLevelExp={levelInfo.expToNextLevel}
-                    color={theme.colors.primary}
-                    size={96}
-                  />
-                </div>
+              {/* EXP Ring */}
+              <div className="hidden sm:block self-center md:self-auto shrink-0">
+                <ExpRing
+                  level={levelInfo.level}
+                  currentExp={levelInfo.currentLevelProgress}
+                  nextLevelExp={levelInfo.expToNextLevel}
+                  color={theme.colors.primary}
+                  size={96}
+                />
               </div>
             </div>
 
