@@ -34,21 +34,28 @@
 .sectionHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   width: 100%;
+  min-height: 40px;
   padding: 0.375rem 0.625rem;
   border-radius: 0.5rem;
   border: none;
   background: transparent;
   cursor: pointer;
   user-select: none;
+  text-align: left;
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  /* WCAG AA contrast >= 7:1 on #FFFFFF in light mode */
-  color: #475569;
+  /* Expanded state: slightly brighter than collapsed, WCAG AA >= 10:1 on #FFFFFF */
+  color: #334155;
   transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.sectionHeaderCollapsed {
+  /* Collapsed state: slightly muted, still WCAG AA >= 7.5:1 on #FFFFFF */
+  color: #475569;
 }
 
 .sectionHeader:hover {
@@ -57,33 +64,31 @@
 }
 
 .sectionHeader:focus-visible {
+  background-color: rgba(30, 64, 175, 0.08);
+  color: #1e40af;
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 
 :global(.dark) .sectionHeader {
-  /* WCAG AA contrast >= 6.5:1 on #12151E in dark mode */
+  /* Expanded state: slightly brighter than collapsed, WCAG AA >= 11:1 on #12151E */
+  color: #cbd5e1;
+}
+
+:global(.dark) .sectionHeaderCollapsed {
+  /* Collapsed state: slightly muted, still WCAG AA >= 6.5:1 on #12151E */
   color: #94a3b8;
 }
 
 :global(.dark) .sectionHeader:hover {
-  background-color: rgba(59, 130, 246, 0.1);
+  background-color: rgba(59, 130, 246, 0.12);
   color: #93c5fd;
 }
 
 :global(.dark) .sectionHeader:focus-visible {
+  background-color: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
   outline-color: #60a5fa;
-}
-
-.chevron {
-  width: 0.875rem;
-  height: 0.875rem;
-  flex-shrink: 0;
-  transition: transform 200ms ease-out;
-}
-
-.chevronCollapsed {
-  transform: rotate(-90deg);
 }
 
 .panel {
@@ -112,7 +117,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sectionHeader,
-  .chevron,
   .panel {
     transition: none !important;
   }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
 import {
   applyActiveSectionAutoOpen,
   buildIteSidebarStorageKey,
@@ -75,16 +74,12 @@ function IteSidebarSectionBlock<T extends IteSidebarLinkLike>({
     <div className={styles.section} role="group" aria-label={title}>
       <button
         type="button"
-        className={styles.sectionHeader}
+        className={`${styles.sectionHeader} ${isSectionCollapsed ? styles.sectionHeaderCollapsed : ""}`}
         aria-expanded={!isSectionCollapsed}
         aria-controls={panelId}
         onClick={() => onToggle(sectionId)}
       >
         <span>{title}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`${styles.chevron} ${isSectionCollapsed ? styles.chevronCollapsed : ""}`}
-        />
       </button>
 
       <div
