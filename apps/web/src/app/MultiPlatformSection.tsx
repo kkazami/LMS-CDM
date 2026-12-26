@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Globe, Smartphone } from "lucide-react";
+import { ArrowRight, Download, Globe, Smartphone } from "lucide-react";
+
+const ANDROID_APK_URL = "https://drive.google.com/file/d/12JjnLBC5dnPYqYtlBiseZD37eum2BMoZ/view";
 
 export default function MultiPlatformSection() {
   return (
@@ -27,9 +29,11 @@ export default function MultiPlatformSection() {
               <h3 className="text-lg font-bold text-white">Mobile App</h3>
             </div>
             <p className="mt-3 text-sm leading-6 text-slate-300">
-              The CdM LMS mobile app is complete.
+              Download the CdM LMS app for your Android phone (version 1.0.0, about 94 MB).
             </p>
-            <p className="mt-3 text-sm font-semibold text-amber-300">Android APK release pending</p>
+            <a href={ANDROID_APK_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-amber-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
+              Download the Android APK <Download className="size-4" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </div>

@@ -522,7 +522,7 @@ for (const width of [1440, 390]) {
     await reset.press('Space');
     await expect(resetLink).toBeHidden();
     await expect(faq.getByRole('link', { name: 'Contact & Support' })).toHaveAttribute('href', '/support?returnTo=%2F%23faq');
-    await expect(page.getByText('Android APK release pending', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Download the Android APK' })).toHaveAttribute('href', 'https://drive.google.com/file/d/12JjnLBC5dnPYqYtlBiseZD37eum2BMoZ/view');
     await expect(page.getByText('Desktop Console', { exact: true })).toHaveCount(0);
     await expect(page.locator('#dashboard-preview')).toHaveCount(0);
     await expect(page.getByText('Ready to access your courses?', { exact: true })).toHaveCount(0);
